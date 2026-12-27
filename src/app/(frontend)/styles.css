@@ -359,8 +359,6 @@ body:has(dialog[open]) {
 dialog {
   margin: auto;
   width: min(520px, 94%);
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
   background: var(--paper);
   color: var(--ink);
   border-radius: 30px;
@@ -1012,44 +1010,4 @@ dialog.film {
   .chat .buddy {
     min-width: 32px;
   }
-}
-
-/* Keep floating chat clear of footer content */
-footer { padding-bottom: 96px; }
-.demo { max-height: calc(100dvh - 32px); overflow-y: auto; }
-
-/* Visual defect fixes, 27 Dec 2026 audit */
-header {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  backdrop-filter: blur(10px);
-}
-.wrap { padding: clamp(56px, 7vw, 104px) 0; }
-#agents { padding-bottom: clamp(40px, 5vw, 72px); }
-.info { padding-top: clamp(40px, 5vw, 72px); }
-.info section, #how, #agents { scroll-margin-top: 96px; }
-footer {
-  height: auto;
-  min-height: 96px;
-  padding-top: 28px;
-  padding-bottom: 28px;
-}
-.chat-fab { right: 20px; bottom: 20px; padding: 13px 19px; transition: translate .25s, opacity .25s; }
-.chat-fab-hidden { opacity: 0; pointer-events: none; translate: 0 16px; }
-dialog.film { padding-bottom: 20px; }
-.film-video { display: block; width: calc(100% - 40px); margin: 0 auto; border-radius: 12px; background: #000; }
-.account .field { gap: 6px; }
-.account .field input { height: 48px; }
-.account .btn { height: 52px; }
-.account-panel h2 { font-size: clamp(44px, 4.2vw, 68px); margin: 0 0 12px; }
-.account-panel > div { max-height: 52dvh; }
-.account-panel .buddy { max-height: 52dvh; }
-@media (max-height: 820px) {
-  .account { padding: 12px; }
-  .account form { padding-top: 8px; padding-bottom: 8px; }
-  .account h1 { font-size: 42px !important; }
-  .account .field input { height: 44px; }
-  .account .btn { height: 48px; }
 }

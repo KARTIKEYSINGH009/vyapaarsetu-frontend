@@ -110,8 +110,9 @@ function Header() {
   const [open, toggle] = useState(false)
   const [active, setActive] = useState(false)
   useEffect(() => {
-    fetch(`${(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '')}/api/auth/me`, { credentials: 'include' })
-      .then((r) => setActive(r.ok))
+    fetch('/workspace')
+      .then((r) => r.json())
+      .then((d) => setActive(!!d.active))
       .catch(() => {})
   }, [])
   return (
@@ -386,7 +387,7 @@ export default function App() {
       </main>
       <footer>
         <Brand />
-        <span>Simulated suppliers · Nothing commits without your approval</span><a href="#top">Back to top ↑</a>
+        <a href="#top">Back to top ↑</a>
       </footer>
       <Chat floating index={2} />
       {demo && <Demo close={() => show(false)} />}

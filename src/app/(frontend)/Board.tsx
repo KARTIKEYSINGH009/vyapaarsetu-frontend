@@ -1,5 +1,6 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
+import type { Purchase } from '@/payload-types'
 import {
   ArrowRight,
   Boxes,
@@ -21,7 +22,7 @@ import { offer, money, saving } from './math'
 import { Brand } from './Home'
 import { request } from './request'
 import Mascot from './Mascot'
-type Item = { id: string; product: string; paise: number; quantity: number; status: 'Review' | 'Approved' | 'Declined' }
+type Item = Pick<Purchase, 'id' | 'product' | 'paise' | 'quantity' | 'status'>
 const tabs = ['Overview', 'Approvals', 'History']
 function Voice({ fill }: { fill: (s: string) => void }) {
   const [listening, set] = useState(false),

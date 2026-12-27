@@ -10,14 +10,14 @@ export default function Account({ signup = false }: { signup?: boolean }) {
     [busy, set] = useState(false),
     [error, warn] = useState('')
   return (
-    <main className="account grid h-dvh lg:grid-cols-2 p-4 md:p-6 gap-6 overflow-hidden">
+    <main className="grid min-h-dvh lg:grid-cols-2 p-4 md:p-6 gap-6">
       <section className="flex flex-col items-start p-3 md:p-7">
         <div className="flex justify-between items-center w-full">
           <Brand />
           <Theme />
         </div>
         <form
-          className="m-auto w-full max-w-[410px] py-4 space-y-4"
+          className="m-auto w-full max-w-[410px] py-14 space-y-5"
           onSubmit={async (e) => {
             e.preventDefault()
             set(true)
@@ -34,7 +34,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
             }
           }}
         >
-          <h1 className="!text-[clamp(40px,4vw,60px)] !leading-[1.02]">
+          <h1 className="!text-[clamp(46px,5vw,74px)] !leading-[1.05]">
             {signup ? (
               <>
                 Join the <em>team.</em>
@@ -45,7 +45,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
               </>
             )}
           </h1>
-          <p className="mb-2">
+          <p className="mb-8">
             {signup ? 'Create your buying workspace.' : 'Sign in to your buying workspace.'}
           </p>
           {signup && (
@@ -59,14 +59,6 @@ export default function Account({ signup = false }: { signup?: boolean }) {
                 placeholder="Full name"
               />
             </label>
-          )}
-          {signup && (
-            <>
-              <label className="field">
-                Business name
-                <input name="businessName" autoComplete="organization" required maxLength={100} placeholder="Your business" />
-              </label>
-            </>
           )}
           <label className="field">
             Email address
@@ -86,10 +78,10 @@ export default function Account({ signup = false }: { signup?: boolean }) {
               name="password"
               autoComplete={signup ? 'new-password' : 'current-password'}
               type={show ? 'text' : 'password'}
-              minLength={10}
+              minLength={8}
               maxLength={128}
               required
-              placeholder={signup ? 'At least 10 characters' : 'Your password'}
+              placeholder={signup ? 'At least 8 characters' : 'Your password'}
             />
             <button
               type="button"
@@ -100,10 +92,6 @@ export default function Account({ signup = false }: { signup?: boolean }) {
               {show ? <EyeOff size={19} /> : <Eye size={19} />}
             </button>
           </label>
-              <label className="flex gap-3 text-sm items-start">
-                <input name="termsAccepted" type="checkbox" required className="mt-1" />
-                <span>I accept the Terms and Privacy Policy.</span>
-              </label>
           {error && (
             <div role="alert" className="text-red-700">
               {error}
@@ -126,7 +114,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
           </a>
         </form>
       </section>
-      <section className="account-panel hidden lg:flex flex-col justify-center rounded-[40px] bg-[#ffe4d5] overflow-hidden text-center">
+      <section className="hidden lg:flex flex-col justify-center rounded-[40px] bg-[#ffe4d5] overflow-hidden text-center">
         <h2>
           Small orders.
           <br />

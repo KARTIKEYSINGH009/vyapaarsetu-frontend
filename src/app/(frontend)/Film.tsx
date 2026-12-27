@@ -28,7 +28,7 @@ export default function Film() {
         <div className="flex justify-between items-center p-5">
           <strong>VyapaarSetu · The film</strong>
           <div className="flex gap-5">
-            <a href="https://raw.githubusercontent.com/KARTIKEYSINGH009/vyapaarsetu-frontend/main/public/vyapaarsetu.mp4" download aria-label="Download film">
+            <a href="/vyapaarsetu.mp4" download aria-label="Download film">
               <Download size={20} />
             </a>
             <button onClick={() => modal.current?.close()} aria-label="Close film">
@@ -38,8 +38,8 @@ export default function Film() {
         </div>
         <video
           ref={movie}
-          src="https://raw.githubusercontent.com/KARTIKEYSINGH009/vyapaarsetu-frontend/main/public/vyapaarsetu.mp4"
-          className="film-video aspect-video w-full max-h-[72dvh]"
+          src="/vyapaarsetu.mp4"
+          className="aspect-video w-full max-h-[75dvh]"
           playsInline
           controls
           preload="none"
