@@ -79,7 +79,7 @@ export default function Chat({
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     feed = useRef<HTMLDivElement>(null)
-  const [agent, set] = useState(index),
+  const [agent, set] = useState(index), [fabVisible, setFabVisible] = useState(!floating),
     [log, update] = useState<{ q: string; a: string; i: number }[]>([]),
     [text, write] = useState('')
   function send(value: string) {
@@ -91,10 +91,21 @@ export default function Chat({
   useEffect(() => {
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight
   }, [log, agent])
+  useEffect(() => {
+    if (!floating) return
+    const onScroll = () => {
+      const footer = document.querySelector('footer')
+      const nearFooter = footer ? footer.getBoundingClientRect().top < innerHeight - 40 : false
+      setFabVisible(scrollY > innerHeight * 0.65 && !nearFooter)
+    }
+    onScroll()
+    addEventListener('scroll', onScroll, { passive: true })
+    return () => removeEventListener('scroll', onScroll)
+  }, [floating])
   return (
     <>
       <button
-        className={floating ? 'chat-fab' : 'btn outlineBtn ask'}
+        className={floating ? `chat-fab${fabVisible ? '' : ' chat-fab-hidden'}` : 'btn outlineBtn ask'}
         onClick={() => ref.current?.showModal()}
         aria-label={`Chat with ${agents[index][0]}`}
       >

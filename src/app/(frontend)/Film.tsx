@@ -39,7 +39,7 @@ export default function Film() {
         <video
           ref={movie}
           src="https://raw.githubusercontent.com/KARTIKEYSINGH009/vyapaarsetu-frontend/main/public/vyapaarsetu.mp4"
-          className="aspect-video w-full max-h-[75dvh]"
+          className="film-video aspect-video w-full max-h-[72dvh]"
           playsInline
           controls
           preload="none"
