@@ -194,10 +194,17 @@ export default function Board({
               ? `${pending.length} ${pending.length === 1 ? 'deal is' : 'deals are'} ready for your review.`
               : 'What can we help you source today?'}
           </p>
-          <button className="btn black !h-12 !text-base mt-6" onClick={() => show('new')}>
-            <Plus size={18} />
-            New request
-          </button>
+          <div className="flex flex-wrap gap-3 mt-6">
+            <button className="btn black !h-12 !text-base" onClick={() => show('new')}>
+              <Plus size={18} />
+              New request
+            </button>
+            {!sample && (
+              <a href="/agent-flow" className="btn !h-12 !text-base border border-black/20 bg-white">
+                Personal agent
+              </a>
+            )}
+          </div>
           <div className="flex items-end w-full max-w-[500px] mx-auto md:w-[47%] md:absolute md:right-[2%] md:bottom-1/2 md:translate-y-1/2">
             {[0, 2, 4].map((i) => (
               <div key={i} className={i === 2 ? 'w-[46%] -mx-[12%]' : 'w-[39%]'}>
