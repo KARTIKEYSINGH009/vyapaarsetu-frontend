@@ -147,7 +147,7 @@ export function Shell({
   lang: Lang; setLang: (l: Lang) => void; right: React.ReactNode; children: React.ReactNode
 }) {
   return (
-    <main className="min-h-dvh pb-20 tracking-tight">
+    <main lang={lang === 'hi' ? 'hi' : 'en'} className={`min-h-dvh pb-20 ${lang === 'hi' ? "[font-family:'Noto_Sans_Devanagari_Variable','DM_Sans_Variable',sans-serif] tracking-normal [&_h1]:tracking-normal [&_h2]:tracking-normal [&_p]:tracking-normal" : 'tracking-tight'}`}>
       <header className="!h-auto flex flex-wrap items-center justify-between gap-3 px-[5%] py-5">
         <Brand />
         <span className="flex items-center gap-4">
@@ -155,7 +155,7 @@ export function Shell({
           <LangToggle lang={lang} setLang={setLang} />
         </span>
       </header>
-      <div className="mx-auto w-[92%] max-w-[880px]">{children}</div>
+      <div className="mx-auto w-[92%] max-w-[1180px]">{children}</div>
     </main>
   )
 }
@@ -181,21 +181,35 @@ export function Loading({ lang }: { lang: Lang }) {
 
 export function Hero({ lang, judge }: { lang: Lang; judge?: boolean }) {
   const t = COPY[lang]
+  const hi = lang === 'hi'
   return (
-    <section className="pt-6 text-center sm:pt-10">
-      <span className="inline-block rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-semibold tracking-wide text-stone-500">
-        {t.simulated}
-      </span>
-      <h1 className="mx-auto mt-5 max-w-2xl text-[clamp(34px,5.5vw,56px)] leading-[1.05]">
-        {t.heroA} <em>{t.heroB}</em>
-      </h1>
-      <p className="mx-auto mt-4 max-w-xl !text-[17px]">{judge ? t.judgeHeroSub : t.heroSub}</p>
-      <div className="mx-auto mt-8 grid max-w-2xl grid-cols-3 gap-x-2 gap-y-5 sm:grid-cols-6">
+    <section className="pt-8 text-left sm:pt-14">
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div>
+          <span className="inline-block rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-semibold tracking-wide text-stone-500">
+            {t.simulated}
+          </span>
+          {hi ? (
+            <h1 className="mt-6 max-w-[18ch] !text-[clamp(30px,3.4vw,48px)] font-bold !leading-[1.3] !tracking-normal [font-family:'Noto_Sans_Devanagari_Variable',sans-serif]">
+              <span className="block">{t.heroA}</span>
+              <span className="block font-semibold text-[#fa4e23]">{t.heroB}</span>
+            </h1>
+          ) : (
+            <h1 className="mt-5 max-w-2xl text-[clamp(40px,5.5vw,64px)] leading-[1.02]">
+              {t.heroA} <em>{t.heroB}</em>
+            </h1>
+          )}
+        </div>
+        <p className={`max-w-md !text-[17px] ${hi ? 'leading-[1.7]' : ''} lg:pt-24 lg:justify-self-end`}>
+          {judge ? t.judgeHeroSub : t.heroSub}
+        </p>
+      </div>
+      <div className="mt-12 grid max-w-3xl grid-cols-3 gap-x-4 gap-y-7 border-t border-black/10 pt-8 sm:grid-cols-6">
         {TEAM.map((a, i) => (
-          <div key={a.name} className="text-center">
-            <div className="mx-auto w-16 sm:w-20"><Mascot index={i} /></div>
-            <div className="mt-1 text-sm font-bold">{a.name}</div>
-            <div className="text-xs leading-tight text-stone-500">{lang === 'en' ? a.en : a.hi}</div>
+          <div key={a.name} className="text-left">
+            <div className="w-16 sm:w-20"><Mascot index={i} /></div>
+            <div className="mt-2 text-sm font-bold leading-snug">{a.name}</div>
+            <div className={`text-xs text-stone-500 ${hi ? 'leading-[1.55]' : 'leading-snug'}`}>{hi ? a.hi : a.en}</div>
           </div>
         ))}
       </div>
@@ -205,12 +219,12 @@ export function Hero({ lang, judge }: { lang: Lang; judge?: boolean }) {
 
 export function StepCard({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-10 rounded-[28px] border border-black/[0.07] bg-white p-6 shadow-[0_2px_24px_rgba(25,24,21,0.05)] sm:p-8">
-      <div className="flex items-center gap-3">
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#191815] text-sm font-bold text-white">{n}</span>
-        <h2 className="!m-0 !text-[22px]">{title}</h2>
+    <section className="mt-12 grid gap-6 rounded-[28px] border border-black/[0.07] bg-white p-6 text-left shadow-[0_2px_24px_rgba(25,24,21,0.05)] sm:p-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12 lg:p-10">
+      <div className="lg:sticky lg:top-8 lg:self-start">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#191815] text-sm font-bold text-white">{n}</span>
+        <h2 className="!m-0 mt-4 !text-[26px] leading-[1.25]">{title}</h2>
       </div>
-      <div className="mt-5">{children}</div>
+      <div className="min-w-0">{children}</div>
     </section>
   )
 }
