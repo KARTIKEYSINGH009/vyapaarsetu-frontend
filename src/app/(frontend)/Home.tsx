@@ -84,7 +84,7 @@ const faq = [
   ],
   [
     'Which languages are supported?',
-    'VyapaarSetu currently works in English. Hindi support is planned.',
+    'Hindi voice, memory confirmation and Suno read-back are live in the personal agent, with regional language labels for Marathi, Tamil, Telugu and Bengali. Suppliers in the demo are simulated.',
   ],
 ]
 export function Brand() {

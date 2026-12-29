@@ -204,6 +204,9 @@ export default function Board({
                 Personal agent
               </a>
             )}
+            <a href="/judge-demo" className="btn !h-12 !text-base border border-black/20 bg-white">
+              Judge demo
+            </a>
           </div>
           <div className="flex items-end w-full max-w-[500px] mx-auto md:w-[47%] md:absolute md:right-[2%] md:bottom-1/2 md:translate-y-1/2">
             {[0, 2, 4].map((i) => (
