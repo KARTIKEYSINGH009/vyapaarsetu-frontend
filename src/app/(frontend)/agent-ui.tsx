@@ -183,35 +183,45 @@ export function Hero({ lang, judge }: { lang: Lang; judge?: boolean }) {
   const t = COPY[lang]
   const hi = lang === 'hi'
   return (
-    <section className="pt-8 text-left sm:pt-14">
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <section className="pt-8 text-left sm:pt-12">
+      <style>{`@keyframes agent-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-10px) rotate(1.5deg)}}@media (prefers-reduced-motion:reduce){.agent-float{animation:none!important}}`}</style>
+      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-14">
         <div>
           <span className="inline-block rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-semibold tracking-wide text-stone-500">
             {t.simulated}
           </span>
           {hi ? (
-            <h1 className="mt-6 max-w-[18ch] !text-[clamp(30px,3.4vw,48px)] font-bold !leading-[1.3] !tracking-normal [font-family:'Noto_Sans_Devanagari_Variable',sans-serif]">
+            <h1 className="mt-6 max-w-[18ch] !text-[clamp(32px,4vw,56px)] font-bold !leading-[1.3] !tracking-normal [font-family:'Noto_Sans_Devanagari_Variable',sans-serif]">
               <span className="block">{t.heroA}</span>
               <span className="block font-semibold text-[#fa4e23]">{t.heroB}</span>
             </h1>
           ) : (
-            <h1 className="mt-5 max-w-2xl text-[clamp(40px,5.5vw,64px)] leading-[1.02]">
+            <h1 className="mt-5 max-w-2xl text-[clamp(42px,5.2vw,68px)] leading-[1.02]">
               {t.heroA} <em>{t.heroB}</em>
             </h1>
           )}
         </div>
-        <p className={`max-w-md !text-[17px] ${hi ? 'leading-[1.7]' : ''} lg:pt-24 lg:justify-self-end`}>
-          {judge ? t.judgeHeroSub : t.heroSub}
-        </p>
-      </div>
-      <div className="mt-12 grid max-w-3xl grid-cols-3 gap-x-4 gap-y-7 border-t border-black/10 pt-8 sm:grid-cols-6">
-        {TEAM.map((a, i) => (
-          <div key={a.name} className="text-left">
-            <div className="w-16 sm:w-20"><Mascot index={i} /></div>
-            <div className="mt-2 text-sm font-bold leading-snug">{a.name}</div>
-            <div className={`text-xs text-stone-500 ${hi ? 'leading-[1.55]' : 'leading-snug'}`}>{hi ? a.hi : a.en}</div>
+        <div className="relative overflow-hidden rounded-[32px] border border-black/[0.07] bg-white p-5 shadow-[0_18px_50px_rgba(25,24,21,0.08)] sm:p-7">
+          <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full border border-dashed border-[#fa4e23]/25" />
+          <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-52 w-52 rounded-full bg-[#fff3e8]" />
+          <div className="relative grid grid-cols-3 gap-x-3 gap-y-6 sm:gap-x-5">
+            {TEAM.map((a, i) => (
+              <div key={a.name} className="min-w-0 text-center">
+                <div
+                  className="agent-float mx-auto w-full max-w-[104px]"
+                  style={{ animation: `agent-float ${3.4 + i * 0.28}s ease-in-out ${i * 0.18}s infinite` }}
+                >
+                  <Mascot index={i} />
+                </div>
+                <div className="mt-1 text-sm font-bold leading-snug">{a.name}</div>
+                <div className={`text-xs text-stone-500 ${hi ? 'leading-[1.55]' : 'leading-snug'}`}>{hi ? a.hi : a.en}</div>
+              </div>
+            ))}
           </div>
-        ))}
+          <p className={`relative mt-6 border-t border-black/10 pt-4 !text-[15px] !text-stone-600 ${hi ? 'leading-[1.7]' : 'leading-relaxed'}`}>
+            {judge ? t.judgeHeroSub : t.heroSub}
+          </p>
+        </div>
       </div>
     </section>
   )
