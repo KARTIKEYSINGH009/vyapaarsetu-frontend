@@ -27,12 +27,12 @@ export default function JudgeDemo() {
   if (!data) return <Loading lang={lang} />
   return (
     <Shell lang={lang} setLang={setLang} right={
-      <a href="/login" className="text-sm font-medium text-stone-500 hover:text-black">{t.signIn}</a>
+      <a href="/login" className="hidden text-[15px] font-medium text-[#56544f] hover:text-[#fa4e23] sm:block">{t.signIn}</a>
     }>
       <Hero lang={lang} judge />
 
       <StepCard n={1} title={t.step1}>
-        <blockquote className="text-[clamp(22px,3.4vw,32px)] font-semibold leading-snug tracking-tight">
+        <blockquote className="text-[clamp(30px,3.6vw,46px)] font-[620] leading-[1.12] tracking-[-0.05em]">
           “{lang === 'hi' ? data.story : 'I make pickles. I need 1,000 glass jars, under ₹15 each including delivery and tax.'}”
         </blockquote>
         <dl className="mt-5">
@@ -45,19 +45,19 @@ export default function JudgeDemo() {
         </dl>
       </StepCard>
 
-      <StepCard n={2} title={t.step2}>
+      <StepCard n={2} title={t.step2} dark>
         <Quotes lang={lang} quotes={data.quotes} />
         <Decision lang={lang} summary={lang === 'hi' ? data.hindiSummary : COPY.en.summary(data.best.supplier)} onListen={listen}>
-          <p className="mt-5 text-sm text-stone-500">{t.judgeNote}</p>
+          <p className="mt-6 !text-[15px] !text-[#56544f]">{t.judgeNote}</p>
         </Decision>
         <TraceList lang={lang} trace={data.trace} />
         <details className="group mt-6">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-stone-500 hover:text-black">
+          <summary className="!justify-start gap-3 !py-4 !text-[17px] text-[#c9c6bf] hover:text-white">
             {t.draft} <span className="transition group-open:rotate-90">›</span>
           </summary>
-          <p className="mt-1 !text-sm">{t.draftNote}</p>
-          <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-[#f9f6f1] p-4 text-[15px] leading-relaxed">{data.draftPreview.bodyText}</p>
-          <button type="button" className="btn mt-3 !h-10 border border-black/15 bg-white !text-sm"
+          <p className="mt-1 !text-[15px] !text-[#c9c6bf]">{t.draftNote}</p>
+          <p className="mt-3 whitespace-pre-wrap rounded-[18px] bg-white p-5 text-[15px] leading-relaxed text-[#191815]">{data.draftPreview.bodyText}</p>
+          <button type="button" className="btn outlineBtn mt-4 !h-11 !text-[15px] !text-[#191815]"
             onClick={async () => { await navigator.clipboard.writeText(data.draftPreview.bodyText).catch(() => {}); setCopied(true) }}>
             <Copy size={15} /> {copied ? t.copied : t.copy}
           </button>

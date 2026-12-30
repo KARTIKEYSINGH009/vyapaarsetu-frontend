@@ -125,14 +125,14 @@ export const COPY = {
 
 export function LangToggle({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   return (
-    <div className="flex rounded-full border border-black/15 bg-white p-1 text-sm font-medium" role="group" aria-label="Language">
+    <div className="flex rounded-full border border-[#191815]/25 p-1 text-[15px] font-semibold" role="group" aria-label="Language">
       {(['en', 'hi'] as Lang[]).map((l) => (
         <button
           key={l}
           type="button"
           aria-pressed={lang === l}
           onClick={() => setLang(l)}
-          className={`rounded-full px-4 py-1.5 transition ${lang === l ? 'bg-[#191815] text-white' : 'text-stone-500 hover:text-black'}`}
+          className={`rounded-full px-4 py-1.5 transition ${lang === l ? 'bg-[#191815] text-[#f9f6f1]' : 'text-[#56544f] hover:text-[#fa4e23]'}`}
         >
           {l === 'en' ? 'English' : 'हिन्दी'}
         </button>
@@ -147,31 +147,35 @@ export function Shell({
   lang: Lang; setLang: (l: Lang) => void; right: React.ReactNode; children: React.ReactNode
 }) {
   return (
-    <main lang={lang === 'hi' ? 'hi' : 'en'} className={`min-h-dvh pb-20 ${lang === 'hi' ? "[font-family:'Noto_Sans_Devanagari_Variable','DM_Sans_Variable',sans-serif] tracking-normal [&_h1]:tracking-normal [&_h2]:tracking-normal [&_p]:tracking-normal" : 'tracking-tight'}`}>
-      <header className="!h-auto flex flex-wrap items-center justify-between gap-3 px-[5%] py-5">
+    <main lang={lang === 'hi' ? 'hi' : 'en'} className={lang === 'hi' ? "[font-family:'Noto_Sans_Devanagari_Variable','DM_Sans_Variable',sans-serif] [&_em]:[font-family:'Noto_Sans_Devanagari_Variable',sans-serif] [&_em]:not-italic [&_h1]:tracking-normal [&_h2]:tracking-normal" : ''}>
+      <header>
         <Brand />
-        <span className="flex items-center gap-4">
+        <span className="flex items-center gap-5">
           {right}
           <LangToggle lang={lang} setLang={setLang} />
         </span>
       </header>
-      <div className="mx-auto w-[92%] max-w-[1180px]">{children}</div>
+      <div className="mx-auto w-[88%] max-w-[1240px]">{children}</div>
+      <footer className="mt-10">
+        <Brand />
+        <a href="#top" onClick={(e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }) }}>Back to top ↑</a>
+      </footer>
     </main>
   )
 }
 
 export function Loading({ lang }: { lang: Lang }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 tracking-tight">
-      <div className="flex items-end gap-1">
+    <main className="flex min-h-dvh flex-col items-center justify-center px-[6%] text-center">
+      <div className="flex items-end justify-center">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="w-12 animate-bounce sm:w-16" style={{ animationDelay: `${i * 0.12}s`, animationDuration: '1.1s' }}>
+          <div key={i} className={`w-[15vw] max-w-28 ${i ? '-ml-4' : ''}`} style={{ rotate: `${[-5, 5, -3, 5, -4, 6][i]}deg` }}>
             <Mascot index={i} />
           </div>
         ))}
       </div>
-      <p className="!text-base font-medium text-stone-500">{COPY[lang].waking}</p>
-      <div className="h-1 w-40 overflow-hidden rounded-full bg-black/10">
+      <small className="mt-6">{COPY[lang].waking}</small>
+      <div className="mt-5 h-1 w-40 overflow-hidden rounded-full bg-[#191815]/10">
         <div className="h-full w-1/3 animate-[loadslide_1.2s_ease-in-out_infinite] rounded-full bg-[#fa4e23]" />
       </div>
       <style>{`@keyframes loadslide{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}`}</style>
@@ -183,58 +187,80 @@ export function Hero({ lang, judge }: { lang: Lang; judge?: boolean }) {
   const t = COPY[lang]
   const hi = lang === 'hi'
   return (
-    <section className="pt-8 text-left sm:pt-12">
-      <style>{`@keyframes agent-float{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-10px) rotate(1.5deg)}}@media (prefers-reduced-motion:reduce){.agent-float{animation:none!important}}`}</style>
-      <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-14">
-        <div>
-          <span className="inline-block rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-semibold tracking-wide text-stone-500">
-            {t.simulated}
-          </span>
+    <section className="pb-[clamp(56px,7vw,104px)] pt-[clamp(36px,5.6vh,82px)] text-left">
+      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-[6%]">
+        <div className="animate-[rise_0.75s_both]">
+          <small>{t.simulated}</small>
           {hi ? (
-            <h1 className="mt-6 max-w-[18ch] !text-[clamp(32px,4vw,56px)] font-bold !leading-[1.3] !tracking-normal [font-family:'Noto_Sans_Devanagari_Variable',sans-serif]">
+            <h1 className="mt-6 max-w-[16ch] !text-[clamp(38px,4.6vw,68px)] font-bold !leading-[1.3] !tracking-normal">
               <span className="block">{t.heroA}</span>
               <span className="block font-semibold text-[#fa4e23]">{t.heroB}</span>
             </h1>
           ) : (
-            <h1 className="mt-5 max-w-2xl text-[clamp(42px,5.2vw,68px)] leading-[1.02]">
-              {t.heroA} <em>{t.heroB}</em>
+            <h1 className="mt-6 !text-[clamp(58px,7.2vw,112px)]">
+              Tell your
+              <br />
+              story once.
+              <br />
+              <em>
+                Your team
+                <br />
+                does the rest.
+                <svg viewBox="0 0 245 18" preserveAspectRatio="none" aria-hidden="true">
+                  <path fill="currentColor" d="M3 13Q105 -8 231 7Q253 11 237 12Q131 4 9 18Q-4 18 3 13" />
+                </svg>
+              </em>
             </h1>
           )}
+          <p className={`mt-8 max-w-[28em] !text-[clamp(18px,1.45vw,23px)] ${hi ? '!leading-[1.75]' : '!leading-[1.42]'}`}>
+            {judge ? t.judgeHeroSub : t.heroSub}
+          </p>
         </div>
-        <div className="relative overflow-hidden rounded-[32px] border border-black/[0.07] bg-white p-5 shadow-[0_18px_50px_rgba(25,24,21,0.08)] sm:p-7">
-          <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full border border-dashed border-[#fa4e23]/25" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-52 w-52 rounded-full bg-[#fff3e8]" />
-          <div className="relative grid grid-cols-3 gap-x-3 gap-y-6 sm:gap-x-5">
+        <div className="animate-[rise_0.8s_both]">
+          <div className="grid grid-cols-3 gap-x-2 gap-y-8 sm:gap-x-4">
             {TEAM.map((a, i) => (
-              <div key={a.name} className="min-w-0 text-center">
+              <div key={a.name} className="group text-center">
                 <div
-                  className="agent-float mx-auto w-full max-w-[104px]"
-                  style={{ animation: `agent-float ${3.4 + i * 0.28}s ease-in-out ${i * 0.18}s infinite` }}
+                  className="mx-auto w-full max-w-[148px] transition duration-300 group-hover:-translate-y-2"
+                  style={{ rotate: `${[-4, 4, -3, 4, -3, 5][i]}deg` }}
                 >
                   <Mascot index={i} />
                 </div>
-                <div className="mt-1 text-sm font-bold leading-snug">{a.name}</div>
-                <div className={`text-xs text-stone-500 ${hi ? 'leading-[1.55]' : 'leading-snug'}`}>{hi ? a.hi : a.en}</div>
+                <div className="mt-1 text-[clamp(16px,1.5vw,22px)] font-semibold tracking-[-0.04em]">{a.name}</div>
+                <div className={`text-[15px] text-[#56544f] ${hi ? 'leading-[1.6]' : ''}`}>{hi ? a.hi : a.en}</div>
               </div>
             ))}
           </div>
-          <p className={`relative mt-6 border-t border-black/10 pt-4 !text-[15px] !text-stone-600 ${hi ? 'leading-[1.7]' : 'leading-relaxed'}`}>
-            {judge ? t.judgeHeroSub : t.heroSub}
-          </p>
         </div>
       </div>
     </section>
   )
 }
 
-export function StepCard({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+export function StepCard({ n, title, dark, children }: { n: number; title: string; dark?: boolean; children: React.ReactNode }) {
+  if (dark) {
+    return (
+      <section className="dark -mx-[3%] rounded-[36px] px-[6%] py-[clamp(56px,7vw,104px)] text-left sm:-mx-[2%]">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-[8%]">
+          <div className="lg:sticky lg:top-10 lg:self-start">
+            <small>{`0${n} · VyapaarSetu`}</small>
+            <h2 className="!mb-0 mt-6 !text-[clamp(44px,4.8vw,76px)]">{title}</h2>
+            <div className="mt-10 hidden w-44 -rotate-3 lg:block"><Mascot index={4} /></div>
+          </div>
+          <div className="min-w-0">{children}</div>
+        </div>
+      </section>
+    )
+  }
   return (
-    <section className="mt-12 grid gap-6 rounded-[28px] border border-black/[0.07] bg-white p-6 text-left shadow-[0_2px_24px_rgba(25,24,21,0.05)] sm:p-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12 lg:p-10">
-      <div className="lg:sticky lg:top-8 lg:self-start">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#191815] text-sm font-bold text-white">{n}</span>
-        <h2 className="!m-0 mt-4 !text-[26px] leading-[1.25]">{title}</h2>
+    <section className="border-t border-[#191815]/20 py-[clamp(56px,7vw,104px)] text-left">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-[8%]">
+        <div className="lg:sticky lg:top-10 lg:self-start">
+          <small>{`0${n} · VyapaarSetu`}</small>
+          <h2 className="!mb-0 mt-6 !text-[clamp(44px,4.8vw,76px)]">{title}</h2>
+        </div>
+        <div className="min-w-0">{children}</div>
       </div>
-      <div className="min-w-0">{children}</div>
     </section>
   )
 }
@@ -246,28 +272,25 @@ export function Quotes({ lang, quotes }: { lang: Lang; quotes: Quote[] }) {
   const t = COPY[lang]
   const ordered = [...quotes].sort((a, b) => Number(a.blocked) - Number(b.blocked) || a.landedPaise - b.landedPaise)
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid gap-10 sm:grid-cols-3 sm:gap-6">
       {ordered.map((q) => (
-        <div
-          key={q.supplier}
-          className={`rounded-3xl p-5 ${q.blocked ? 'bg-[#fdf0ec] text-stone-500' : q.pooledOnly ? 'bg-[#191815] text-white' : 'bg-[#f9f6f1]'}`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm font-semibold">{q.supplier}</span>
+        <div key={q.supplier} className="border-t border-[#ffffff35] pt-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[17px] font-semibold tracking-[-0.03em]">{q.supplier}</span>
             {q.blocked && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#fa4e23] px-2 py-0.5 text-[11px] font-bold text-white">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#fa4e23] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
                 <ShieldCheck size={12} /> {t.blocked}
               </span>
             )}
           </div>
-          <div className={`mt-2 text-4xl font-bold tracking-tight ${q.blocked ? 'line-through decoration-[#fa4e23]/60 decoration-2' : ''}`}>
+          <div className={`mt-3 text-[clamp(38px,3.6vw,54px)] font-[620] leading-none tracking-[-0.06em] ${q.blocked ? 'text-[#c9c6bf] line-through decoration-[#fa4e23] decoration-[3px]' : q.pooledOnly ? 'text-[#fa4e23]' : ''}`}>
             {rupees(q.landedPaise)}
           </div>
-          <div className={`mt-1 text-sm ${q.pooledOnly ? 'text-white/60' : 'text-stone-500'}`}>
+          <p className="mt-3 !text-[15px] !text-[#c9c6bf]">
             {q.blocked
               ? `${t.claimed} ${rupees(q.claimedLandedPaise || 0)}`
               : q.pooledOnly ? t.pooled : t.solo}
-          </div>
+          </p>
         </div>
       ))}
     </div>
@@ -277,19 +300,18 @@ export function Quotes({ lang, quotes }: { lang: Lang; quotes: Quote[] }) {
 export function TraceList({ lang, trace }: { lang: Lang; trace: Trace[] }) {
   const t = COPY[lang]
   return (
-    <details className="group mt-6">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-stone-500 hover:text-black">
+    <details className="group mt-10 border-b-0">
+      <summary className="!justify-start gap-3 !py-4 !text-[17px] text-[#c9c6bf] hover:text-white">
         {t.how}
         <span className="transition group-open:rotate-90">›</span>
       </summary>
-      <ol className="mt-4 space-y-0">
-        {trace.map((s, i) => (
-          <li key={s.agent} className="relative flex gap-4 pb-5 last:pb-0">
-            {i < trace.length - 1 && <span className="absolute left-[19px] top-11 h-[calc(100%-40px)] w-px bg-black/10" />}
-            <span className="w-10 shrink-0"><Mascot index={TEAM.findIndex((a) => a.name === s.agent)} /></span>
-            <span className="pt-1">
-              <span className="font-bold">{s.agent}</span>
-              <span className="block text-[15px] leading-snug text-stone-500">{s.detail}</span>
+      <ol>
+        {trace.map((s) => (
+          <li key={s.agent} className="flex items-center gap-5 border-t border-[#ffffff35] py-4">
+            <span className="w-14 shrink-0"><Mascot index={TEAM.findIndex((a) => a.name === s.agent)} /></span>
+            <span>
+              <span className="text-[19px] font-semibold tracking-[-0.035em]">{s.agent}</span>
+              <span className="block text-[15px] leading-snug text-[#c9c6bf]">{s.detail}</span>
             </span>
           </li>
         ))}
@@ -305,20 +327,20 @@ export function Decision({
 }) {
   const t = COPY[lang]
   return (
-    <div className="mt-6 rounded-3xl bg-[#fff3e8] p-6">
-      <div className="text-xs font-bold uppercase tracking-[0.12em] text-[#cd3912]">{t.decision}</div>
-      <div className="mt-3 flex flex-wrap items-end gap-x-8 gap-y-2">
+    <div className="quote mt-12 !max-w-none rotate-[1deg] !p-[clamp(26px,3.4vw,48px)]">
+      <small>{t.decision}</small>
+      <div className="mt-5 flex flex-wrap items-end gap-x-10 gap-y-3">
         <span>
-          <span className="block text-sm text-stone-500">{t.youSave}</span>
-          <span className="text-5xl font-bold tracking-tight">₹1,100</span>
+          <span className="block text-[15px] text-[#56544f]">{t.youSave}</span>
+          <span className="text-[clamp(52px,5vw,76px)] font-[620] leading-none tracking-[-0.065em]">₹1,100</span>
         </span>
-        <span className="pb-1 text-stone-600">
-          {t.total} <strong className="text-black">₹13,900</strong> · ₹13.90 {t.perJar}
+        <span className="pb-2 text-[17px] text-[#56544f]">
+          {t.total} <strong className="text-[#191815]">₹13,900</strong> · ₹13.90 {t.perJar}
         </span>
       </div>
-      <p className="mt-4 !text-[16px] !text-stone-700">{summary}</p>
-      <button type="button" onClick={onListen} className="btn black mt-4 !h-11 !text-[15px]">
-        <Volume2 size={17} /> {t.listen}
+      <p className={`mt-5 !text-[17px] !text-[#56544f] ${lang === 'hi' ? '!leading-[1.75]' : ''}`}>{summary}</p>
+      <button type="button" onClick={onListen} className="btn black mt-6">
+        <Volume2 size={18} /> {t.listen}
       </button>
       {children}
     </div>

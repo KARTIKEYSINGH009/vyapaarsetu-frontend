@@ -87,13 +87,13 @@ export default function AgentFlow() {
         <label className="block text-[17px] font-medium" htmlFor="story">{t.storyQ}</label>
         <textarea
           id="story" value={story} onChange={(e) => setStory(e.target.value)} rows={3}
-          className="mt-3 w-full rounded-3xl border border-black/10 bg-[#f9f6f1] p-5 text-lg leading-relaxed outline-none focus:border-black/30"
+          className="mt-4 w-full rounded-[24px] border border-[#191815]/25 bg-white p-6 text-[19px] leading-relaxed tracking-[-0.02em] outline-none focus:border-[#fa4e23]"
         />
         <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" onClick={voice} className="btn !h-12 border border-black/15 bg-white !text-[15px]">
+          <button type="button" onClick={voice} className="btn outlineBtn">
             <Mic size={17} /> {listening ? t.listening : t.speak}
           </button>
-          <button type="button" disabled={!!busy} className="btn black !h-12 !text-[15px]"
+          <button type="button" disabled={!!busy} className="btn black"
             onClick={() => act('story', async () => {
               const d = await api('/api/agent/story', { method: 'POST', body: JSON.stringify({ story }) })
               setStoryId(d.storyId); setProposals(d.proposals); setConfirmed(false); setRun(null); setDecision(null); setDraft(null)
@@ -102,8 +102,8 @@ export default function AgentFlow() {
           </button>
         </div>
         {proposals.length > 0 && (
-          <div className="mt-6 rounded-3xl bg-[#f9f6f1] p-5">
-            <div className="font-bold">{t.understood}</div>
+          <div className="quote mt-10 !max-w-none rotate-[-1deg]">
+            <strong>{t.understood}</strong>
             <dl className="mt-3">
               {proposals.map((p) => (
                 <div key={p.id} className="flex justify-between gap-6 border-b border-black/[0.06] py-2.5 last:border-0">
@@ -114,29 +114,29 @@ export default function AgentFlow() {
             </dl>
             {!confirmed ? (
               <div className="mt-4 flex gap-3">
-                <button disabled={!!busy} className="btn black !h-12 flex-1 justify-center !text-[15px]"
+                <button disabled={!!busy} className="btn black flex-1"
                   onClick={() => act('confirm', async () => {
                     await api(`/api/agent/memory/${storyId}/confirm`, { method: 'POST', body: JSON.stringify({ decision: 'confirm' }) })
                     setConfirmed(true)
                   })}><Check size={17} /> {t.confirm}</button>
-                <button disabled={!!busy} className="btn !h-12 border border-black/15 bg-white !text-[15px]"
+                <button disabled={!!busy} className="btn outlineBtn"
                   onClick={() => act('reject', async () => {
                     await api(`/api/agent/memory/${storyId}/confirm`, { method: 'POST', body: JSON.stringify({ decision: 'reject' }) })
                     setProposals([])
                   })}><X size={17} /> {t.edit}</button>
               </div>
             ) : (
-              <p className="mt-4 flex items-center gap-2 font-semibold text-green-800"><Check size={17} /> {t.saved}</p>
+              <p className="mt-4 flex items-center gap-2 font-semibold text-[#cd3912]"><Check size={17} /> {t.saved}</p>
             )}
           </div>
         )}
       </StepCard>
 
-      <StepCard n={2} title={t.step2}>
+      <StepCard n={2} title={t.step2} dark>
         {!run ? (
           <>
-            <p className="!text-[16px]">{t.runHint}</p>
-            <button disabled={!confirmed || !!busy} className="btn mt-4 !h-12 bg-[#fa4e23] !text-[15px] text-white disabled:opacity-35"
+            <p className="!text-[19px] !text-[#c9c6bf]">{t.runHint}</p>
+            <button disabled={!confirmed || !!busy} className="btn orange mt-6 disabled:opacity-35"
               onClick={() => act('run', async () => {
                 const d = await api('/api/agent/run', { method: 'POST', body: JSON.stringify({ storyId }) })
                 setRun(d); setDecision(null); setDraft(null); loadAudit()
@@ -150,26 +150,26 @@ export default function AgentFlow() {
             <Decision lang={lang} summary={lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier)} onListen={listen}>
               {!decision ? (
                 <div className="mt-5 flex flex-wrap gap-3">
-                  <button disabled={!!busy} className="btn !h-12 flex-1 justify-center bg-green-700 !text-[15px] text-white"
+                  <button disabled={!!busy} className="btn orange flex-1"
                     onClick={() => act('approve', async () => {
                       const d = await api(`/api/agent/approvals/${run.approvalId}/decision`, { method: 'POST', body: JSON.stringify({ decision: 'approve' }) })
                       setDecision(d); loadAudit()
                     })}><Check size={17} /> {t.approve}</button>
-                  <button disabled={!!busy} className="btn !h-12 border border-black/15 bg-white !text-[15px]"
+                  <button disabled={!!busy} className="btn outlineBtn"
                     onClick={() => act('decline', async () => {
                       const d = await api(`/api/agent/approvals/${run.approvalId}/decision`, { method: 'POST', body: JSON.stringify({ decision: 'reject' }) })
                       setDecision(d); loadAudit()
                     })}>{t.decline}</button>
                 </div>
               ) : decision.status === 'approved' ? (
-                <div className="mt-5 rounded-3xl bg-white p-5">
-                  <div className="flex items-center gap-2 font-bold"><Check size={18} className="text-green-700" /> {t.poDone} · {decision.purchaseOrder?.poNumber}</div>
+                <div className="mt-6 border-t border-dashed border-[#888] pt-6">
+                  <div className="flex items-center gap-2 font-bold"><Check size={18} className="text-[#cd3912]" /> {t.poDone} · {decision.purchaseOrder?.poNumber}</div>
                   <p className="mt-2 !text-[15px]">
                     {decision.purchaseOrder?.quantity?.toLocaleString('en-IN')} jars · {decision.purchaseOrder?.supplierName} · {whole(decision.purchaseOrder?.totalPaise || 0)}
                   </p>
                   <p className="!text-sm">{t.poNote}</p>
                   {!draft ? (
-                    <button disabled={!!busy} className="btn black mt-4 !h-11 !text-[15px]"
+                    <button disabled={!!busy} className="btn black mt-5"
                       onClick={() => act('draft', async () => {
                         const d = await api('/api/agent/drafts', { method: 'POST', body: JSON.stringify({ approvalId: run.approvalId, purpose: 'po_summary', channel: 'whatsapp', language: lang }) })
                         setDraft(d.draft)
@@ -177,8 +177,8 @@ export default function AgentFlow() {
                   ) : (
                     <details className="mt-4" open>
                       <summary className="cursor-pointer text-sm font-semibold text-stone-500">{t.draft} · {t.draftNote}</summary>
-                      <p className="mt-3 whitespace-pre-wrap rounded-2xl bg-[#f9f6f1] p-4 text-[15px] leading-relaxed">{draft.bodyText}</p>
-                      <button type="button" className="btn mt-3 !h-10 border border-black/15 bg-white !text-sm"
+                      <p className="mt-3 whitespace-pre-wrap rounded-[18px] bg-white p-5 text-[15px] leading-relaxed text-[#191815]">{draft.bodyText}</p>
+                      <button type="button" className="btn outlineBtn mt-4 !h-11 !text-[15px]"
                         onClick={async () => { await navigator.clipboard.writeText(draft.bodyText).catch(() => {}); setCopied(true) }}>
                         <Copy size={15} /> {copied ? t.copied : t.copy}
                       </button>
