@@ -107,10 +107,3 @@ All three must pass before a pull request is ready for review.
 agent - `/dashboard`, `/app` portal - `/preview` sample dashboard -
 `/login`, `/signup` - `/api/*` backend.
 
-## Contributing
-
-Dhyey and Khushi: fork, branch, fix, pull request. Full workflow,
-locked rules, and your areas (UI + demo) are in
-[CONTRIBUTING.md](CONTRIBUTING.md). **Do not touch the landing page
-exact UI or Kartikey's original film without Kartikey's explicit
-approval.**
