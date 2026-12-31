@@ -2,12 +2,15 @@
 import { useEffect, useState } from 'react'
 import { Copy } from 'lucide-react'
 import { COPY, Decision, Hero, Loading, Quotes, Shell, StepCard, TraceList, type Lang } from '../agent-ui'
+import TinyAsrVoice from '../tinyasr-voice'
 
 export default function JudgeDemo() {
   const [data, setData] = useState<any>(null)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [lang, setLang] = useState<Lang>('en')
+  const [heard, setHeard] = useState('')
+  const [voiceNote, setVoiceNote] = useState('')
   const t = COPY[lang]
   useEffect(() => {
     fetch('/api/agent/judge-demo')
@@ -43,6 +46,18 @@ export default function JudgeDemo() {
             </div>
           ))}
         </dl>
+        <div className="mt-8 border-t border-[#191815]/15 pt-6">
+          <small>{lang === 'hi' ? 'खुद आज़माइए · डिवाइस पर आवाज़' : 'Try it yourself · on-device voice'}</small>
+          <p className="mb-4 mt-2 !text-[15px] text-stone-500">
+            {lang === 'hi'
+              ? 'अपनी भाषा में बोलिए — TinyASR इसी डिवाइस पर लिखेगा। यहाँ कुछ भी सेव या भेजा नहीं जाता।'
+              : 'Speak in your language — TinyASR transcribes on this device. Nothing here is saved or sent.'}
+          </p>
+          <TinyAsrVoice lang={lang} onTranscript={setHeard}
+            onFallback={() => setVoiceNote(lang === 'hi' ? 'ब्राउज़र आवाज़ जज डेमो में उपलब्ध नहीं है — एजेंट फ्लो में आज़माइए।' : 'Browser voice is not used in the read-only judge demo — try it in the agent flow.')} />
+          {heard && <blockquote className="mt-5 text-[clamp(22px,2.6vw,32px)] font-[620] leading-[1.25] tracking-[-0.04em]">“{heard}”</blockquote>}
+          {voiceNote && <p className="mt-3 !text-[14px] text-stone-500">{voiceNote}</p>}
+        </div>
       </StepCard>
 
       <StepCard n={2} title={t.step2} dark>

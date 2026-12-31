@@ -1,8 +1,9 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, Mic, X } from 'lucide-react'
+import { Check, Copy, X } from 'lucide-react'
 import { api } from '../request'
 import { COPY, Decision, Hero, Loading, Quotes, Shell, StepCard, TraceList, whole, type Lang } from '../agent-ui'
+import TinyAsrVoice from '../tinyasr-voice'
 
 type Proposal = { id: string; label: string; displayValue: string }
 const STORY = {
@@ -49,13 +50,13 @@ export default function AgentFlow() {
     setBusy(label); setError('')
     try { await fn() } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.') } finally { setBusy('') }
   }
-  function voice() {
+  function voice(tag?: string) {
     const w = window as any
     const Recognition = w.SpeechRecognition || w.webkitSpeechRecognition
     if (!Recognition) return setError(lang === 'en' ? 'Voice is unavailable in this browser — typing works.' : 'इस ब्राउज़र में आवाज़ उपलब्ध नहीं है — लिखकर बताइए।')
     if (listening) { recognition.current?.abort(); return }
     const input = new Recognition(); recognition.current = input
-    input.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'; input.interimResults = false
+    input.lang = tag || (lang === 'hi' ? 'hi-IN' : 'en-IN'); input.interimResults = false
     input.onresult = (e: any) => setStory(e.results[0][0].transcript)
     input.onerror = () => { setListening(false); setError(lang === 'en' ? 'Could not hear you. Try again, or type.' : 'सुनाई नहीं दिया। फिर कोशिश कीजिए, या लिखिए।') }
     input.onend = () => setListening(false)
@@ -89,10 +90,11 @@ export default function AgentFlow() {
           id="story" value={story} onChange={(e) => setStory(e.target.value)} rows={3}
           className="mt-4 w-full rounded-[24px] border border-[#191815]/25 bg-white p-6 text-[19px] leading-relaxed tracking-[-0.02em] outline-none focus:border-[#fa4e23]"
         />
+        <div className="mt-5">
+          <TinyAsrVoice lang={lang} onTranscript={setStory} onFallback={(tag) => voice(tag)} />
+          {listening && <p className="mt-2 !text-[14px] text-stone-500">{t.listening}</p>}
+        </div>
         <div className="mt-4 flex flex-wrap gap-3">
-          <button type="button" onClick={voice} className="btn outlineBtn">
-            <Mic size={17} /> {listening ? t.listening : t.speak}
-          </button>
           <button type="button" disabled={!!busy} className="btn black"
             onClick={() => act('story', async () => {
               const d = await api('/api/agent/story', { method: 'POST', body: JSON.stringify({ story }) })
