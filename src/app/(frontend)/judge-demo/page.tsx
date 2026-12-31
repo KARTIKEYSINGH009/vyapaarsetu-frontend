@@ -1,386 +1,355 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, ShieldCheck, X } from 'lucide-react'
-import { COPY, Decision, Hero, Loading, Quotes, Shell, StepCard, TEAM, whole, rupees, type AgentStatus, type Lang } from '../agent-ui'
+import { ArrowLeft, ArrowRight, Check, Copy, ShieldCheck } from 'lucide-react'
+import { COPY, Decision, Loading, Quotes, Shell, TEAM, whole, rupees, type Lang } from '../agent-ui'
 import Mascot from '../Mascot'
 import TinyAsrVoice from '../tinyasr-voice'
 import Board from '../Board'
+import { EMPTY_KNOWLEDGE, ROLE_FOCUS, ROLES, inferRole, missingKnowledge, parseJudgeStory, scaledQuotes, type JudgeKnowledge } from '@/lib/judge-knowledge'
 
-const STORY = {
-  en: 'I make pickles. I need 1,000 glass jars, under ₹15 each including delivery and tax.',
-  hi: 'मैं अचार बनाती हूँ। मुझे 1,000 काँच के जार चाहिए, डिलीवरी और टैक्स मिलाकर ₹15 से नीचे।',
-}
-type Phase = 'story' | 'understood' | 'confirmed' | 'running' | 'decision' | 'approved' | 'declined'
-type Knowledge = { business: string; item: string; quantity: number; ceilingPaise: number }
-function parseStory(text: string): Knowledge {
-  const qtyMatch = text.match(/([\d,]+)\s*(glass jars|jars|units|pieces|bottles|boxes|जार|इकाई)/i) || text.match(/([\d,]{3,})/)
-  const quantity = qtyMatch ? parseInt(qtyMatch[1].replace(/,/g, ''), 10) : 1000
-  const ceilMatch = text.match(/(?:under|below|max(?:imum)?|₹|rs\.?|rupaye|रुपये|से नीचे)[^\d]{0,12}([\d]+(?:\.\d{1,2})?)/i) || text.match(/([\d]+(?:\.\d{1,2})?)\s*(?:rupaye|रुपये|per|each|प्रति)/i)
-  const ceilingPaise = ceilMatch ? Math.round(parseFloat(ceilMatch[1]) * 100) : 1500
-  const bizMatch = text.match(/I (?:make|sell|run|own)\s+([^.,;]+)/i)
-  const itemMatch = text.match(/(?:need|want|चाहिए)\s+(?:[\d,]+\s+)?([^.,;]+)/i)
-  return {
-    business: bizMatch ? bizMatch[1].trim() : 'Your business',
-    item: itemMatch ? itemMatch[1].trim().replace(/\s+(under|below).*$/i, '') : 'glass jars',
-    quantity: quantity > 0 ? quantity : 1000,
-    ceilingPaise: ceilingPaise > 0 ? ceilingPaise : 1500,
-  }
-}
+const STEPS = ['Language & name', 'Your role', 'Your aim', 'Your story', 'Location & clarify', 'Your focus', 'Confirm', 'Team at work', 'Dashboard']
+const AIMS = ['Save on buying', 'Sell more', 'Never run out of stock', 'Save time', 'Grow with records']
 
 export default function JudgeDemo() {
   const [data, setData] = useState<any>(null)
   const [error, setError] = useState('')
-  const [copied, setCopied] = useState(false)
   const [lang, setLang] = useState<Lang>('en')
-  const [story, setStory] = useState('')
+  const [step, setStep] = useState(0)
+  const [dir, setDir] = useState<1 | -1>(1)
   const [ownerName, setOwnerName] = useState('')
-  const [knowledge, setKnowledge] = useState<Knowledge | null>(null)
-  const [phase, setPhase] = useState<Phase>('story')
+  const [story, setStory] = useState('')
+  const [k, setK] = useState<JudgeKnowledge>({ ...EMPTY_KNOWLEDGE })
+  const [missing, setMissing] = useState<string[]>([])
   const [revealed, setRevealed] = useState(0)
-  const [audit, setAudit] = useState<{ label: string; at: string }[]>([])
+  const [worked, setWorked] = useState(false)
+  const [decided, setDecided] = useState<'approved' | 'declined' | null>(null)
+  const [copied, setCopied] = useState(false)
   const [voiceNote, setVoiceNote] = useState('')
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const t = COPY[lang]
   const hi = lang === 'hi'
 
   useEffect(() => {
-    fetch('/api/agent/judge-demo')
-      .then(async (r) => { if (!r.ok) throw Error('Demo unavailable'); setData(await r.json()) })
-      .catch((e) => setError(e.message))
+    fetch('/api/agent/judge-demo').then(async (r) => { if (!r.ok) throw Error('Demo unavailable'); setData(await r.json()) }).catch((e) => setError(e.message))
     return () => timers.current.forEach(clearTimeout)
   }, [])
+  useEffect(() => { window.scrollTo({ top: 0 }) }, [step])
 
-  const log = (label: string) =>
-    setAudit((a) => [...a, { label, at: new Date().toLocaleTimeString(hi ? 'hi-IN' : 'en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }])
+  const set = (patch: Partial<JudgeKnowledge>) => { setK((p) => ({ ...p, ...patch })); setMissing([]) }
+  const canNext = [
+    ownerName.trim().length > 0,
+    k.businessType.trim().length > 0,
+    k.aim.trim().length > 0,
+    story.trim().length > 0 || k.business.trim().length > 0,
+    Boolean(k.item.trim() && k.quantity && k.ceilingPaise && k.location.trim()),
+    k.focus.trim().length > 0,
+    missingKnowledge(k, ownerName).length === 0,
+    worked,
+    true,
+  ][step]
 
-  function switchLang(l: Lang) {
-    setLang(l)
-    
+  function next() {
+    if (step === 3) {
+      const parsed = parseJudgeStory(story)
+      setK((p) => ({
+        ...p,
+        business: p.business.trim() || parsed.business,
+        item: p.item.trim() || parsed.item,
+        quantity: p.quantity ?? parsed.quantity,
+        ceilingPaise: p.ceilingPaise ?? parsed.ceilingPaise,
+        location: p.location.trim() || parsed.location,
+        language: p.language || parsed.language,
+        businessType: p.businessType || inferRole(story),
+      }))
+    }
+    if (step === 6) {
+      const m = missingKnowledge(k, ownerName)
+      setMissing(m)
+      if (m.length) return
+    }
+    setDir(1); setStep((s) => Math.min(STEPS.length - 1, s + 1))
   }
-  function editStory(v: string) {
-    setStory(v)
-    if (phase !== 'story') { setPhase('story'); setRevealed(0); setAudit([]); setKnowledge(null) }
-  }
-  function understand() {
-    if (!ownerName.trim() || !story.trim()) return
-    setKnowledge(parseStory(story))
-    setPhase('understood')
-    log(hi ? 'कहानी पढ़ी गई — याद के प्रस्ताव तैयार' : 'Story read — memory proposals prepared')
-  }
-  function confirm() {
-    setPhase('confirmed')
-    log(hi ? `${ownerName} ने व्यापार की जानकारी पक्की की` : `${ownerName} confirmed the business knowledge`)
+  function fillExample() {
+    setOwnerName('Sunita')
+    setStory(hi ? 'मैं अचार बनाती हूँ। मुझे 1,000 काँच के जार चाहिए, डिलीवरी और टैक्स मिलाकर ₹15 से नीचे।' : 'I make pickles. I need 1,000 glass jars, under ₹15 each including delivery and tax.')
+    setK({ business: 'Pickles', businessType: 'Manufacturer', focus: 'Cheaper raw material', aim: 'Save on buying', products: 'Pickles', customers: 'Local families', item: 'glass jars', quantity: 1000, ceilingPaise: 1500, location: 'Indore', language: lang })
+    setMissing([])
   }
   function run() {
-    setPhase('running'); setRevealed(0)
-    log(hi ? 'टीम काम पर — पक्की जानकारी के हिसाब से' : 'Team put to work — from confirmed knowledge only')
-    data.trace.forEach((s: any, i: number) => {
-      timers.current.push(setTimeout(() => {
-        setRevealed(i + 1)
-        log(`${s.agent}: ${s.detail}`)
-        if (i === data.trace.length - 1) {
-          timers.current.push(setTimeout(() => {
-            setPhase('decision')
-            log(hi ? `फ़ैसला ${ownerName} की हाँ का इंतज़ार कर रहा है` : `Decision waiting for ${ownerName}’s yes`)
-          }, 650))
-        }
-      }, 750 * (i + 1)))
-    })
+    setRevealed(0); setWorked(false)
+    TEAM.forEach((_, i) => timers.current.push(setTimeout(() => {
+      setRevealed(i + 1)
+      if (i === TEAM.length - 1) timers.current.push(setTimeout(() => setWorked(true), 500))
+    }, 650 * (i + 1))))
   }
-  function decide(ok: boolean) {
-    setPhase(ok ? 'approved' : 'declined')
-    log(ok
-      ? (hi ? `${ownerName} ने हाँ कहा — सिम्युलेटेड ऑर्डर बना, कोई भुगतान नहीं` : `${ownerName} said yes — simulated order created, no payment`)
-      : (hi ? `${ownerName} ने मना किया — कोई ऑर्डर नहीं बना` : `${ownerName} declined — no order created`))
-  }
-  function listen() {
-    if (!data || !('speechSynthesis' in window)) return
+  function listen(summary: string) {
+    if (!('speechSynthesis' in window)) return
     window.speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(hi ? summaryHi : summaryEn)
+    const u = new SpeechSynthesisUtterance(summary)
     u.lang = hi ? 'hi-IN' : 'en-IN'; u.rate = 0.94
-    const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(u.lang.slice(0, 2)))
-    if (v) u.voice = v
     window.speechSynthesis.speak(u)
   }
 
   if (error) return <main className="p-10 text-center">{error}</main>
   if (!data) return <Loading lang={lang} />
 
-  const confirmed = ['confirmed', 'running', 'decision', 'approved', 'declined'].includes(phase)
-  const worked = ['decision', 'approved', 'declined'].includes(phase)
-  const needsYes = phase === 'decision' ? 1 : 0
-  const k = knowledge || { business: 'Your business', item: 'glass jars', quantity: 1000, ceilingPaise: 1500 }
-  const quotes = data.quotes.map((q: any) => ({ ...q, blocked: q.landedPaise > k.ceilingPaise }))
-  const best = [...quotes].filter((q: any) => !q.blocked).sort((a: any, b: any) => a.landedPaise - b.landedPaise)[0] || data.best
-  const totalPaise = best.landedPaise * k.quantity
-  const savingPaise = Math.max(0, (k.ceilingPaise - best.landedPaise) * k.quantity)
-  const pool = { founderCount: 5, totalUnits: k.quantity * 5 }
-  const proposals = [
-    { field: 'owner', label: hi ? 'मालिक' : 'Owner', displayValue: ownerName },
-    { field: 'business', label: hi ? 'व्यापार' : 'Business', displayValue: k.business },
-    { field: 'item', label: hi ? 'चाहिए' : 'Item needed', displayValue: k.item },
-    { field: 'quantity', label: hi ? 'मात्रा' : 'Quantity', displayValue: k.quantity.toLocaleString('en-IN') },
-    { field: 'ceiling', label: hi ? 'अधिकतम दाम' : 'Maximum total price', displayValue: `${rupees(k.ceilingPaise)} ${hi ? 'प्रति इकाई, डिलीवरी और टैक्स सहित' : 'each, delivery and tax included'}` },
-  ]
-  const rawSummary = COPY.en.summary(best.supplier, { savingPaise, totalPaise, unitPaise: best.landedPaise, ceilingPaise: k.ceilingPaise, shreeBlocked: quotes.find((q: any) => q.supplier === 'Shree Packaging')?.blocked })
-  const summaryEn = `${ownerName}, ${rawSummary.charAt(0).toLowerCase()}${rawSummary.slice(1)}`
-  const summaryHi = `${ownerName}, Guard ने ₹15.40 वाला दाम आपकी ${rupees(k.ceilingPaise)} सीमा से ऊपर होने पर रोका। Pool के साथ ${best.supplier} से ${rupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${whole(totalPaise)}, बचत ${whole(savingPaise)}। क्या मैं ऑर्डर पक्का करूँ?`
-  const savedPaise = phase === 'approved' ? savingPaise : 0
-  const agentStatuses: AgentStatus[] = TEAM.map((_, i) => {
-    if (worked) return 'done'
-    if (phase === 'running') return i < revealed - 1 ? 'done' : i === Math.max(0, revealed - 1) ? 'working' : 'waiting'
-    if (phase === 'confirmed') return 'ready'
-    return 'waiting'
-  })
+  const quantity = k.quantity ?? 0
+  const ceiling = k.ceilingPaise ?? 0
+  const quotes = ceiling > 0 ? scaledQuotes<any>(data.quotes, ceiling) : []
+  const best = [...quotes].filter((q: any) => !q.blocked).sort((a: any, b: any) => a.landedPaise - b.landedPaise)[0] || { supplier: 'PackPro', landedPaise: 0 }
+  const totalPaise = best.landedPaise * quantity
+  const savingPaise = Math.max(0, (ceiling - best.landedPaise) * quantity)
+  const pool = { founderCount: 5, totalUnits: quantity * 5 }
+  const trap = quotes.find((q: any) => q.supplier === 'Shree Packaging') || quotes[0]
+  const summary = hi
+    ? `${ownerName}, Guard ने ${rupees(trap?.landedPaise || 0)} वाला दाम आपकी ${rupees(ceiling)} सीमा से ऊपर होने पर रोका। Pool के साथ ${best.supplier} से ${rupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${whole(totalPaise)}, बचत ${whole(savingPaise)}।`
+    : `${ownerName}, Guard stopped ${trap?.supplier} at ${rupees(trap?.landedPaise || 0)}, above your ${rupees(ceiling)} limit. With the pool, ${best.supplier} gives ${rupees(best.landedPaise)} each. Total ${whole(totalPaise)}, you save ${whole(savingPaise)}.`
+  const traceDetail = (agent: string) => ({
+    Lead: `${quantity.toLocaleString('en-IN')} × ${k.item}, ceiling ${rupees(ceiling)}, ${k.location} — confirmed by ${ownerName}.`,
+    Sourcing: `3 simulated model offers for ${k.item}, scaled to your ceiling. No real supplier contacted.`,
+    Negotiator: `Counter draft from your ${rupees(ceiling)} ceiling only. Nothing sent without your approval.`,
+    Pooling: `5 founders, ${(quantity * 5).toLocaleString('en-IN')} units pooled anonymously (simulated).`,
+    Guard: trap?.blocked ? `${trap.supplier} ${rupees(trap.landedPaise)} blocked above your ${rupees(ceiling)} ceiling.` : 'No quote above your ceiling.',
+    Benchmark: `Best safe simulated price ${rupees(best.landedPaise)} from ${best.supplier}; saving ${whole(savingPaise)}.`,
+  } as Record<string, string>)[agent] || ''
+
+  const inputCls = 'mt-2 w-full rounded-full border border-[#191815]/25 bg-white px-6 py-4 text-[19px] outline-none focus:border-[#fa4e23]'
+  const labelCls = 'block text-[15px] font-semibold text-stone-500'
+  const chip = (active: boolean) => `rounded-full border px-5 py-3 text-[17px] font-semibold transition ${active ? 'border-[#191815] bg-[#191815] text-[#f9f6f1]' : 'border-[#191815]/25 bg-white hover:border-[#fa4e23]'}`
 
   return (
-    <Shell lang={lang} setLang={switchLang} right={
-      <a href="/login" className="hidden text-[15px] font-medium text-[#56544f] hover:text-[#fa4e23] sm:block">{t.signIn}</a>
-    }>
-      <Hero lang={lang} judge />
-      <h2 className="-mt-8 !text-[clamp(34px,3.6vw,54px)]">
-        {ownerName.trim()
-          ? (hi ? <>नमस्ते, <span className="font-semibold text-[#fa4e23]">{ownerName}।</span></> : <>Hello, <em>{ownerName}.</em></>)
-          : (hi ? 'पहले अपना नाम बताइए।' : 'First, tell us your name.')}
-      </h2>
-      <p className="mb-2 mt-3 px-1 !text-[15px] text-stone-500">
-        {hi
-          ? 'आपका वर्कस्पेस, बिना लॉगिन — बिल्कुल साइन-इन जैसा अनुभव। सप्लायर सिम्युलेटेड हैं, यहाँ कुछ सेव नहीं होता।'
-          : 'Your workspace, no login — the same flow as signed in. Suppliers are simulated, nothing here is saved.'}
-      </p>
-
-      {/* 01 — first, VyapaarSetu learns the business */}
-      <StepCard n={1} title={hi ? 'पहले, आपका व्यापार' : 'First, your business'}>
-        <label className="block text-[17px] font-medium" htmlFor="story">
-          {hi ? 'अपना नाम और व्यापार अपने शब्दों में बताइए — लिखकर या बोलकर।' : 'Tell us your name and your business, in your own words — typed or spoken.'}
-        </label>
-        <input
-          value={ownerName} onChange={(e) => { setOwnerName(e.target.value); if (phase !== 'story') editStory(story) }}
-          placeholder={hi ? 'आपका नाम' : 'Your name'} aria-label={hi ? 'आपका नाम' : 'Your name'}
-          className="mt-4 w-full rounded-full border border-[#191815]/25 bg-white px-6 py-4 text-[19px] outline-none focus:border-[#fa4e23]"
-        />
-        <textarea
-          id="story" value={story} onChange={(e) => editStory(e.target.value)} rows={3}
-          placeholder={hi ? 'उदाहरण: मैं अचार बनाती हूँ। मुझे 1,000 काँच के जार चाहिए, ₹15 से नीचे…' : 'Example: I make pickles. I need 1,000 glass jars, under ₹15 each…'}
-          className="mt-4 w-full rounded-[24px] border border-[#191815]/25 bg-white p-6 text-[19px] leading-relaxed tracking-[-0.02em] outline-none focus:border-[#fa4e23]"
-        />
-        <div className="mt-5">
-          <TinyAsrVoice lang={lang} onTranscript={editStory}
-            onFallback={() => setVoiceNote(hi ? 'ब्राउज़र आवाज़ जज डेमो में नहीं चलती — लिखकर बताइए।' : 'Browser voice is not used in the read-only judge demo — typing works.')} />
-          {voiceNote && <p className="mt-2 !text-[14px] text-stone-500">{voiceNote}</p>}
+    <Shell lang={lang} setLang={setLang} right={<a href="/login" className="hidden text-[15px] font-medium text-[#56544f] hover:text-[#fa4e23] sm:block">{t.signIn}</a>}>
+      <section className="mx-auto flex min-h-[calc(100dvh-180px)] max-w-[980px] flex-col py-8 text-left">
+        <div aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
+          <div className="flex justify-between text-[13px] font-bold uppercase tracking-[0.14em] text-stone-500">
+            <span>{step < 7 ? (hi ? `ऑनबोर्डिंग कदम ${step + 1} / 7` : `Onboarding step ${step + 1} of 7`) : STEPS[step]}</span>
+            <span>{STEPS[step]}</span>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#191815]/10">
+            <div className="h-full rounded-full bg-[#fa4e23] transition-all duration-[250ms]" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+          </div>
+          <div className="mt-3 flex gap-2" aria-hidden="true">
+            {STEPS.map((label, i) => (
+              <span key={label} className={`h-2 rounded-full transition-all duration-[250ms] ${i === step ? 'w-7 bg-[#fa4e23]' : i < step ? 'w-2 bg-[#191815]' : 'w-2 bg-[#191815]/20'}`} />
+            ))}
+          </div>
         </div>
-        {phase === 'story' && (
-          <div className="mt-5 flex flex-wrap items-center gap-4">
-            <button type="button" disabled={!ownerName.trim() || !story.trim()} className="btn black disabled:opacity-35" onClick={understand}>{t.understand}</button>
-            <button type="button" className="font-semibold underline underline-offset-4 hover:text-[#fa4e23]"
-              onClick={() => { setOwnerName('Sunita'); setStory(STORY[lang]) }}>
-              {hi ? 'उदाहरण से भरिए (सुनीता)' : 'Fill the example (Sunita)'}
-            </button>
-          </div>
-        )}
-        {phase !== 'story' && (
-          <div className="quote mt-10 !max-w-none rotate-[-1deg]">
-            <strong>{t.understood}</strong>
-            <dl className="mt-3">
-              {proposals.map((p: any) => (
-                <div key={p.field} className="flex justify-between gap-6 border-b border-black/[0.06] py-2.5 last:border-0">
-                  <dt className="text-stone-500">{p.label}</dt>
-                  <dd className="text-right font-semibold">{p.displayValue}</dd>
+
+        <div key={step} className="flex flex-1 flex-col justify-center py-10" style={{ animation: `${dir === 1 ? 'vs-slide-left' : 'vs-slide-right'} 250ms ease-out both` }}>
+          {step === 0 && (
+            <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+              <div>
+                <small>{t.simulated}</small>
+                <h1 className="mt-5 !text-[clamp(44px,6vw,84px)]">{hi ? 'नमस्ते।' : 'Welcome.'}<br /><em>{hi ? 'पहले आपका नाम।' : 'First, your name.'}</em></h1>
+                <p className="mt-5 max-w-[26em] !text-[19px] text-stone-500">{hi ? 'यही असली ऑनबोर्डिंग है, बस लॉगिन नहीं। एक सवाल एक स्क्रीन पर।' : 'The exact main onboarding, simply no sign-in. One question per screen.'}</p>
+                <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Language">
+                  {[['en','English'],['hi','हिन्दी'],['mr','मराठी'],['ta','தமிழ்'],['te','తెలుగు'],['bn','বাংলা']].map(([code,label]) => (
+                    <button key={code} type="button" className={chip(k.language === code)} onClick={() => { set({ language: code }); if (code === 'hi' || code === 'en') setLang(code as Lang) }}>{label}</button>
+                  ))}
                 </div>
-              ))}
-            </dl>
-            {!confirmed ? (
-              <>
-                <p className="mt-4 !text-[15px] text-stone-500">
-                  {hi ? `टीम तभी काम करेगी जब ${ownerName} यह जानकारी पक्की करेंगे।` : `The team works only after ${ownerName} confirms this knowledge.`}
-                </p>
-                <div className="mt-4 flex gap-3">
-                  <button className="btn black flex-1" onClick={confirm}><Check size={17} /> {t.confirm}</button>
-                  <button className="btn outlineBtn" onClick={() => setPhase('story')}><X size={17} /> {t.edit}</button>
-                </div>
-              </>
-            ) : (
-              <p className="mt-4 flex items-center gap-2 font-semibold text-[#cd3912]">
-                <Check size={17} /> {t.saved}
-                <span className="font-normal text-stone-500">
-                  {hi ? 'अब हर एजेंट इसी जानकारी से काम करेगा।' : 'Every agent now works from this knowledge.'}
-                </span>
-              </p>
-            )}
-          </div>
-        )}
-      </StepCard>
-
-      {/* 02 — then the agents work, from that knowledge */}
-      <StepCard n={2} title={t.step2} dark lang={lang} agentStatuses={agentStatuses}>
-        {!confirmed && (
-          <p className="!text-[19px] !text-[#c9c6bf]">
-            {hi ? 'पहले अपनी जानकारी पक्की कीजिए — फिर टीम हर दाम जाँचेगी।' : 'Confirm your knowledge first — then the team checks every price.'}
-          </p>
-        )}
-        {phase === 'confirmed' && (
-          <>
-            <p className="!text-[19px] !text-[#c9c6bf]">
-              {hi
-                ? `टीम को पता है: ${k.quantity.toLocaleString('en-IN')} × ${k.item}, ${rupees(k.ceilingPaise)} से नीचे, डिलीवरी और टैक्स मिलाकर।`
-                : `The team knows: ${k.quantity.toLocaleString('en-IN')} × ${k.item}, under ${rupees(k.ceilingPaise)}, delivery and tax included.`}
-            </p>
-            <button className="btn orange mt-6" onClick={run}>{t.run}</button>
-          </>
-        )}
-        {(phase === 'running' || worked) && (
-          <>
-            <ol className="grid gap-x-10 md:grid-cols-2">
-              {data.trace.slice(0, phase === 'running' ? revealed : data.trace.length).map((s: any) => (
-                <li key={s.agent} className="flex items-center gap-5 border-t border-[#ffffff35] py-4 animate-[rise_0.5s_both]">
-                  <span className="w-14 shrink-0"><Mascot index={TEAM.findIndex((a) => a.name === s.agent)} /></span>
-                  <span>
-                    <span className="text-[19px] font-semibold tracking-[-0.035em]">{s.agent}</span>
-                    <span className="ml-3 text-[13px] uppercase tracking-wide text-[#fa4e23]">
-                      {phase === 'running' && revealed === data.trace.indexOf(s) + 1 ? (hi ? 'काम कर रहा है…' : 'working…') : (hi ? 'हो गया' : 'done')}
-                    </span>
-                    <span className="block text-[15px] leading-snug text-[#c9c6bf]">{s.detail}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-            {phase === 'running' && revealed < data.trace.length && (
-              <p className="mt-4 !text-[15px] !text-[#c9c6bf]">{t.running}</p>
-            )}
-          </>
-        )}
-        {worked && (
-          <div className="mt-10 animate-[rise_0.6s_both]">
-            <Quotes lang={lang} quotes={quotes} pool={pool} />
-            <Decision lang={lang} savingPaise={savingPaise} totalPaise={totalPaise} unitPaise={best.landedPaise}
-              summary={hi ? summaryHi : summaryEn}
-              onListen={listen}>
-              {phase === 'decision' ? (
-                <p className="mt-5 font-semibold">{hi ? `${ownerName}, आपकी हाँ नीचे डैशबोर्ड में चाहिए।` : `${ownerName}, your yes is needed in your dashboard below.`}</p>
-              ) : phase === 'approved' ? (
-                <div className="mt-6 border-t border-dashed border-[#888] pt-6">
-                  <div className="flex items-center gap-2 font-bold">
-                    <Check size={18} className="text-[#cd3912]" /> {t.poDone} · VS-PO-DEMO-1000
-                  </div>
-                  <p className="mt-2 !text-[15px]">{k.quantity.toLocaleString('en-IN')} × {k.item} · {best.supplier} · {whole(totalPaise)}</p>
-                  <p className="!text-sm">{t.poNote}</p>
-                </div>
-              ) : (
-                <p className="mt-5 font-semibold">{t.rejected}</p>
-              )}
-            </Decision>
-          </div>
-        )}
-      </StepCard>
-
-      {/* 03 — the exact main dashboard, no sign-in */}
-      <section className="border-t border-[#191815]/20 pt-[clamp(56px,7vw,104px)] text-left">
-        <small>03 · VyapaarSetu</small>
-        <h2 className="!mb-3 mt-5 !text-[clamp(40px,4.6vw,72px)]">
-          {ownerName.trim() ? (hi ? `${ownerName}, आपका डैशबोर्ड` : `${ownerName}, your dashboard`) : (hi ? 'आपका डैशबोर्ड' : 'Your dashboard')}
-        </h2>
-        <p className="!text-[17px] text-stone-500">
-          {hi
-            ? 'यही असली डैशबोर्ड है जो साइन-इन के बाद मिलता है — यहाँ बस लॉगिन नहीं है, और कुछ सेव नहीं होता।'
-            : 'This is the exact dashboard from the signed-in product — here there is simply no sign-in, and nothing is saved.'}
-        </p>
-      </section>
-      {confirmed ? (
-        <div className="-mx-[5.5%] mt-4">
-          <Board
-            key={`${ownerName}-${k.quantity}-${k.ceilingPaise}-${worked ? 'worked' : 'ready'}`}
-            name={ownerName.trim() || 'Judge'}
-            sample
-            judgeMode
-            talkHref="#top"
-            onDecide={(status) => decide(status === 'Approved')}
-            initial={worked ? [{ id: 'judge-deal', product: k.item, paise: k.ceilingPaise, quantity: k.quantity, status: 'Review' }] : []}
-          />
-        </div>
-      ) : (
-        <p className="mt-8 text-[20px] font-medium">
-          {hi ? 'नाम और व्यापार पक्का कीजिए — आपका डैशबोर्ड यहीं खुलेगा।' : 'Confirm your name and business — your dashboard opens right here.'}
-        </p>
-      )}
-
-      {/* Further things, progressive and quiet */}
-      <div className="mx-auto mt-4 grid max-w-[1240px] gap-x-[8%] lg:grid-cols-2">
-        <details className="group border-t border-[#191815]/15" open={worked}>
-          <summary className="!justify-start gap-3 !py-5 !text-[18px] font-semibold hover:text-[#fa4e23]">
-            {hi ? 'टीम ने क्या देखा' : 'What the team saw'} <span className="transition group-open:rotate-90">›</span>
-          </summary>
-          {worked ? (
-            <div className="pb-6">
-              <p className="!text-[15px] text-stone-500">
-                {hi ? 'Sourcing ने सप्लायर लिस्टिंग पढ़ीं (सिम्युलेटेड), Guard ने कुल दाम जाँचा:' : 'Sourcing read the supplier listings (simulated), Guard checked the true total:'}
-              </p>
-              {quotes.map((q: any) => (
-                <div key={q.supplier} className="flex flex-wrap justify-between gap-3 border-b border-black/[0.06] py-3 last:border-0">
-                  <span className="font-semibold">{q.supplier}</span>
-                  <span className="text-[15px] text-stone-500">
-                    {q.claimedLandedPaise && q.claimedLandedPaise !== q.landedPaise
-                      ? `${t.claimed} ${rupees(q.claimedLandedPaise)} → ${rupees(q.landedPaise)}`
-                      : rupees(q.landedPaise)}
-                    {q.blocked && (
-                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-[#fa4e23] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white">
-                        <ShieldCheck size={12} /> {t.blocked}
-                      </span>
-                    )}
-                  </span>
-                </div>
-              ))}
-              <p className="!text-[14px] text-stone-500">{hi ? 'कोई असली सप्लायर संपर्क नहीं किया गया।' : 'No real supplier was contacted.'}</p>
-            </div>
-          ) : (
-            <p className="pb-6 !text-[15px] text-stone-500">{hi ? 'टीम के काम के बाद यहाँ सबूत दिखेगा।' : 'Proof appears here after the team works.'}</p>
-          )}
-        </details>
-
-        <details className="group border-t border-[#191815]/15">
-          <summary className="!justify-start gap-3 !py-5 !text-[18px] font-semibold hover:text-[#fa4e23]">
-            {t.reminder} · {hi ? 'बढ़त' : 'Growth'} <span className="transition group-open:rotate-90">›</span>
-          </summary>
-          <div className="pb-6">
-            {data.reminders?.[0] && <p className="!text-[16px]">{hi ? data.reminders[0].titleHi : data.reminders[0].titleEn}</p>}
-            <p className="mt-2 !text-[15px] text-stone-500">
-              {hi ? 'बचत, समय पर हाँ और Guard की रोक — बढ़त का हिसाब इन्हीं से बनता है। यह उदाहरण सिम्युलेटेड है।' : 'Savings, on-time approvals and Guard blocks build the growth record. This example is simulated.'}
-            </p>
-          </div>
-        </details>
-
-        <details className="group border-t border-[#191815]/15">
-          <summary className="!justify-start gap-3 !py-5 !text-[18px] font-semibold hover:text-[#fa4e23]">
-            {t.draft} <span className="transition group-open:rotate-90">›</span>
-          </summary>
-          <div className="pb-6">
-            <p className="!text-[15px] text-stone-500">{t.draftNote}</p>
-            <p className="mt-3 whitespace-pre-wrap rounded-[18px] bg-white p-5 text-[15px] leading-relaxed">{data.draftPreview.bodyText}</p>
-            <button type="button" className="btn outlineBtn mt-4 !h-11 !text-[15px]"
-              onClick={async () => { await navigator.clipboard.writeText(data.draftPreview.bodyText).catch(() => {}); setCopied(true) }}>
-              <Copy size={15} /> {copied ? t.copied : t.copy}
-            </button>
-          </div>
-        </details>
-
-        <details className="group border-t border-[#191815]/15">
-          <summary className="!justify-start gap-3 !py-5 !text-[18px] font-semibold hover:text-[#fa4e23]">
-            {t.audit} <span className="transition group-open:rotate-90">›</span>
-          </summary>
-          <div className="pb-6">
-            <p className="!text-[15px] text-stone-500">
-              {t.auditNote} {hi ? 'जज टूर में यह रिकॉर्ड सिर्फ़ इस पेज पर है, सेव नहीं होता।' : 'In this tour the record lives on this page only, never saved.'}
-            </p>
-            {audit.length ? audit.map((e, i) => (
-              <div key={i} className="flex flex-wrap justify-between gap-3 border-b border-black/[0.06] py-2.5 text-[15px] last:border-0">
-                <span className="font-medium">{e.label}</span>
-                <span className="text-stone-400">{e.at}</span>
+                <input autoFocus value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={hi ? 'आपका नाम' : 'Your name'} aria-label="Your name" className={inputCls} />
+                <button type="button" onClick={fillExample} className="mt-5 font-semibold underline underline-offset-4 hover:text-[#fa4e23]">{hi ? 'उदाहरण से भरिए (सुनीता)' : 'Fill the example (Sunita)'}</button>
               </div>
-            )) : (
-              <p className="mt-2 !text-[15px] text-stone-500">{hi ? 'पहला कदम उठाइए, रिकॉर्ड यहाँ बनेगा।' : 'Take the first step and the record builds here.'}</p>
-            )}
-          </div>
-        </details>
-      </div>
+              <div className="grid grid-cols-3 gap-2">
+                {TEAM.map((a, i) => (
+                  <div key={a.name} className="text-center">
+                    <div className="mx-auto max-w-[120px]"><Mascot index={i} /></div>
+                    <p className="mt-1 font-semibold">{a.name}</p>
+                    <p className="!text-[13px] text-stone-500">{hi ? a.hi : a.en}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 1 && (
+            <div>
+              <h2 className="!text-[clamp(38px,5vw,68px)]">{ownerName}, {hi ? 'आपकी भूमिका क्या है?' : 'what is your role?'}</h2>
+              <div className="mt-8 flex flex-wrap gap-3">
+                {ROLES.map((x) => <button key={x} type="button" className={chip(k.businessType === x)} onClick={() => set({ businessType: x })}>{x}</button>)}
+              </div>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div>
+              <h2 className="!text-[clamp(38px,5vw,68px)]">{hi ? 'आपका सबसे बड़ा लक्ष्य?' : 'What is your biggest aim?'}</h2>
+              <p className="mt-4 !text-[18px] text-stone-500">{hi ? 'टीम इसी लक्ष्य से काम करेगी।' : 'Your team will work towards this first.'}</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                {AIMS.map((x) => <button key={x} type="button" className={chip(k.aim === x)} onClick={() => set({ aim: x })}>{x}</button>)}
+              </div>
+            </div>
+          )}
+
+          {step === 3 && (
+            <div>
+              <h2 className="!text-[clamp(38px,5vw,68px)]">{hi ? 'अपने व्यापार के बारे में थोड़ा बताइए।' : 'Tell us briefly about your business.'}</h2>
+              <p className="mt-4 !text-[18px] text-stone-500">{hi ? 'लिखकर या बोलकर। जो साफ़ समझ आएगा वही भरेंगे, अंदाज़ा नहीं।' : 'Typed or spoken. Only what is clear gets filled in — no guessing.'}</p>
+              <textarea autoFocus value={story} onChange={(e) => setStory(e.target.value)} rows={4}
+                placeholder={hi ? 'उदाहरण: मैं अचार बनाती हूँ…' : 'Example: I make pickles. I need 1,000 glass jars, under ₹15 each…'}
+                className="mt-6 w-full rounded-[24px] border border-[#191815]/25 bg-white p-6 text-[19px] leading-relaxed outline-none focus:border-[#fa4e23]" />
+              <div className="mt-5">
+                <TinyAsrVoice lang={lang} onTranscript={setStory} onFallback={() => setVoiceNote(hi ? 'ब्राउज़र आवाज़ यहाँ नहीं चलती — लिखकर बताइए।' : 'Browser voice is not used here — typing works.')} />
+                {voiceNote && <p className="mt-2 !text-[14px] text-stone-500">{voiceNote}</p>}
+              </div>
+            </div>
+          )}
+
+          {step === 4 && (
+            <div>
+              <h2 className="!text-[clamp(34px,4.4vw,58px)]">{hi ? 'अब कुछ ज़रूरी जानकारी।' : 'Now the essentials.'}</h2>
+              <p className="mt-3 !text-[17px] text-stone-500">{hi ? 'खाली जगह का मतलब है आपने अभी नहीं बताया। भरिए, हम अंदाज़ा नहीं लगाएँगे।' : 'Blank means you have not told us yet. Fill it in — we will not guess.'}</p>
+              <div className="mt-7 grid gap-5 sm:grid-cols-2">
+                <label className={labelCls}>{hi ? 'आप क्या बेचते हैं' : 'Products you sell'}<input value={k.products} onChange={(e) => set({ products: e.target.value })} placeholder="Not told yet" className={inputCls} /></label>
+                <label className={labelCls}>{hi ? 'आपके ग्राहक' : 'Your customers'}<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="Not told yet" className={inputCls} /></label>
+                <label className={labelCls}>{hi ? 'जगह' : 'Location'}<input value={k.location} onChange={(e) => set({ location: e.target.value })} placeholder="Not told yet" className={inputCls} /></label>
+                <label className={labelCls}>{hi ? 'भाषा' : 'Language'}
+                  <select value={k.language} onChange={(e) => set({ language: e.target.value })} className={inputCls}>
+                    <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option>
+                    <option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="bn">বাংলা</option>
+                  </select>
+                </label>
+                <label className={labelCls}>{hi ? 'अभी क्या चाहिए' : 'Current need'}<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="Not told yet" className={inputCls} /></label>
+                <div className="grid grid-cols-2 gap-4">
+                  <label className={labelCls}>{hi ? 'मात्रा' : 'Quantity'}<input type="number" min={1} value={k.quantity ?? ''} onChange={(e) => set({ quantity: e.target.value ? parseInt(e.target.value, 10) || null : null })} placeholder="—" className={inputCls} /></label>
+                  <label className={labelCls}>{hi ? 'अधिकतम ₹/इकाई' : 'Max ₹ / unit'}<input type="number" min={0} step="0.01" value={k.ceilingPaise ? k.ceilingPaise / 100 : ''} onChange={(e) => set({ ceilingPaise: e.target.value ? Math.round(parseFloat(e.target.value) * 100) || null : null })} placeholder="—" className={inputCls} /></label>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {step === 5 && (
+            <div>
+              <h2 className="!text-[clamp(38px,5vw,68px)]">{hi ? 'टीम सबसे पहले किस पर ध्यान दे?' : `As a ${k.businessType || 'business'}, what should the team focus on first?`}</h2>
+              <p className="mt-4 !text-[18px] text-stone-500">Role-specific focus. Pick one, or write your own below.</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                {(ROLE_FOCUS[k.businessType] || []).map((x) => <button key={x} type="button" className={chip(k.focus === x)} onClick={() => set({ focus: x })}>{x}</button>)}
+              </div>
+              <input value={k.focus} onChange={(e) => set({ focus: e.target.value })} placeholder="Your focus, in your words" className={inputCls} />
+            </div>
+          )}
+
+          {step === 6 && (
+            <div>
+              <h2 className="!text-[clamp(38px,5vw,68px)]">{hi ? 'यह जानकारी सही है?' : 'Is this knowledge right?'}</h2>
+              <dl className="mt-8">
+                {[
+                  ['Owner', ownerName], ['Role', k.businessType], ['Aim', k.aim], ['Focus', k.focus], ['Business', k.business],
+                  ['Products', k.products], ['Customers', k.customers], ['Location', k.location], ['Language', k.language],
+                  ['Current need', k.item], ['Quantity', quantity ? quantity.toLocaleString('en-IN') : ''],
+                  ['Maximum price', ceiling ? `${rupees(ceiling)} each, delivery and tax included` : ''],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex justify-between gap-8 border-b border-black/[0.07] py-3">
+                    <dt className="text-stone-500">{label}</dt>
+                    <dd className="text-right font-semibold">{value ? <>{value} <span className="ml-2 rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">You told us</span></> : <span className="text-[#cd3912]">Not told yet</span>}</dd>
+                  </div>
+                ))}
+              </dl>
+              {missing.length > 0 && <p className="mt-5 rounded-[16px] bg-[#fa4e23]/10 px-4 py-3 font-semibold text-[#cd3912]">Still needed: {missing.join(', ')}. Go back and fill it — nothing has been guessed.</p>}
+              <p className="mt-5 !text-[16px] text-stone-500">{hi ? `टीम तभी काम करेगी जब ${ownerName} पक्का करेंगे।` : `The team works only after ${ownerName} confirms.`}</p>
+            </div>
+          )}
+
+          {step === 7 && (
+            <div className="rounded-[28px] bg-[#191815] p-[clamp(24px,4vw,48px)] text-[#f9f6f1]">
+              <h2 className="!text-[clamp(34px,4.4vw,58px)] !text-[#f9f6f1]">{hi ? 'आपकी टीम काम पर' : 'Your team at work'}</h2>
+              <p className="mt-3 !text-[17px] !text-[#c9c6bf]">{quantity.toLocaleString('en-IN')} × {k.item}, under {rupees(ceiling)}, {k.location}. Simulated model quotes scaled to your ceiling — not live market prices.</p>
+              {revealed === 0 && !worked && <button type="button" className="btn orange mt-7" onClick={run}>{t.run}</button>}
+              <ol className="mt-7 grid gap-x-10 md:grid-cols-2">
+                {TEAM.slice(0, revealed).map((a, i) => (
+                  <li key={a.name} className="flex items-center gap-4 border-t border-white/20 py-4 animate-[rise_0.45s_both]">
+                    <span className="w-14 shrink-0"><Mascot index={i} /></span>
+                    <span>
+                      <span className="text-[19px] font-semibold">{a.name}</span>
+                      <span className="ml-3 text-[12px] font-bold uppercase tracking-wide text-[#fa4e23]">{worked || i < revealed - 1 ? 'done' : 'working…'}</span>
+                      <span className="block text-[15px] leading-snug text-[#c9c6bf]">{traceDetail(a.name)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {worked && (
+                <div className="mt-8 animate-[rise_0.5s_both]">
+                  <Quotes lang={lang} quotes={quotes} pool={pool} />
+                  <Decision lang={lang} savingPaise={savingPaise} totalPaise={totalPaise} unitPaise={best.landedPaise} summary={summary} onListen={() => listen(summary)}>
+                    <p className="mt-5 font-semibold">{ownerName}, your yes is needed in your dashboard next.</p>
+                  </Decision>
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 8 && (
+            <div>
+              <h2 className="!text-[clamp(38px,5vw,68px)]">{ownerName}, {hi ? 'आपका डैशबोर्ड' : 'your dashboard'}</h2>
+              <p className="mt-3 !text-[17px] text-stone-500">{hi ? 'यही असली डैशबोर्ड है — यहाँ बस लॉगिन नहीं, कुछ सेव नहीं होता।' : 'The exact main dashboard — here simply no sign-in, nothing saved.'}</p>
+
+              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                {[
+                  [`${k.businessType} focus`, k.focus, k.focus ? 'active' : 'needs_input'],
+                  ['Current need', `${quantity.toLocaleString('en-IN')} × ${k.item}`, k.item ? 'active' : 'needs_input'],
+                  ['Customers', k.customers, k.customers ? 'known' : 'needs_input'],
+                ].map(([label, value, status]) => (
+                  <div key={label} className="border-t-2 border-[#191815] pt-3">
+                    <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">{label}</p>
+                    <p className="mt-1 font-semibold">{value || 'Not told yet'}</p>
+                    <p className={`text-[13px] font-bold uppercase tracking-wide ${status === 'needs_input' ? 'text-[#cd3912]' : 'text-stone-500'}`}>{status}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-6">
+                <Board key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode talkHref="#top"
+                  onDecide={(status) => setDecided(status === 'Approved' ? 'approved' : 'declined')}
+                  initial={[{ id: 'judge-deal', product: k.item, paise: ceiling, quantity, status: 'Review' }]} />
+              </div>
+              {decided && (
+                <p className="mt-5 flex items-center gap-2 font-semibold text-[#cd3912]">
+                  <Check size={18} /> {decided === 'approved' ? `${t.poDone} · ${quantity.toLocaleString('en-IN')} × ${k.item} · ${best.supplier} · ${whole(totalPaise)}. ${t.poNote}` : t.rejected}
+                </p>
+              )}
+              <div className="mt-8 grid gap-x-10 lg:grid-cols-2">
+                <details className="border-t border-[#191815]/15" open>
+                  <summary className="!justify-start !py-4 !text-[17px] font-semibold">{hi ? 'टीम ने क्या देखा' : 'What the team saw'}</summary>
+                  <div className="pb-5">
+                    {quotes.map((q: any) => (
+                      <div key={q.supplier} className="flex justify-between gap-3 border-b border-black/[0.06] py-2.5">
+                        <span className="font-semibold">{q.supplier}</span>
+                        <span className="text-[15px] text-stone-500">
+                          {q.claimedLandedPaise && q.claimedLandedPaise !== q.landedPaise ? `${t.claimed} ${rupees(q.claimedLandedPaise)} → ${rupees(q.landedPaise)}` : rupees(q.landedPaise)}
+                          {q.blocked && <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-[#fa4e23] px-2.5 py-1 text-[11px] font-bold uppercase text-white"><ShieldCheck size={12} /> {t.blocked}</span>}
+                        </span>
+                      </div>
+                    ))}
+                    <p className="!text-[14px] text-stone-500">Simulated listings. No real supplier was contacted.</p>
+                  </div>
+                </details>
+                <details className="border-t border-[#191815]/15">
+                  <summary className="!justify-start !py-4 !text-[17px] font-semibold">{t.draft} · {t.reminder} · {t.audit}</summary>
+                  <div className="pb-5">
+                    <p className="!text-[15px] text-stone-500">{t.draftNote} Reminder: check stock of {k.item} (simulated). {t.auditNote} This tour record lives on this page only.</p>
+                    <p className="mt-3 rounded-[18px] bg-white p-5 text-[15px]">नमस्ते {best.supplier} [SIMULATED DEMO], मालिक की मंज़ूरी के बाद {quantity.toLocaleString('en-IN')} {k.item} का PO सारांश तैयार है (दर {rupees(best.landedPaise)}/यूनिट)।</p>
+                    <button type="button" className="btn outlineBtn mt-4 !h-11 !text-[15px]" onClick={async () => { await navigator.clipboard.writeText(`${best.supplier} [SIMULATED DEMO] ${quantity} x ${k.item} at ${rupees(best.landedPaise)}`).catch(() => {}); setCopied(true) }}>
+                      <Copy size={15} /> {copied ? t.copied : t.copy}
+                    </button>
+                  </div>
+                </details>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-[#191815]/15 pt-5">
+          <button type="button" disabled={step === 0} onClick={() => { setDir(-1); setStep((s) => Math.max(0, s - 1)) }}
+            className="btn outlineBtn disabled:opacity-30"><ArrowLeft size={17} /> {hi ? 'पीछे' : 'Back'}</button>
+          {step < STEPS.length - 1 ? (
+            <button type="button" disabled={!canNext} onClick={next} className="btn black disabled:opacity-35">
+              {step === 6 ? (hi ? 'हाँ, सही है' : 'Yes, that is right') : step === 7 ? (hi ? 'डैशबोर्ड खोलिए' : 'Open my dashboard') : (hi ? 'आगे' : 'Next')} <ArrowRight size={17} />
+            </button>
+          ) : (
+            <button type="button" onClick={() => { setDir(-1); setStep(0); setWorked(false); setRevealed(0); setDecided(null) }} className="btn outlineBtn">{hi ? 'फिर से शुरू' : 'Start again'}</button>
+          )}
+        </div>
+      </section>
+      <style>{`@keyframes vs-slide-left{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:translateX(0)}}@keyframes vs-slide-right{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:translateX(0)}}@media (prefers-reduced-motion:reduce){*{animation-duration:0.01ms!important;transition-duration:0.01ms!important}}`}</style>
     </Shell>
   )
 }

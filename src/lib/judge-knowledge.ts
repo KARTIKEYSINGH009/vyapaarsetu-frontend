@@ -1,0 +1,104 @@
+export type JudgeKnowledge = {
+  business: string
+  item: string
+  quantity: number | null
+  ceilingPaise: number | null
+  location: string
+  language: string
+  businessType: string
+  aim: string
+  products: string
+  customers: string
+  focus: string
+}
+
+export const EMPTY_KNOWLEDGE: JudgeKnowledge = {
+  business: '', item: '', quantity: null, ceilingPaise: null, location: '', language: 'en', businessType: '', aim: '', products: '', customers: '', focus: '',
+}
+
+const clean = (s: string) => s.replace(/\s+/g, ' ').trim().replace(/[.;]+$/, '')
+
+export function parseJudgeStory(text: string): JudgeKnowledge {
+  const raw = text.trim()
+  if (!raw) return { ...EMPTY_KNOWLEDGE }
+  const firstLine = clean(raw.split(/\n+/).map((s) => s.trim()).filter(Boolean)[0] || '')
+  const bizMatch = raw.match(/\bI (?:make|sell|run|own|operate)\s+([^.,;\n]+)/i)
+  const business = bizMatch ? clean(bizMatch[1]) : firstLine.slice(0, 180)
+
+  const qtyNear = raw.match(/([\d,]{1,9})\s*(?:glass\s+)?(jars?|units?|pieces?|bottles?|boxes|labels?|dabbas?|kg|litres?|liters?|जार|डिब्बे|इकाई)\b/i)
+  const quantity = qtyNear ? parseInt(qtyNear[1].replace(/,/g, ''), 10) : null
+
+  const ceilMatch =
+    raw.match(/(?:under|below|maximum|max|up to|at most|से नीचे|अधिकतम)\s*(?:₹|rs\.?|inr)?\s*([\d]+(?:\.\d{1,2})?)/i) ||
+    raw.match(/(?:₹|rs\.?|inr)\s*([\d]+(?:\.\d{1,2})?)\s*(?:each|per|प्रति|\/)/i) ||
+    raw.match(/([\d]+(?:\.\d{1,2})?)\s*(?:rupaye|रुपये)\s*(?:se neeche|each|per)?/i)
+  const ceilingPaise = ceilMatch ? Math.round(parseFloat(ceilMatch[1]) * 100) : null
+
+  let item = ''
+  const itemMatch = raw.match(/\b(?:need|want|buy|order|require|चाहिए)\s+(?:[\d,]+\s+)?([^.,;\n]+)/i)
+  if (itemMatch) {
+    item = clean(itemMatch[1].replace(/\s+(under|below|at|for|max|maximum|up to)\b.*$/i, '').replace(/^(?:some|a|an)\s+/i, ''))
+    if (/^(?:to|that|help)\b/i.test(item)) item = ''
+  }
+  if (!item && qtyNear) item = qtyNear[2]
+
+  const locMatch = raw.match(/\b(?:based in|located in|from|in)\s+([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)(?:,|\.|$)/)
+  const location = locMatch && !/^(?:Demand|Packaging|Raw|Transaction|Regional)$/.test(locMatch[1]) ? locMatch[1] : ''
+  const language = /[\u0900-\u097F]/.test(raw) ? 'hi' : /[\u0B80-\u0BFF]/.test(raw) ? 'ta' : /[\u0C00-\u0C7F]/.test(raw) ? 'te' : /[\u0980-\u09FF]/.test(raw) ? 'bn' : 'en'
+  return {
+    business,
+    item,
+    quantity: quantity && quantity > 0 ? quantity : null,
+    ceilingPaise: ceilingPaise && ceilingPaise > 0 ? ceilingPaise : null,
+    location,
+    language,
+    businessType: '', aim: '', products: '', customers: '', focus: '',
+  }
+}
+
+export function missingKnowledge(k: JudgeKnowledge, ownerName: string): string[] {
+  const missing: string[] = []
+  if (!ownerName.trim()) missing.push('owner name')
+  if (!k.business.trim()) missing.push('business')
+  if (!k.item.trim()) missing.push('item needed')
+  if (!k.quantity || k.quantity < 1) missing.push('quantity')
+  if (!k.ceilingPaise || k.ceilingPaise < 1) missing.push('maximum price per unit')
+  if (!k.location.trim()) missing.push('location')
+  if (!k.language.trim()) missing.push('language')
+  if (!k.businessType.trim()) missing.push('business type')
+  if (!k.aim.trim()) missing.push('aim')
+  return missing
+}
+
+/** Simulated model quotes scaled proportionally to the entered ceiling.
+ *  Canonical ceiling ₹15.00 reproduces ₹15.40 / ₹14.60 / ₹13.90 exactly. */
+export function scaledQuotes<T extends { landedPaise: number; claimedLandedPaise?: number | null }>(quotes: T[], ceilingPaise: number): (T & { blocked: boolean })[] {
+  const ratio = ceilingPaise / 1500
+  return quotes.map((q) => {
+    const landedPaise = Math.max(1, Math.round(q.landedPaise * ratio))
+    return {
+      ...q,
+      landedPaise,
+      claimedLandedPaise: q.claimedLandedPaise ? Math.max(1, Math.round(q.claimedLandedPaise * ratio)) : q.claimedLandedPaise,
+      blocked: landedPaise > ceilingPaise,
+    }
+  })
+}
+
+export const ROLES = ['Marketplace', 'Manufacturer', 'Seller', 'Trader / distributor', 'Service provider'] as const
+export const ROLE_FOCUS: Record<string, string[]> = {
+  Marketplace: ['Bring more buyers', 'Bring more suppliers', 'Match buyers and suppliers', 'Verify prices and trust'],
+  Manufacturer: ['Cheaper raw material', 'Steady production', 'Less wastage', 'More orders'],
+  Seller: ['More customers', 'Better margins', 'Never run out of stock', 'Faster delivery'],
+  'Trader / distributor': ['Better buying rates', 'Faster stock movement', 'Reliable suppliers', 'Wider reach'],
+  'Service provider': ['More bookings', 'Repeat customers', 'Save time on follow-ups', 'Clear payments'],
+}
+export function inferRole(text: string): string {
+  const t = text.toLowerCase()
+  if (/marketplace|platform|demand-pooling|aggregat/.test(t)) return 'Marketplace'
+  if (/manufactur|factory|produce|banati|banata/.test(t)) return 'Manufacturer'
+  if (/distribut|wholesale|trader|supplier network/.test(t)) return 'Trader / distributor'
+  if (/service|salon|repair|consult|agency/.test(t)) return 'Service provider'
+  if (/sell|shop|store|kirana|retail/.test(t)) return 'Seller'
+  return ''
+}
