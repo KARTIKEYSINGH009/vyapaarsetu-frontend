@@ -5,7 +5,7 @@ import { COPY, Decision, Loading, Quotes, Shell, TEAM, whole, rupees, type Lang 
 import Mascot from '../Mascot'
 import TinyAsrVoice from '../tinyasr-voice'
 import Board from '../Board'
-import { EMPTY_KNOWLEDGE, ROLE_FOCUS, ROLES, inferRole, missingKnowledge, parseJudgeStory, scaledQuotes, type JudgeKnowledge } from '@/lib/judge-knowledge'
+import { EMPTY_KNOWLEDGE, ROLE_FOCUS, ROLES, inferRole, isProcurementRole, missingEssentials, missingKnowledge, parseJudgeStory, scaledQuotes, type JudgeKnowledge } from '@/lib/judge-knowledge'
 
 const STEPS = ['Language & name', 'Your role', 'Your aim', 'Your story', 'Location & clarify', 'Your focus', 'Confirm', 'Team at work', 'Dashboard']
 const AIMS = ['Save on buying', 'Sell more', 'Never run out of stock', 'Save time', 'Grow with records']
@@ -25,6 +25,7 @@ export default function JudgeDemo() {
   const [decided, setDecided] = useState<'approved' | 'declined' | null>(null)
   const [copied, setCopied] = useState(false)
   const [voiceNote, setVoiceNote] = useState('')
+  const [exampleFilled, setExampleFilled] = useState(false)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const t = COPY[lang]
   const hi = lang === 'hi'
@@ -41,7 +42,7 @@ export default function JudgeDemo() {
     k.businessType.trim().length > 0,
     k.aim.trim().length > 0,
     story.trim().length > 0 || k.business.trim().length > 0,
-    Boolean(k.item.trim() && k.quantity && k.ceilingPaise && k.location.trim()),
+    missingEssentials(k).length === 0,
     k.focus.trim().length > 0,
     missingKnowledge(k, ownerName).length === 0,
     worked,
@@ -72,7 +73,8 @@ export default function JudgeDemo() {
   function fillExample() {
     setOwnerName('Sunita')
     setStory(hi ? 'मैं अचार बनाती हूँ। मुझे 1,000 काँच के जार चाहिए, डिलीवरी और टैक्स मिलाकर ₹15 से नीचे।' : 'I make pickles. I need 1,000 glass jars, under ₹15 each including delivery and tax.')
-    setK({ business: 'Pickles', businessType: 'Manufacturer', focus: 'Cheaper raw material', aim: 'Save on buying', products: 'Pickles', customers: 'Local families', item: 'glass jars', quantity: 1000, ceilingPaise: 1500, location: 'Indore', language: lang })
+    setK({ ...EMPTY_KNOWLEDGE, business: 'Pickles', businessType: 'Manufacturer', focus: 'Cheaper raw material', aim: 'Save on buying', products: 'Pickles', customers: 'Local families', item: 'glass jars', quantity: 1000, ceilingPaise: 1500, location: 'Indore', language: lang })
+    setExampleFilled(true)
     setMissing([])
   }
   function run() {
@@ -93,6 +95,7 @@ export default function JudgeDemo() {
   if (error) return <main className="p-10 text-center">{error}</main>
   if (!data) return <Loading lang={lang} />
 
+  const procurement = isProcurementRole(k.businessType)
   const quantity = k.quantity ?? 0
   const ceiling = k.ceilingPaise ?? 0
   const quotes = ceiling > 0 ? scaledQuotes<any>(data.quotes, ceiling) : []
@@ -104,7 +107,15 @@ export default function JudgeDemo() {
   const summary = hi
     ? `${ownerName}, Guard ने ${rupees(trap?.landedPaise || 0)} वाला दाम आपकी ${rupees(ceiling)} सीमा से ऊपर होने पर रोका। Pool के साथ ${best.supplier} से ${rupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${whole(totalPaise)}, बचत ${whole(savingPaise)}।`
     : `${ownerName}, Guard stopped ${trap?.supplier} at ${rupees(trap?.landedPaise || 0)}, above your ${rupees(ceiling)} limit. With the pool, ${best.supplier} gives ${rupees(best.landedPaise)} each. Total ${whole(totalPaise)}, you save ${whole(savingPaise)}.`
-  const traceDetail = (agent: string) => ({
+  const roleTrace = (agent: string) => ({
+    Lead: `${k.focus} for ${ownerName} in ${k.location}. Gets the work done, asks only for your yes.`,
+    Sourcing: k.businessType === 'Marketplace' ? `Maps ${k.category} buyers and suppliers — the people you do not have yet. No one contacted without your yes.` : `Finds people and opportunities: where ${k.customers || 'your customers'} already look for ${k.products || k.category}.`,
+    Negotiator: k.businessType === 'Marketplace' ? `Drafts outreach around your fee model: ${k.feeModel}, then follows up. Draft only.` : `Drafts messages for ${k.item} and follows up politely. Nothing sent without approval.`,
+    Pooling: k.businessType === 'Marketplace' ? 'Forms the first buyer pool before any supplier is approached.' : 'Groups repeat demand so small orders carry more weight.',
+    Guard: k.businessType === 'Seller' ? `Protects your ${k.margin} target margin — no discount below it without your yes.` : 'Blocks hidden fees and claims that are not proven.',
+    Benchmark: `Explains prices and options simply, keeps records, and checks your aim — ${k.aim.toLowerCase()} — against what you told us.`,
+  } as Record<string, string>)[agent] || ''
+  const traceDetail = (agent: string) => !procurement ? roleTrace(agent) : ({
     Lead: `${quantity.toLocaleString('en-IN')} × ${k.item}, ceiling ${rupees(ceiling)}, ${k.location} — confirmed by ${ownerName}.`,
     Sourcing: `3 simulated model offers for ${k.item}, scaled to your ceiling. No real supplier contacted.`,
     Negotiator: `Counter draft from your ${rupees(ceiling)} ceiling only. Nothing sent without your approval.`,
@@ -113,7 +124,7 @@ export default function JudgeDemo() {
     Benchmark: `Best safe simulated price ${rupees(best.landedPaise)} from ${best.supplier}; saving ${whole(savingPaise)}.`,
   } as Record<string, string>)[agent] || ''
 
-  const inputCls = 'mt-2 w-full rounded-full border border-[#191815]/25 bg-white px-6 py-4 text-[19px] outline-none focus:border-[#fa4e23]'
+  const inputCls = 'mt-2 w-full rounded-full border border-[#191815]/25 bg-white px-6 py-4 text-[19px] font-semibold text-[#191815] outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-[#fa4e23]'
   const labelCls = 'block text-[15px] font-semibold text-stone-500'
   const chip = (active: boolean) => `rounded-full border px-5 py-3 text-[17px] font-semibold transition ${active ? 'border-[#191815] bg-[#191815] text-[#f9f6f1]' : 'border-[#191815]/25 bg-white hover:border-[#fa4e23]'}`
 
@@ -144,14 +155,16 @@ export default function JudgeDemo() {
               <div>
                 <small>{t.simulated}</small>
                 <h1 className="mt-5 !text-[clamp(44px,6vw,84px)]">{hi ? 'नमस्ते।' : 'Welcome.'}<br /><em>{hi ? 'पहले आपका नाम।' : 'First, your name.'}</em></h1>
-                <p className="mt-5 max-w-[26em] !text-[19px] text-stone-500">{hi ? 'यही असली ऑनबोर्डिंग है, बस लॉगिन नहीं। एक सवाल एक स्क्रीन पर।' : 'The exact main onboarding, simply no sign-in. One question per screen.'}</p>
+                <p className="mt-5 max-w-[26em] !text-[19px] text-stone-500">{hi ? 'यही असली ऑनबोर्डिंग है, बस लॉगिन नहीं। एक सवाल एक स्क्रीन पर।' : 'No connections, no insider knowledge, no people to call? Your team finds people and opportunities, explains simply, drafts, follows up — and nothing moves without your yes.'}</p>
                 <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Language">
                   {[['en','English'],['hi','हिन्दी'],['mr','मराठी'],['ta','தமிழ்'],['te','తెలుగు'],['bn','বাংলা']].map(([code,label]) => (
                     <button key={code} type="button" className={chip(k.language === code)} onClick={() => { set({ language: code }); if (code === 'hi' || code === 'en') setLang(code as Lang) }}>{label}</button>
                   ))}
                 </div>
-                <input autoFocus value={ownerName} onChange={(e) => setOwnerName(e.target.value)} placeholder={hi ? 'आपका नाम' : 'Your name'} aria-label="Your name" className={inputCls} />
-                <button type="button" onClick={fillExample} className="mt-5 font-semibold underline underline-offset-4 hover:text-[#fa4e23]">{hi ? 'उदाहरण से भरिए (सुनीता)' : 'Fill the example (Sunita)'}</button>
+                <input autoFocus value={ownerName} onChange={(e) => { setOwnerName(e.target.value); setExampleFilled(false) }} placeholder={hi ? 'आपका नाम' : 'Your name'} aria-label="Your name" className={inputCls} />
+                {exampleFilled
+                  ? <p className="mt-5 rounded-[14px] bg-[#fa4e23]/10 px-4 py-3 text-[15px] font-semibold text-[#cd3912]">Example filled (Sunita, pickle maker). Edit anything — or clear the name and use your own.</p>
+                  : <button type="button" onClick={fillExample} className="mt-5 block text-left"><span className="font-semibold underline underline-offset-4 hover:text-[#fa4e23]">Try an example instead</span><span className="block text-[14px] text-stone-500">Fills every answer with Sunita the pickle maker. Your name stays yours until you tap this.</span></button>}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {TEAM.map((a, i) => (
@@ -190,7 +203,7 @@ export default function JudgeDemo() {
               <p className="mt-4 !text-[18px] text-stone-500">{hi ? 'लिखकर या बोलकर। जो साफ़ समझ आएगा वही भरेंगे, अंदाज़ा नहीं।' : 'Typed or spoken. Only what is clear gets filled in — no guessing.'}</p>
               <textarea autoFocus value={story} onChange={(e) => setStory(e.target.value)} rows={4}
                 placeholder={hi ? 'उदाहरण: मैं अचार बनाती हूँ…' : 'Example: I make pickles. I need 1,000 glass jars, under ₹15 each…'}
-                className="mt-6 w-full rounded-[24px] border border-[#191815]/25 bg-white p-6 text-[19px] leading-relaxed outline-none focus:border-[#fa4e23]" />
+                className="mt-6 w-full rounded-[24px] border border-[#191815]/25 bg-white p-6 text-[19px] font-semibold leading-relaxed text-[#191815] outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-[#fa4e23]" />
               <div className="mt-5">
                 <TinyAsrVoice lang={lang} onTranscript={setStory} onFallback={() => setVoiceNote(hi ? 'ब्राउज़र आवाज़ यहाँ नहीं चलती — लिखकर बताइए।' : 'Browser voice is not used here — typing works.')} />
                 {voiceNote && <p className="mt-2 !text-[14px] text-stone-500">{voiceNote}</p>}
@@ -201,23 +214,50 @@ export default function JudgeDemo() {
           {step === 4 && (
             <div>
               <h2 className="!text-[clamp(34px,4.4vw,58px)]">{hi ? 'अब कुछ ज़रूरी जानकारी।' : 'Now the essentials.'}</h2>
-              <p className="mt-3 !text-[17px] text-stone-500">{hi ? 'खाली जगह का मतलब है आपने अभी नहीं बताया। भरिए, हम अंदाज़ा नहीं लगाएँगे।' : 'Blank means you have not told us yet. Fill it in — we will not guess.'}</p>
+              <p className="mt-3 !text-[17px] text-stone-500">For a {k.businessType || 'business'} — only what your team actually needs. <span className="font-semibold text-[#191815]">Bold text is your answer;</span> light grey is just a hint, not filled in.</p>
               <div className="mt-7 grid gap-5 sm:grid-cols-2">
-                <label className={labelCls}>{hi ? 'आप क्या बेचते हैं' : 'Products you sell'}<input value={k.products} onChange={(e) => set({ products: e.target.value })} placeholder="Not told yet" className={inputCls} /></label>
-                <label className={labelCls}>{hi ? 'आपके ग्राहक' : 'Your customers'}<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="Not told yet" className={inputCls} /></label>
-                <label className={labelCls}>{hi ? 'जगह' : 'Location'}<input value={k.location} onChange={(e) => set({ location: e.target.value })} placeholder="Not told yet" className={inputCls} /></label>
-                <label className={labelCls}>{hi ? 'भाषा' : 'Language'}
+                {k.businessType === 'Marketplace' ? (
+                  <>
+                    <label className={labelCls}>Marketplace category *<input value={k.category} onChange={(e) => set({ category: e.target.value })} placeholder="e.g. Packaging and raw materials" className={inputCls} /></label>
+                    <label className={labelCls}>Fee model *<input value={k.feeModel} onChange={(e) => set({ feeModel: e.target.value })} placeholder="e.g. 2% take rate, or listing fee" className={inputCls} /></label>
+                    <label className={labelCls}>Buyers / sellers you serve *<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="e.g. Converters and jar suppliers" className={inputCls} /></label>
+                  </>
+                ) : k.businessType === 'Seller' ? (
+                  <>
+                    <label className={labelCls}>Products you sell *<input value={k.products} onChange={(e) => set({ products: e.target.value })} placeholder="e.g. Sarees" className={inputCls} /></label>
+                    <label className={labelCls}>Your customers *<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="e.g. Local families" className={inputCls} /></label>
+                    <label className={labelCls}>Target margin *<input value={k.margin} onChange={(e) => set({ margin: e.target.value })} placeholder="e.g. 25% on every sale" className={inputCls} /></label>
+                    <label className={labelCls}>Current need (optional)<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="e.g. More repeat customers" className={inputCls} /></label>
+                  </>
+                ) : isProcurementRole(k.businessType) ? (
+                  <>
+                    <label className={labelCls}>Products you sell (optional)<input value={k.products} onChange={(e) => set({ products: e.target.value })} placeholder="e.g. Pickles" className={inputCls} /></label>
+                    <label className={labelCls}>Your customers (optional)<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="e.g. Local families" className={inputCls} /></label>
+                    <label className={labelCls}>Item needed *<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="e.g. Glass jars" className={inputCls} /></label>
+                    <div className="grid grid-cols-2 gap-4">
+                      <label className={labelCls}>Quantity *<input type="number" min={1} value={k.quantity ?? ''} onChange={(e) => { const v = parseInt(e.target.value, 10); set({ quantity: e.target.value && v > 0 ? v : null }) }} placeholder="e.g. 1000" className={inputCls} /></label>
+                      <label className={labelCls}>Max ₹ / unit *<input type="number" min={0} step="0.01" value={k.ceilingPaise ? k.ceilingPaise / 100 : ''} onChange={(e) => { const v = Math.round(parseFloat(e.target.value) * 100); set({ ceilingPaise: e.target.value && v > 0 ? v : null }) }} placeholder="e.g. 15" className={inputCls} /></label>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <label className={labelCls}>Service you offer *<input value={k.products} onChange={(e) => set({ products: e.target.value })} placeholder="e.g. AI agents for small business" className={inputCls} /></label>
+                    <label className={labelCls}>Your customers *<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="e.g. Small business owners" className={inputCls} /></label>
+                    <label className={labelCls}>Current need / goal *<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="e.g. More customers" className={inputCls} /></label>
+                    <label className={labelCls}>Goal target (optional)<input value={k.goalTarget} onChange={(e) => set({ goalTarget: e.target.value })} placeholder="e.g. 20 new clients this quarter" className={inputCls} /></label>
+                  </>
+                )}
+                <label className={labelCls}>Location *<input value={k.location} onChange={(e) => set({ location: e.target.value })} placeholder="e.g. Bhopal" className={inputCls} /></label>
+                <label className={labelCls}>Language
                   <select value={k.language} onChange={(e) => set({ language: e.target.value })} className={inputCls}>
                     <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option>
                     <option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="bn">বাংলা</option>
                   </select>
                 </label>
-                <label className={labelCls}>{hi ? 'अभी क्या चाहिए' : 'Current need'}<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="Not told yet" className={inputCls} /></label>
-                <div className="grid grid-cols-2 gap-4">
-                  <label className={labelCls}>{hi ? 'मात्रा' : 'Quantity'}<input type="number" min={1} value={k.quantity ?? ''} onChange={(e) => { const v = parseInt(e.target.value, 10); set({ quantity: e.target.value && v > 0 ? v : null }) }} placeholder="—" className={inputCls} /></label>
-                  <label className={labelCls}>{hi ? 'अधिकतम ₹/इकाई' : 'Max ₹ / unit'}<input type="number" min={0} step="0.01" value={k.ceilingPaise ? k.ceilingPaise / 100 : ''} onChange={(e) => { const v = Math.round(parseFloat(e.target.value) * 100); set({ ceilingPaise: e.target.value && v > 0 ? v : null }) }} placeholder="—" className={inputCls} /></label>
-                </div>
               </div>
+              {missingEssentials(k).length > 0 && (
+                <p className="mt-6 rounded-[14px] bg-[#fa4e23]/10 px-4 py-3 font-semibold text-[#cd3912]">To continue, fill: {missingEssentials(k).join(', ')}. Nothing else is needed for a {k.businessType || 'business'}.</p>
+              )}
             </div>
           )}
 
@@ -238,9 +278,14 @@ export default function JudgeDemo() {
               <dl className="mt-8">
                 {[
                   ['Owner', ownerName], ['Role', k.businessType], ['Aim', k.aim], ['Focus', k.focus], ['Business', k.business],
-                  ['Products', k.products], ['Customers', k.customers], ['Location', k.location], ['Language', k.language],
-                  ['Current need', k.item], ['Quantity', quantity ? quantity.toLocaleString('en-IN') : ''],
-                  ['Maximum price', ceiling ? `${rupees(ceiling)} each, delivery and tax included` : ''],
+                  ...(k.businessType === 'Marketplace'
+                    ? [['Category', k.category], ['Fee model', k.feeModel], ['Buyers / sellers', k.customers]]
+                    : k.businessType === 'Seller'
+                      ? [['Products', k.products], ['Customers', k.customers], ['Target margin', k.margin], ['Current need', k.item]]
+                      : isProcurementRole(k.businessType)
+                        ? [['Products', k.products], ['Customers', k.customers], ['Item needed', k.item], ['Quantity', quantity ? quantity.toLocaleString('en-IN') : ''], ['Maximum price', ceiling ? `${rupees(ceiling)} each, delivery and tax included` : '']]
+                        : [['Service', k.products], ['Customers', k.customers], ['Current need / goal', k.item], ['Goal target', k.goalTarget]]),
+                  ['Location', k.location], ['Language', k.language],
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between gap-8 border-b border-black/[0.07] py-3">
                     <dt className="text-stone-500">{label}</dt>
@@ -256,7 +301,7 @@ export default function JudgeDemo() {
           {step === 7 && (
             <div className="rounded-[28px] bg-[#191815] p-[clamp(24px,4vw,48px)] text-[#f9f6f1]">
               <h2 className="!text-[clamp(34px,4.4vw,58px)] !text-[#f9f6f1]">{hi ? 'आपकी टीम काम पर' : 'Your team at work'}</h2>
-              <p className="mt-3 !text-[17px] !text-[#c9c6bf]">{quantity.toLocaleString('en-IN')} × {k.item}, under {rupees(ceiling)}, {k.location}. Simulated model quotes scaled to your ceiling — not live market prices.</p>
+              <p className="mt-3 !text-[17px] !text-[#c9c6bf]">{procurement ? `${quantity.toLocaleString('en-IN')} × ${k.item}, under ${rupees(ceiling)}, ${k.location}. Simulated model quotes scaled to your ceiling — not live market prices.` : `${k.focus} · ${k.location}. Your team works from what you confirmed — no invented numbers.`}</p>
               {revealed === 0 && !worked && <button type="button" className="btn orange mt-7" onClick={run}>{t.run}</button>}
               <ol className="mt-7 grid gap-x-10 md:grid-cols-2">
                 {TEAM.slice(0, revealed).map((a, i) => (
@@ -270,7 +315,13 @@ export default function JudgeDemo() {
                   </li>
                 ))}
               </ol>
-              {worked && (
+              {worked && !procurement && (
+                <div className="mt-8 animate-[rise_0.5s_both] rounded-[20px] bg-white/10 p-6">
+                  <p className="text-[20px] font-semibold">{ownerName}, here is the first move.</p>
+                  <p className="mt-2 !text-[#c9c6bf]">{k.businessType === 'Marketplace' ? `Open ${k.category} with fee model ${k.feeModel}, starting with ${k.customers} in ${k.location}.` : k.businessType === 'Seller' ? `Sell ${k.products} to ${k.customers} protecting ${k.margin} margin.` : `Offer ${k.products} to ${k.customers} in ${k.location}. Goal: ${k.item}${k.goalTarget ? ` — ${k.goalTarget}` : ''}.`} Drafts and follow-ups wait for your yes in the dashboard.</p>
+                </div>
+              )}
+              {worked && procurement && (
                 <div className="mt-8 animate-[rise_0.5s_both]">
                   <Quotes lang={lang} quotes={quotes} pool={pool} />
                   <Decision lang={lang} savingPaise={savingPaise} totalPaise={totalPaise} unitPaise={best.landedPaise} summary={summary} onListen={() => listen(summary)}>
@@ -286,12 +337,12 @@ export default function JudgeDemo() {
               {/* Exact Board dashboard first — its header is the only header. */}
               <Board key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode talkHref="#judge-team"
                 onDecide={(status) => setDecided(status === 'Approved' ? 'approved' : 'declined')}
-                initial={[{ id: 'judge-deal', product: k.item, paise: ceiling, quantity, status: 'Review' }]} />
+                initial={procurement ? [{ id: 'judge-deal', product: k.item, paise: ceiling, quantity, status: 'Review' }] : []} />
               <div id="judge-team" className="mx-auto w-[91%] max-w-[1240px] scroll-mt-6 pb-4 text-left">
               <div className="grid gap-3 sm:grid-cols-3">
                 {[
                   [`${k.businessType} focus`, k.focus, k.focus ? 'active' : 'needs_input'],
-                  ['Current need', `${quantity.toLocaleString('en-IN')} × ${k.item}`, k.item ? 'active' : 'needs_input'],
+                  ['Current need', procurement ? `${quantity.toLocaleString('en-IN')} × ${k.item}` : k.item, k.item ? 'active' : 'needs_input'],
                   ['Customers', k.customers, k.customers ? 'known' : 'needs_input'],
                 ].map(([label, value, status]) => (
                   <div key={label} className="border-t-2 border-[#191815] pt-3">
@@ -306,7 +357,7 @@ export default function JudgeDemo() {
                   <Check size={18} /> {decided === 'approved' ? `${t.poDone} · ${quantity.toLocaleString('en-IN')} × ${k.item} · ${best.supplier} · ${whole(totalPaise)}. ${t.poNote}` : t.rejected}
                 </p>
               )}
-              <div className="mt-8 grid gap-x-10 lg:grid-cols-2">
+              {procurement && (<div className="mt-8 grid gap-x-10 lg:grid-cols-2">
                 <details className="border-t border-[#191815]/15" open>
                   <summary className="!justify-start !py-4 !text-[17px] font-semibold">{hi ? 'टीम ने क्या देखा' : 'What the team saw'}</summary>
                   <div className="pb-5">
@@ -332,7 +383,7 @@ export default function JudgeDemo() {
                     </button>
                   </div>
                 </details>
-              </div>
+              </div>)}
               </div>
             </div>
           )}

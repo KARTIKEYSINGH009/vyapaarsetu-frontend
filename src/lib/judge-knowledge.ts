@@ -10,10 +10,14 @@ export type JudgeKnowledge = {
   products: string
   customers: string
   focus: string
+  category: string
+  feeModel: string
+  margin: string
+  goalTarget: string
 }
 
 export const EMPTY_KNOWLEDGE: JudgeKnowledge = {
-  business: '', item: '', quantity: null, ceilingPaise: null, location: '', language: 'en', businessType: '', aim: '', products: '', customers: '', focus: '',
+  business: '', item: '', quantity: null, ceilingPaise: null, location: '', language: 'en', businessType: '', aim: '', products: '', customers: '', focus: '', category: '', feeModel: '', margin: '', goalTarget: '',
 }
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim().replace(/[.;]+$/, '')
@@ -52,22 +56,43 @@ export function parseJudgeStory(text: string): JudgeKnowledge {
     ceilingPaise: ceilingPaise && ceilingPaise > 0 ? ceilingPaise : null,
     location,
     language,
-    businessType: '', aim: '', products: '', customers: '', focus: '',
+    businessType: '', aim: '', products: '', customers: '', focus: '', category: '', feeModel: '', margin: '', goalTarget: '',
   }
 }
 
+export const isProcurementRole = (role: string) => role === 'Manufacturer' || role === 'Trader / distributor'
+
 export function missingKnowledge(k: JudgeKnowledge, ownerName: string): string[] {
   const missing: string[] = []
-  if (!ownerName.trim()) missing.push('owner name')
-  if (!k.business.trim()) missing.push('business')
-  if (!k.item.trim()) missing.push('item needed')
-  if (!k.quantity || k.quantity < 1) missing.push('quantity')
-  if (!k.ceilingPaise || k.ceilingPaise < 1) missing.push('maximum price per unit')
+  if (!ownerName.trim()) missing.push('your name')
+  if (!k.businessType.trim()) missing.push('your role')
+  if (!k.aim.trim()) missing.push('your aim')
+  if (!k.business.trim()) missing.push('your business story')
   if (!k.location.trim()) missing.push('location')
-  if (!k.language.trim()) missing.push('language')
-  if (!k.businessType.trim()) missing.push('business type')
-  if (!k.aim.trim()) missing.push('aim')
+  if (!k.focus.trim()) missing.push('team focus')
+  if (k.businessType === 'Service provider') {
+    if (!k.products.trim()) missing.push('service you offer')
+    if (!k.customers.trim()) missing.push('your customers')
+    if (!k.item.trim()) missing.push('current need / goal')
+  } else if (k.businessType === 'Marketplace') {
+    if (!k.category.trim()) missing.push('marketplace category')
+    if (!k.feeModel.trim()) missing.push('fee model')
+    if (!k.customers.trim()) missing.push('buyers / sellers you serve')
+  } else if (k.businessType === 'Seller') {
+    if (!k.products.trim()) missing.push('products you sell')
+    if (!k.customers.trim()) missing.push('your customers')
+    if (!k.margin.trim()) missing.push('target margin')
+  } else if (isProcurementRole(k.businessType)) {
+    if (!k.item.trim()) missing.push('item needed')
+    if (!k.quantity || k.quantity < 1) missing.push('quantity')
+    if (!k.ceilingPaise || k.ceilingPaise < 1) missing.push('maximum price per unit')
+  }
   return missing
+}
+
+export function missingEssentials(k: JudgeKnowledge): string[] {
+  // Step-5 only: role-specific essentials, never quantity/ceiling for service/marketplace/seller.
+  return missingKnowledge({ ...k, aim: k.aim || 'x', business: k.business || 'x', focus: k.focus || 'x' }, 'x')
 }
 
 /** Simulated model quotes scaled proportionally to the entered ceiling.
@@ -98,7 +123,7 @@ export function inferRole(text: string): string {
   if (/marketplace|platform|demand-pooling|aggregat/.test(t)) return 'Marketplace'
   if (/manufactur|factory|produce|banati|banata/.test(t)) return 'Manufacturer'
   if (/distribut|wholesale|trader|supplier network/.test(t)) return 'Trader / distributor'
-  if (/service|salon|repair|consult|agency/.test(t)) return 'Service provider'
-  if (/sell|shop|store|kirana|retail/.test(t)) return 'Seller'
+  if (/service|salon|repair|consult|agency|tailor|stitch|tuition|classes|creator|reels|ai agents|freelanc|clinic|coaching/.test(t)) return 'Service provider'
+  if (/sell|shop|store|kirana|retail|saree/.test(t)) return 'Seller'
   return ''
 }
