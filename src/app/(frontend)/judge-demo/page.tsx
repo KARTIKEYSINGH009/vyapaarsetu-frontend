@@ -156,7 +156,7 @@ export default function JudgeDemo() {
               <div className="grid grid-cols-3 gap-2">
                 {TEAM.map((a, i) => (
                   <div key={a.name} className="text-center">
-                    <div className="mx-auto max-w-[120px]"><Mascot index={i} /></div>
+                    <div className="mx-auto max-w-[120px]"><Mascot index={a.mascot} /></div>
                     <p className="mt-1 font-semibold">{a.name}</p>
                     <p className="!text-[13px] text-stone-500">{hi ? a.hi : a.en}</p>
                   </div>
@@ -214,8 +214,8 @@ export default function JudgeDemo() {
                 </label>
                 <label className={labelCls}>{hi ? 'अभी क्या चाहिए' : 'Current need'}<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="Not told yet" className={inputCls} /></label>
                 <div className="grid grid-cols-2 gap-4">
-                  <label className={labelCls}>{hi ? 'मात्रा' : 'Quantity'}<input type="number" min={1} value={k.quantity ?? ''} onChange={(e) => set({ quantity: e.target.value ? parseInt(e.target.value, 10) || null : null })} placeholder="—" className={inputCls} /></label>
-                  <label className={labelCls}>{hi ? 'अधिकतम ₹/इकाई' : 'Max ₹ / unit'}<input type="number" min={0} step="0.01" value={k.ceilingPaise ? k.ceilingPaise / 100 : ''} onChange={(e) => set({ ceilingPaise: e.target.value ? Math.round(parseFloat(e.target.value) * 100) || null : null })} placeholder="—" className={inputCls} /></label>
+                  <label className={labelCls}>{hi ? 'मात्रा' : 'Quantity'}<input type="number" min={1} value={k.quantity ?? ''} onChange={(e) => { const v = parseInt(e.target.value, 10); set({ quantity: e.target.value && v > 0 ? v : null }) }} placeholder="—" className={inputCls} /></label>
+                  <label className={labelCls}>{hi ? 'अधिकतम ₹/इकाई' : 'Max ₹ / unit'}<input type="number" min={0} step="0.01" value={k.ceilingPaise ? k.ceilingPaise / 100 : ''} onChange={(e) => { const v = Math.round(parseFloat(e.target.value) * 100); set({ ceilingPaise: e.target.value && v > 0 ? v : null }) }} placeholder="—" className={inputCls} /></label>
                 </div>
               </div>
             </div>
@@ -261,7 +261,7 @@ export default function JudgeDemo() {
               <ol className="mt-7 grid gap-x-10 md:grid-cols-2">
                 {TEAM.slice(0, revealed).map((a, i) => (
                   <li key={a.name} className="flex items-center gap-4 border-t border-white/20 py-4 animate-[rise_0.45s_both]">
-                    <span className="w-14 shrink-0"><Mascot index={i} /></span>
+                    <span className="w-14 shrink-0"><Mascot index={a.mascot} /></span>
                     <span>
                       <span className="text-[19px] font-semibold">{a.name}</span>
                       <span className="ml-3 text-[12px] font-bold uppercase tracking-wide text-[#fa4e23]">{worked || i < revealed - 1 ? 'done' : 'working…'}</span>
@@ -284,10 +284,10 @@ export default function JudgeDemo() {
           {step === 8 && (
             <div>
               {/* Exact Board dashboard first — its header is the only header. */}
-              <Board key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode talkHref="#top"
+              <Board key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode talkHref="#judge-team"
                 onDecide={(status) => setDecided(status === 'Approved' ? 'approved' : 'declined')}
                 initial={[{ id: 'judge-deal', product: k.item, paise: ceiling, quantity, status: 'Review' }]} />
-              <div className="mx-auto w-[91%] max-w-[1240px] pb-4 text-left">
+              <div id="judge-team" className="mx-auto w-[91%] max-w-[1240px] scroll-mt-6 pb-4 text-left">
               <div className="grid gap-3 sm:grid-cols-3">
                 {[
                   [`${k.businessType} focus`, k.focus, k.focus ? 'active' : 'needs_input'],

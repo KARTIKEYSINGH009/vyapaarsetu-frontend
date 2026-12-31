@@ -490,6 +490,7 @@ export default function Board({
                   paise: Math.round(Number(data.get('price')) * 100),
                 }
                 if (!item.product) return warn(t.enterItem)
+                if (!Number.isInteger(item.quantity) || item.quantity < 1) return warn(t.enterItem)
                 perform(async () => {
                   const next = sample ? crypto.randomUUID() : (await request({ action: 'buy', ...item })).id
                   setRows([{ ...item, id: next, status: 'Review' }, ...rows])
@@ -511,7 +512,7 @@ export default function Board({
               <div className="grid grid-cols-2 gap-4">
                 <label className="field">
                   {t.quantity}
-                  <input name="quantity" min={1} max={1000000} type="number" required placeholder="1,000" />
+                  <input name="quantity" min={1} max={1000000} step={1} type="number" required placeholder="1,000" />
                 </label>
                 <label className="field">
                   {t.maxPrice}

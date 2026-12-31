@@ -8,13 +8,16 @@ export const rupees = (paise: number) =>
   `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
 export const whole = (paise: number) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`
 
+// mascot index matches landing/Board agents.ts order, so each agent keeps
+// the same face everywhere: Sourcing 0, Negotiator 1, Lead 2, Pooling 3,
+// Guard 4, Benchmark 5.
 export const TEAM = [
-  { name: 'Lead', en: 'Runs the team', hi: 'टीम चलाता है' },
-  { name: 'Sourcing', en: 'Finds suppliers', hi: 'सप्लायर ढूँढता है' },
-  { name: 'Negotiator', en: 'Drafts counters', hi: 'जवाब लिखता है' },
-  { name: 'Pooling', en: 'Joins buyers', hi: 'खरीदार जोड़ता है' },
-  { name: 'Guard', en: 'Blocks bad prices', hi: 'गलत दाम रोकता है' },
-  { name: 'Benchmark', en: 'Checks the price', hi: 'दाम जाँचता है' },
+  { name: 'Lead', mascot: 2, en: 'Runs the team', hi: 'टीम चलाता है' },
+  { name: 'Sourcing', mascot: 0, en: 'Finds suppliers', hi: 'सप्लायर ढूँढता है' },
+  { name: 'Negotiator', mascot: 1, en: 'Drafts counters', hi: 'जवाब लिखता है' },
+  { name: 'Pooling', mascot: 3, en: 'Joins buyers', hi: 'खरीदार जोड़ता है' },
+  { name: 'Guard', mascot: 4, en: 'Blocks bad prices', hi: 'गलत दाम रोकता है' },
+  { name: 'Benchmark', mascot: 5, en: 'Checks the price', hi: 'दाम जाँचता है' },
 ]
 
 export const COPY = {
@@ -40,11 +43,11 @@ export const COPY = {
     runHint: 'Confirm your story first, then your team checks every price.',
     blocked: 'Blocked by Guard',
     claimed: 'claimed',
-    pooled: 'Pooled · 5 founders, 5,000 jars',
+    pooled: 'Pooled · 5 founders, 5,000 units',
     solo: 'Solo price',
     youSave: 'You save',
     total: 'Total',
-    perJar: 'per jar',
+    perJar: 'per unit',
     decision: 'Your decision',
     listen: 'Listen',
     approve: 'Yes, place the order',
@@ -67,15 +70,16 @@ export const COPY = {
     signIn: 'Sign in',
     dashboard: 'Dashboard',
     judgeDemo: 'Judge demo',
-    summary: (best: string, v?: { savingPaise?: number; totalPaise?: number; unitPaise?: number; ceilingPaise?: number; shreeBlocked?: boolean }) => {
+    summary: (best: string, v?: { savingPaise?: number; totalPaise?: number; unitPaise?: number; ceilingPaise?: number; shreeBlocked?: boolean; shreePaise?: number }) => {
       const saving = whole(v?.savingPaise ?? 110000)
       const total = whole(v?.totalPaise ?? 1390000)
       const unit = rupees(v?.unitPaise ?? 1390)
       const ceiling = rupees(v?.ceilingPaise ?? 1500)
+      const shree = rupees(v?.shreePaise ?? 1540)
       const lead = v?.shreeBlocked === false
-        ? `Shree Packaging at ₹15.40 is within your ${ceiling} limit, so Guard did not block it.`
-        : `Guard stopped Shree Packaging at ₹15.40 — above your ${ceiling} limit.`
-      return `${lead} With the pool, ${best} gives ${unit} per jar. Total ${total}, and you save ${saving}. Shall I place the order?`
+        ? `Shree Packaging at ${shree} is within your ${ceiling} limit, so Guard did not block it.`
+        : `Guard stopped Shree Packaging at ${shree} — above your ${ceiling} limit.`
+      return `${lead} With the pool, ${best} gives ${unit} per unit. Total ${total}, and you save ${saving}. Shall I place the order?`
     },
   },
   hi: {
@@ -100,11 +104,11 @@ export const COPY = {
     runHint: 'पहले कहानी पक्की कीजिए, फिर टीम हर दाम जाँचेगी।',
     blocked: 'गार्ड ने रोका',
     claimed: 'बताया था',
-    pooled: 'पूल · 5 संस्थापक, 5,000 जार',
+    pooled: 'पूल · 5 संस्थापक, 5,000 इकाई',
     solo: 'अकेले का दाम',
     youSave: 'आपकी बचत',
     total: 'कुल',
-    perJar: 'प्रति जार',
+    perJar: 'प्रति इकाई',
     decision: 'आपका फ़ैसला',
     listen: 'सुनो',
     approve: 'हाँ, ऑर्डर भेजो',
@@ -233,7 +237,7 @@ export function Hero({ lang, judge }: { lang: Lang; judge?: boolean }) {
                   className="mx-auto w-full max-w-[148px] transition duration-300 group-hover:-translate-y-2"
                   style={{ rotate: `${[-4, 4, -3, 4, -3, 5][i]}deg` }}
                 >
-                  <Mascot index={i} />
+                  <Mascot index={a.mascot} />
                 </div>
                 <div className="mt-1 text-[clamp(16px,1.5vw,22px)] font-semibold tracking-[-0.04em]">{a.name}</div>
                 <div className={`text-[15px] text-[#56544f] ${hi ? 'leading-[1.6]' : ''}`}>{hi ? a.hi : a.en}</div>
@@ -266,7 +270,7 @@ export function AgentRoster({ lang, statuses }: { lang: Lang; statuses: AgentSta
               className={`w-full max-w-[118px] transition duration-300 ${status === 'waiting' ? 'opacity-55 saturate-50' : ''} ${status === 'working' ? '-translate-y-1.5' : ''}`}
               style={{ rotate: `${[-4, 4, -3, 4, -3, 5][i]}deg` }}
             >
-              <Mascot index={i} />
+              <Mascot index={a.mascot} />
             </div>
             <div className="mt-2 text-[19px] font-semibold tracking-[-0.035em] text-white">{a.name}</div>
             <div className={`text-[14px] text-[#c9c6bf] ${hi ? 'leading-[1.6]' : 'leading-snug'}`}>{hi ? a.hi : a.en}</div>
@@ -365,7 +369,7 @@ export function TraceList({ lang, trace }: { lang: Lang; trace: Trace[] }) {
       <ol>
         {trace.map((s) => (
           <li key={s.agent} className="flex items-center gap-5 border-t border-[#ffffff35] py-4">
-            <span className="w-14 shrink-0"><Mascot index={TEAM.findIndex((a) => a.name === s.agent)} /></span>
+            <span className="w-14 shrink-0"><Mascot index={TEAM.find((a) => a.name === s.agent)?.mascot ?? 2} /></span>
             <span>
               <span className="text-[19px] font-semibold tracking-[-0.035em]">{s.agent}</span>
               <span className="block text-[15px] leading-snug text-[#c9c6bf]">{s.detail}</span>

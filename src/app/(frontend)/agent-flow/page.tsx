@@ -73,7 +73,7 @@ export default function AgentFlow() {
   function listen() {
     if (!run || !('speechSynthesis' in window)) return
     window.speechSynthesis.cancel()
-    const text = lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.blocked })
+    const text = lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.blocked, shreePaise: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.landedPaise })
     const u = new SpeechSynthesisUtterance(text)
     u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'; u.rate = 0.94
     const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(u.lang.slice(0, 2)))
@@ -160,7 +160,7 @@ export default function AgentFlow() {
         ) : (
           <>
             <Quotes lang={lang} quotes={run.quotes} pool={run.pool} />
-            <Decision lang={lang} savingPaise={run.savingPaise} totalPaise={run.totalPaise} unitPaise={run.best.landedPaise} summary={lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.blocked })} onListen={listen}>
+            <Decision lang={lang} savingPaise={run.savingPaise} totalPaise={run.totalPaise} unitPaise={run.best.landedPaise} summary={lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.blocked, shreePaise: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.landedPaise })} onListen={listen}>
               {!decision ? (
                 <div className="mt-5 flex flex-wrap gap-3">
                   <button disabled={!!busy} className="btn orange flex-1"
@@ -178,7 +178,7 @@ export default function AgentFlow() {
                 <div className="mt-6 border-t border-dashed border-[#888] pt-6">
                   <div className="flex items-center gap-2 font-bold"><Check size={18} className="text-[#cd3912]" /> {t.poDone} · {decision.purchaseOrder?.poNumber}</div>
                   <p className="mt-2 !text-[15px]">
-                    {decision.purchaseOrder?.quantity?.toLocaleString('en-IN')} jars · {decision.purchaseOrder?.supplierName} · {whole(decision.purchaseOrder?.totalPaise || 0)}
+                    {decision.purchaseOrder?.quantity?.toLocaleString('en-IN')} units · {decision.purchaseOrder?.supplierName} · {whole(decision.purchaseOrder?.totalPaise || 0)}
                   </p>
                   <p className="!text-sm">{t.poNote}</p>
                   {!draft ? (
