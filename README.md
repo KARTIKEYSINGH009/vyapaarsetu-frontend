@@ -104,6 +104,6 @@ All three must pass before a pull request is ready for review.
 ## Routes
 
 `/` website - `/judge-demo` read-only tour - `/agent-flow` personal
-agent - `/dashboard`, `/app` portal - `/preview` sample dashboard -
-`/login`, `/signup` - `/api/*` backend.
+agent - `/dashboard`, `/app` portal - `/preview` redirects to
+`/judge-demo` - `/login`, `/signup` - `/api/*` backend.
 
