@@ -5,6 +5,7 @@ import { COPY, Decision, Loading, Quotes, Shell, TEAM, whole, rupees, type Lang 
 import Mascot from '../Mascot'
 import TinyAsrVoice from '../tinyasr-voice'
 import Board from '../Board'
+import { MATCHES_NOTE, agentJobs, deriveIntents } from '@/lib/intents'
 import { EMPTY_KNOWLEDGE, ROLE_FOCUS, ROLES, inferRole, isProcurementRole, missingEssentials, missingKnowledge, parseJudgeStory, scaledQuotes, type JudgeKnowledge } from '@/lib/judge-knowledge'
 
 const STEPS = ['Language & name', 'Your role', 'Your aim', 'Your story', 'Location & clarify', 'Your focus', 'Confirm', 'Team at work', 'Dashboard']
@@ -351,6 +352,27 @@ export default function JudgeDemo() {
                     <p className={`text-[13px] font-bold uppercase tracking-wide ${status === 'needs_input' ? 'text-[#cd3912]' : 'text-stone-500'}`}>{status}</p>
                   </div>
                 ))}
+              </div>
+              <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+                <div className="border-t-2 border-[#191815] pt-4">
+                  <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">Needs your attention</p>
+                  <p className="mt-2 font-semibold">{procurement ? 'One deal waits for your yes above.' : `${k.focus} — drafts wait for your yes. Nothing is sent without it.`}</p>
+                  <p className="mt-1 text-[15px] text-stone-500">{MATCHES_NOTE}</p>
+                </div>
+                <div className="border-t-2 border-[#191815] pt-4">
+                  <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">Your supply and demand</p>
+                  {deriveIntents(k).map((i) => (
+                    <p key={i.side + i.what} className="mt-2 text-[15px]"><span className="font-bold uppercase text-[#cd3912]">{i.side}</span> · <span className="font-semibold">{i.what}</span> — {i.detail} <span className="text-stone-500">({i.status})</span></p>
+                  ))}
+                </div>
+                <div className="border-t-2 border-[#191815] pt-4">
+                  <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">Money</p>
+                  <p className="mt-2 font-semibold">{procurement ? `Best safe price ${rupees(best.landedPaise)}, total ${whole(totalPaise)}, saving ${whole(savingPaise)}.` : k.businessType === 'Marketplace' ? `Fee model: ${k.feeModel}. No live transactions yet.` : k.businessType === 'Seller' ? `Target margin ${k.margin}, protected by Guard.` : 'No payments move without your yes. Records build as work completes.'}</p>
+                </div>
+                <div className="border-t-2 border-[#191815] pt-4">
+                  <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">Quick actions</p>
+                  <p className="mt-2 text-[15px] text-stone-500">Talk to your team above, approve or decline, or start again below. {agentJobs(k).filter((j) => j.status === 'needs_input').length} agent jobs need your input — the team asks, never guesses.</p>
+                </div>
               </div>
               {decided && (
                 <p className="mt-5 flex items-center gap-2 font-semibold text-[#cd3912]">
