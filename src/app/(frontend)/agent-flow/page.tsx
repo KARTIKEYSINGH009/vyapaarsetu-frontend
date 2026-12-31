@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, X } from 'lucide-react'
 import { api } from '../request'
-import { COPY, Decision, Hero, Loading, Quotes, Shell, StepCard, TraceList, whole, type Lang } from '../agent-ui'
+import { COPY, Decision, Hero, Loading, Quotes, Shell, StepCard, TraceList, whole, type AgentStatus, type Lang } from '../agent-ui'
 import TinyAsrVoice from '../tinyasr-voice'
 
 type Proposal = { id: string; label: string; displayValue: string }
@@ -141,7 +141,11 @@ export default function AgentFlow() {
         )}
       </StepCard>
 
-      <StepCard n={2} title={t.step2} dark>
+      <StepCard
+        n={2} title={t.step2} dark lang={lang}
+        agentStatuses={(['Lead', 'Sourcing', 'Negotiator', 'Pooling', 'Guard', 'Benchmark'] as const).map((): AgentStatus =>
+          run ? 'done' : busy === 'run' ? 'working' : confirmed ? 'ready' : 'waiting')}
+      >
         {!run ? (
           <>
             <p className="!text-[19px] !text-[#c9c6bf]">{t.runHint}</p>

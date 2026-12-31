@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, ShieldCheck, X } from 'lucide-react'
-import { COPY, Decision, Hero, Loading, Quotes, Shell, StepCard, TEAM, whole, rupees, type Lang } from '../agent-ui'
+import { COPY, Decision, Hero, Loading, Quotes, Shell, StepCard, TEAM, whole, rupees, type AgentStatus, type Lang } from '../agent-ui'
 import Mascot from '../Mascot'
 import TinyAsrVoice from '../tinyasr-voice'
 import Board from '../Board'
@@ -126,6 +126,12 @@ export default function JudgeDemo() {
   const summaryEn = `${ownerName}, ${rawSummary.charAt(0).toLowerCase()}${rawSummary.slice(1)}`
   const summaryHi = `${ownerName}, Guard ने ₹15.40 वाला दाम आपकी ${rupees(k.ceilingPaise)} सीमा से ऊपर होने पर रोका। Pool के साथ ${best.supplier} से ${rupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${whole(totalPaise)}, बचत ${whole(savingPaise)}। क्या मैं ऑर्डर पक्का करूँ?`
   const savedPaise = phase === 'approved' ? savingPaise : 0
+  const agentStatuses: AgentStatus[] = TEAM.map((_, i) => {
+    if (worked) return 'done'
+    if (phase === 'running') return i < revealed - 1 ? 'done' : i === Math.max(0, revealed - 1) ? 'working' : 'waiting'
+    if (phase === 'confirmed') return 'ready'
+    return 'waiting'
+  })
 
   return (
     <Shell lang={lang} setLang={switchLang} right={
@@ -206,7 +212,7 @@ export default function JudgeDemo() {
       </StepCard>
 
       {/* 02 — then the agents work, from that knowledge */}
-      <StepCard n={2} title={t.step2} dark>
+      <StepCard n={2} title={t.step2} dark lang={lang} agentStatuses={agentStatuses}>
         {!confirmed && (
           <p className="!text-[19px] !text-[#c9c6bf]">
             {hi ? 'पहले अपनी जानकारी पक्की कीजिए — फिर टीम हर दाम जाँचेगी।' : 'Confirm your knowledge first — then the team checks every price.'}
@@ -224,7 +230,7 @@ export default function JudgeDemo() {
         )}
         {(phase === 'running' || worked) && (
           <>
-            <ol>
+            <ol className="grid gap-x-10 md:grid-cols-2">
               {data.trace.slice(0, phase === 'running' ? revealed : data.trace.length).map((s: any) => (
                 <li key={s.agent} className="flex items-center gap-5 border-t border-[#ffffff35] py-4 animate-[rise_0.5s_both]">
                   <span className="w-14 shrink-0"><Mascot index={TEAM.findIndex((a) => a.name === s.agent)} /></span>

@@ -214,9 +214,6 @@ export function Hero({ lang, judge }: { lang: Lang; judge?: boolean }) {
                 Your team
                 <br />
                 does the rest.
-                <svg viewBox="0 0 245 18" preserveAspectRatio="none" aria-hidden="true">
-                  <path fill="currentColor" d="M3 13Q105 -8 231 7Q253 11 237 12Q131 4 9 18Q-4 18 3 13" />
-                </svg>
               </em>
             </h1>
           )}
@@ -245,18 +242,60 @@ export function Hero({ lang, judge }: { lang: Lang; judge?: boolean }) {
   )
 }
 
-export function StepCard({ n, title, dark, children }: { n: number; title: string; dark?: boolean; children: React.ReactNode }) {
+export type AgentStatus = 'waiting' | 'ready' | 'working' | 'done'
+
+export function AgentRoster({ lang, statuses }: { lang: Lang; statuses: AgentStatus[] }) {
+  const hi = lang === 'hi'
+  const label: Record<AgentStatus, string> = hi
+    ? { waiting: 'इंतज़ार में', ready: 'तैयार', working: 'काम कर रहा है…', done: 'हो गया' }
+    : { waiting: 'Waiting', ready: 'Ready', working: 'Working…', done: 'Done' }
+  const dot: Record<AgentStatus, string> = {
+    waiting: 'bg-[#8a877f]', ready: 'bg-[#f2c14e]', working: 'animate-pulse bg-[#fa4e23]', done: 'bg-[#7fc97f]',
+  }
+  return (
+    <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 lg:grid-cols-6 lg:gap-x-5" aria-label={hi ? 'आपकी छह एजेंटों की टीम' : 'Your six-agent team'}>
+      {TEAM.map((a, i) => {
+        const status = statuses[i] || 'waiting'
+        return (
+          <div key={a.name} className="border-t border-[#ffffff35] pt-4 text-left">
+            <div
+              className={`w-full max-w-[118px] transition duration-300 ${status === 'waiting' ? 'opacity-55 saturate-50' : ''} ${status === 'working' ? '-translate-y-1.5' : ''}`}
+              style={{ rotate: `${[-4, 4, -3, 4, -3, 5][i]}deg` }}
+            >
+              <Mascot index={i} />
+            </div>
+            <div className="mt-2 text-[19px] font-semibold tracking-[-0.035em] text-white">{a.name}</div>
+            <div className={`text-[14px] text-[#c9c6bf] ${hi ? 'leading-[1.6]' : 'leading-snug'}`}>{hi ? a.hi : a.en}</div>
+            <div className="mt-2 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#c9c6bf]">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${dot[status]}`} />
+              <span className={hi ? 'normal-case tracking-normal' : ''}>{label[status]}</span>
+            </div>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+export function StepCard({
+  n, title, dark, lang = 'en', agentStatuses, children,
+}: {
+  n: number; title: string; dark?: boolean; lang?: Lang; agentStatuses?: AgentStatus[]; children: React.ReactNode
+}) {
   if (dark) {
     return (
-      <section className="dark -mx-[3%] rounded-[36px] px-[6%] py-[clamp(56px,7vw,104px)] text-left sm:-mx-[2%]">
-        <div className="grid gap-12 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-[8%]">
-          <div className="lg:sticky lg:top-10 lg:self-start">
-            <small>{`0${n} · VyapaarSetu`}</small>
-            <h2 className="!mb-0 mt-6 !text-[clamp(44px,4.8vw,76px)]">{title}</h2>
-            <div className="mt-10 hidden w-44 -rotate-3 lg:block"><Mascot index={4} /></div>
-          </div>
-          <div className="min-w-0">{children}</div>
+      <section className="dark -mx-[3%] rounded-[36px] px-[6%] py-[clamp(48px,6vw,88px)] text-left sm:-mx-[2%]">
+        <small>{`0${n} · VyapaarSetu`}</small>
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
+          <h2 className="!mb-0 !text-[clamp(44px,4.8vw,76px)]">{title}</h2>
+          <p className="!mb-2 max-w-[24em] !text-[16px] !text-[#c9c6bf]">
+            {lang === 'hi'
+              ? 'छह विशेषज्ञ, हर एक का अपना काम। आपकी जानकारी पक्की होते ही सब काम पर लगते हैं।'
+              : 'Six specialists, each with one job. They start only from knowledge you confirm.'}
+          </p>
         </div>
+        <AgentRoster lang={lang} statuses={agentStatuses || TEAM.map(() => 'waiting' as AgentStatus)} />
+        <div className="mt-12 min-w-0 border-t border-[#ffffff35] pt-10">{children}</div>
       </section>
     )
   }
