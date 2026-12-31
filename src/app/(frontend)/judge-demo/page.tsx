@@ -20,7 +20,7 @@ export default function JudgeDemo() {
   function listen() {
     if (!data || !('speechSynthesis' in window)) return
     window.speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(lang === 'hi' ? data.hindiSummary : COPY.en.summary(data.best.supplier))
+    const u = new SpeechSynthesisUtterance(lang === 'hi' ? data.hindiSummary : COPY.en.summary(data.best.supplier, { savingPaise: data.savingPaise, totalPaise: data.totalPaise, unitPaise: data.best.landedPaise, ceilingPaise: data.memory?.ceilingPaise, shreeBlocked: data.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.blocked }))
     u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'; u.rate = 0.94
     const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(u.lang.slice(0, 2)))
     if (v) u.voice = v
@@ -61,8 +61,8 @@ export default function JudgeDemo() {
       </StepCard>
 
       <StepCard n={2} title={t.step2} dark>
-        <Quotes lang={lang} quotes={data.quotes} />
-        <Decision lang={lang} summary={lang === 'hi' ? data.hindiSummary : COPY.en.summary(data.best.supplier)} onListen={listen}>
+        <Quotes lang={lang} quotes={data.quotes} pool={data.pool} />
+        <Decision lang={lang} savingPaise={data.savingPaise} totalPaise={data.totalPaise} unitPaise={data.best.landedPaise} summary={lang === 'hi' ? data.hindiSummary : COPY.en.summary(data.best.supplier, { savingPaise: data.savingPaise, totalPaise: data.totalPaise, unitPaise: data.best.landedPaise, ceilingPaise: data.memory?.ceilingPaise, shreeBlocked: data.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.blocked })} onListen={listen}>
           <p className="mt-6 !text-[15px] !text-[#56544f]">{t.judgeNote}</p>
         </Decision>
         <TraceList lang={lang} trace={data.trace} />

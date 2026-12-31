@@ -67,8 +67,16 @@ export const COPY = {
     signIn: 'Sign in',
     dashboard: 'Dashboard',
     judgeDemo: 'Judge demo',
-    summary: (best: string) =>
-      `Guard stopped Shree Packaging at ₹15.40 — above your ₹15.00 limit. With the pool, ${best} gives ₹13.90 per jar. Total ₹13,900, and you save ₹1,100. Shall I place the order?`,
+    summary: (best: string, v?: { savingPaise?: number; totalPaise?: number; unitPaise?: number; ceilingPaise?: number; shreeBlocked?: boolean }) => {
+      const saving = whole(v?.savingPaise ?? 110000)
+      const total = whole(v?.totalPaise ?? 1390000)
+      const unit = rupees(v?.unitPaise ?? 1390)
+      const ceiling = rupees(v?.ceilingPaise ?? 1500)
+      const lead = v?.shreeBlocked === false
+        ? `Shree Packaging at ₹15.40 is within your ${ceiling} limit, so Guard did not block it.`
+        : `Guard stopped Shree Packaging at ₹15.40 — above your ${ceiling} limit.`
+      return `${lead} With the pool, ${best} gives ${unit} per jar. Total ${total}, and you save ${saving}. Shall I place the order?`
+    },
   },
   hi: {
     simulated: 'डेमो सप्लायर · सिम्युलेटेड',
@@ -268,7 +276,7 @@ export function StepCard({ n, title, dark, children }: { n: number; title: strin
 export type Quote = { supplier: string; landedPaise: number; claimedLandedPaise: number | null; blocked: boolean; pooledOnly: boolean }
 export type Trace = { agent: string; job: string; detail: string }
 
-export function Quotes({ lang, quotes }: { lang: Lang; quotes: Quote[] }) {
+export function Quotes({ lang, quotes, pool }: { lang: Lang; quotes: Quote[]; pool?: { founderCount: number; totalUnits: number } }) {
   const t = COPY[lang]
   const ordered = [...quotes].sort((a, b) => Number(a.blocked) - Number(b.blocked) || a.landedPaise - b.landedPaise)
   return (
@@ -289,7 +297,13 @@ export function Quotes({ lang, quotes }: { lang: Lang; quotes: Quote[] }) {
           <p className="mt-3 !text-[15px] !text-[#c9c6bf]">
             {q.blocked
               ? `${t.claimed} ${rupees(q.claimedLandedPaise || 0)}`
-              : q.pooledOnly ? t.pooled : t.solo}
+              : q.pooledOnly
+                ? pool
+                  ? lang === 'hi'
+                    ? `पूल · ${pool.founderCount} संस्थापक, ${pool.totalUnits.toLocaleString('en-IN')} जार`
+                    : `Pooled · ${pool.founderCount} founders, ${pool.totalUnits.toLocaleString('en-IN')} jars`
+                  : t.pooled
+                : t.solo}
           </p>
         </div>
       ))}
@@ -321,9 +335,10 @@ export function TraceList({ lang, trace }: { lang: Lang; trace: Trace[] }) {
 }
 
 export function Decision({
-  lang, summary, onListen, children,
+  lang, summary, onListen, children, savingPaise = 110000, totalPaise = 1390000, unitPaise = 1390,
 }: {
   lang: Lang; summary: string; onListen: () => void; children?: React.ReactNode
+  savingPaise?: number; totalPaise?: number; unitPaise?: number
 }) {
   const t = COPY[lang]
   return (
@@ -332,10 +347,10 @@ export function Decision({
       <div className="mt-5 flex flex-wrap items-end gap-x-10 gap-y-3">
         <span>
           <span className="block text-[15px] text-[#56544f]">{t.youSave}</span>
-          <span className="text-[clamp(52px,5vw,76px)] font-[620] leading-none tracking-[-0.065em]">₹1,100</span>
+          <span className="text-[clamp(52px,5vw,76px)] font-[620] leading-none tracking-[-0.065em]">{whole(savingPaise)}</span>
         </span>
         <span className="pb-2 text-[17px] text-[#56544f]">
-          {t.total} <strong className="text-[#191815]">₹13,900</strong> · ₹13.90 {t.perJar}
+          {t.total} <strong className="text-[#191815]">{whole(totalPaise)}</strong> · {rupees(unitPaise)} {t.perJar}
         </span>
       </div>
       <p className={`mt-5 !text-[17px] !text-[#56544f] ${lang === 'hi' ? '!leading-[1.75]' : ''}`}>{summary}</p>

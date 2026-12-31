@@ -106,6 +106,8 @@ export default function TinyAsrVoice({
   const loaded = useRef<Set<string>>(new Set())
   const mic = useRef<{ stream: MediaStream; ctx: AudioContext } | null>(null)
   const words = useRef<string[]>([])
+  const onTranscriptRef = useRef(onTranscript)
+  onTranscriptRef.current = onTranscript
   const pack = VOICE_PACKS[voiceLang]
   const hi = lang === 'hi'
 
@@ -125,12 +127,19 @@ export default function TinyAsrVoice({
         ])
         const wasm = WebAssembly.validate(wasmRaw) ? wasmRaw : await fetchCached(`${BASE}/web/tinyasr.wasm`)
         const vad = await gunzip(vadGz)
-        const w = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })))
+        const workerUrl = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }))
+        const w = new Worker(workerUrl)
+        URL.revokeObjectURL(workerUrl)
         worker.current = w
+        let settled = false
         w.onmessage = (ev) => {
           const m = ev.data
-          if (m.type === 'ready') { ready.current = true; resolve(w) }
-          else if (m.type === 'error') { setPhase('error'); setNote(m.text) }
+          if (m.type === 'ready') { ready.current = true; settled = true; resolve(w) }
+          else if (m.type === 'error') {
+            setPhase('error'); setNote(m.text)
+            // Init errors must reject ensureWorker instead of hanging forever.
+            if (!settled) { settled = true; w.terminate(); if (worker.current === w) worker.current = null; ready.current = false; reject(new Error(m.text || 'worker failed')) }
+          }
           else if (m.type === 'events') {
             for (const e of m.ev) {
               if (e.type === 'commit' || e.type === 'replace') {
@@ -138,11 +147,11 @@ export default function TinyAsrVoice({
                 if (e.type === 'replace') words.current = texts
                 else words.current.push(...texts)
                 const text = words.current.join(' ').trim()
-                if (text) onTranscript(text)
+                if (text) onTranscriptRef.current(text)
               } else if (e.type === 'partial') {
                 const open = [...(e.open || []), ...(e.tail || [])].map((w: any) => w.text).filter(Boolean)
                 const text = [...words.current, ...open].join(' ').trim()
-                if (text) onTranscript(text)
+                if (text) onTranscriptRef.current(text)
               }
             }
           } else if (m.type === 'stopped') setPhase('idle')
@@ -187,7 +196,8 @@ let t=this.t;while(t<n-1){const k=Math.floor(t),f=t-k,a=k<0?this.q:x[k];this.o.p
 this.t=t-n;this.p=c[n-1];this.q=x[n-1];
 if(this.o.length>=640){const o=Float32Array.from(this.o);this.o=[];this.port.postMessage(o,[o.buffer])}return true}}
 registerProcessor("vyapaar-p",P)`
-      await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([proc], { type: 'text/javascript' })))
+      const procUrl = URL.createObjectURL(new Blob([proc], { type: 'text/javascript' }))
+      try { await ctx.audioWorklet.addModule(procUrl) } finally { URL.revokeObjectURL(procUrl) }
       const src = ctx.createMediaStreamSource(stream)
       const node = new AudioWorkletNode(ctx, 'vyapaar-p')
       node.port.onmessage = (ev) => w.postMessage({ type: 'audio', x: ev.data }, [ev.data.buffer] as any)
