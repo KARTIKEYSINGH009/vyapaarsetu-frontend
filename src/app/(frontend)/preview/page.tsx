@@ -2,7 +2,7 @@ import Board from '../Board'
 export default function Preview() {
   return (
     <Board
-      name="Maya"
+      name="Sunita"
       sample
       initial={[
         { id: 'a', product: 'Food-grade jars', quantity: 1000, paise: 1500, status: 'Review' },

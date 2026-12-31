@@ -148,10 +148,16 @@ export default function Board({
   name,
   initial,
   sample = false,
+  judgeMode = false,
+  talkHref,
+  onDecide,
 }: {
   name: string
   initial: Item[]
   sample?: boolean
+  judgeMode?: boolean
+  talkHref?: string
+  onDecide?: (status: 'Approved' | 'Declined') => void
 }) {
   const [rows, setRows] = useState(initial)
   const [id, open] = useState('')
@@ -194,6 +200,7 @@ export default function Board({
     perform(async () => {
       if (!sample) await request({ action: 'decide', id, status })
       setRows(rows.map((r) => (r.id === id ? { ...r, status } : r)))
+      onDecide?.(status)
     })
   }
 
@@ -201,6 +208,7 @@ export default function Board({
     perform(async () => {
       if (!sample) await request({ action: 'decide', id: item.id, status })
       setRows(rows.map((r) => (r.id === item.id ? { ...r, status } : r)))
+      onDecide?.(status)
     })
   }
 
@@ -240,7 +248,9 @@ export default function Board({
         <div className="flex flex-wrap items-center gap-3">
           <LangToggle lang={lang} setLang={setLang} />
           <Theme />
-          {sample ? (
+          {judgeMode ? (
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-[#ffd6bc] uppercase">{name[0]}</span>
+          ) : sample ? (
             <a href="/signup" className="btn black !h-11 !px-5 !text-sm">
               {t.signup} <ArrowRight size={16} />
             </a>
@@ -266,7 +276,7 @@ export default function Board({
 
       <div className="mx-auto w-[91%] max-w-[1240px] text-left">
         <div className="flex flex-wrap justify-between gap-2 py-5 text-sm text-stone-600">
-          <span>{sample ? t.sample : t.private}</span>
+          <span>{judgeMode ? (hi ? 'जज वर्कस्पेस · लॉगिन नहीं, कुछ सेव नहीं होता' : 'Judge workspace · no sign-in, nothing is saved') : sample ? t.sample : t.private}</span>
           <span>{t.simulated}</span>
         </div>
         {error && !id && (
@@ -291,7 +301,7 @@ export default function Board({
               {pending.length ? t.waiting(pending.length) : t.noneWaiting}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <a href={sample ? '/judge-demo' : '/agent-flow'} className="btn black !h-14 !px-8 !text-lg">
+              <a href={talkHref || (sample ? '/judge-demo' : '/agent-flow')} className="btn black !h-14 !px-8 !text-lg">
                 {t.talk} <ArrowRight size={19} />
               </a>
               <button className="btn outlineBtn !h-14 !text-lg" onClick={() => show('new')}>
@@ -447,7 +457,7 @@ export default function Board({
 
         <p className="!text-[15px] border-t border-[#191815]/20 py-8">
           {pending.length ? t.reminderWaiting(pending.length) : t.reminderNone} {t.auditNote}{' '}
-          <a href={sample ? '/judge-demo' : '/agent-flow'} className="font-semibold text-[#191815] underline underline-offset-4 hover:text-[#fa4e23]">
+          <a href={talkHref || (sample ? '/judge-demo' : '/agent-flow')} className="font-semibold text-[#191815] underline underline-offset-4 hover:text-[#fa4e23]">
             {t.openTeam} →
           </a>
         </p>
