@@ -117,9 +117,11 @@ export default function JudgeDemo() {
   const labelCls = 'block text-[15px] font-semibold text-stone-500'
   const chip = (active: boolean) => `rounded-full border px-5 py-3 text-[17px] font-semibold transition ${active ? 'border-[#191815] bg-[#191815] text-[#f9f6f1]' : 'border-[#191815]/25 bg-white hover:border-[#fa4e23]'}`
 
+  const onDashboard = step === STEPS.length - 1
   return (
-    <Shell lang={lang} setLang={setLang} right={<a href="/login" className="hidden text-[15px] font-medium text-[#56544f] hover:text-[#fa4e23] sm:block">{t.signIn}</a>}>
-      <section className="mx-auto flex min-h-[calc(100dvh-180px)] max-w-[980px] flex-col py-8 text-left">
+    <Shell lang={lang} setLang={setLang} bare={onDashboard} right={<a href="/login" className="hidden text-[15px] font-medium text-[#56544f] hover:text-[#fa4e23] sm:block">{t.signIn}</a>}>
+      <section className={onDashboard ? 'flex flex-col text-left' : 'mx-auto flex min-h-[calc(100dvh-180px)] max-w-[980px] flex-col py-8 text-left'}>
+        {!onDashboard && (
         <div aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
           <div className="flex justify-between text-[13px] font-bold uppercase tracking-[0.14em] text-stone-500">
             <span>{step < 7 ? (hi ? `ऑनबोर्डिंग कदम ${step + 1} / 7` : `Onboarding step ${step + 1} of 7`) : STEPS[step]}</span>
@@ -134,8 +136,9 @@ export default function JudgeDemo() {
             ))}
           </div>
         </div>
+        )}
 
-        <div key={step} className="flex flex-1 flex-col justify-center py-10" style={{ animation: `${dir === 1 ? 'vs-slide-left' : 'vs-slide-right'} 250ms ease-out both` }}>
+        <div key={step} className={onDashboard ? 'flex flex-col' : 'flex flex-1 flex-col justify-center py-10'} style={{ animation: `${dir === 1 ? 'vs-slide-left' : 'vs-slide-right'} 250ms ease-out both` }}>
           {step === 0 && (
             <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
               <div>
@@ -280,10 +283,12 @@ export default function JudgeDemo() {
 
           {step === 8 && (
             <div>
-              <h2 className="!text-[clamp(38px,5vw,68px)]">{ownerName}, {hi ? 'आपका डैशबोर्ड' : 'your dashboard'}</h2>
-              <p className="mt-3 !text-[17px] text-stone-500">{hi ? 'यही असली डैशबोर्ड है — यहाँ बस लॉगिन नहीं, कुछ सेव नहीं होता।' : 'The exact main dashboard — here simply no sign-in, nothing saved.'}</p>
-
-              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              {/* Exact Board dashboard first — its header is the only header. */}
+              <Board key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode talkHref="#top"
+                onDecide={(status) => setDecided(status === 'Approved' ? 'approved' : 'declined')}
+                initial={[{ id: 'judge-deal', product: k.item, paise: ceiling, quantity, status: 'Review' }]} />
+              <div className="mx-auto w-[91%] max-w-[1240px] pb-4 text-left">
+              <div className="grid gap-3 sm:grid-cols-3">
                 {[
                   [`${k.businessType} focus`, k.focus, k.focus ? 'active' : 'needs_input'],
                   ['Current need', `${quantity.toLocaleString('en-IN')} × ${k.item}`, k.item ? 'active' : 'needs_input'],
@@ -295,11 +300,6 @@ export default function JudgeDemo() {
                     <p className={`text-[13px] font-bold uppercase tracking-wide ${status === 'needs_input' ? 'text-[#cd3912]' : 'text-stone-500'}`}>{status}</p>
                   </div>
                 ))}
-              </div>
-              <div className="mt-6">
-                <Board key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode talkHref="#top"
-                  onDecide={(status) => setDecided(status === 'Approved' ? 'approved' : 'declined')}
-                  initial={[{ id: 'judge-deal', product: k.item, paise: ceiling, quantity, status: 'Review' }]} />
               </div>
               {decided && (
                 <p className="mt-5 flex items-center gap-2 font-semibold text-[#cd3912]">
@@ -333,11 +333,12 @@ export default function JudgeDemo() {
                   </div>
                 </details>
               </div>
+              </div>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#191815]/15 pt-5">
+        <div className={onDashboard ? 'mx-auto flex w-[91%] max-w-[1240px] items-center justify-between border-t border-[#191815]/15 py-5' : 'flex items-center justify-between border-t border-[#191815]/15 pt-5'}>
           <button type="button" disabled={step === 0} onClick={() => { setDir(-1); setStep((s) => Math.max(0, s - 1)) }}
             className="btn outlineBtn disabled:opacity-30"><ArrowLeft size={17} /> {hi ? 'पीछे' : 'Back'}</button>
           {step < STEPS.length - 1 ? (

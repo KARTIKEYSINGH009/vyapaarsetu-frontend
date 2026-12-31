@@ -150,12 +150,16 @@ export function LangToggle({ lang, setLang }: { lang: Lang; setLang: (l: Lang) =
 }
 
 export function Shell({
-  lang, setLang, right, children,
+  lang, setLang, right, children, bare,
 }: {
-  lang: Lang; setLang: (l: Lang) => void; right: React.ReactNode; children: React.ReactNode
+  lang: Lang; setLang: (l: Lang) => void; right?: React.ReactNode; children: React.ReactNode; bare?: boolean
 }) {
+  const cls = lang === 'hi' ? "[font-family:'Noto_Sans_Devanagari_Variable','DM_Sans_Variable',sans-serif] [&_em]:[font-family:'Noto_Sans_Devanagari_Variable',sans-serif] [&_em]:not-italic [&_h1]:tracking-normal [&_h2]:tracking-normal" : ''
+  // bare: the child brings its own header (exact Board dashboard) — no outer
+  // VyapaarSetu header/footer or width wrapper, so headers never duplicate.
+  if (bare) return <main lang={lang === 'hi' ? 'hi' : 'en'} className={cls}>{children}</main>
   return (
-    <main lang={lang === 'hi' ? 'hi' : 'en'} className={lang === 'hi' ? "[font-family:'Noto_Sans_Devanagari_Variable','DM_Sans_Variable',sans-serif] [&_em]:[font-family:'Noto_Sans_Devanagari_Variable',sans-serif] [&_em]:not-italic [&_h1]:tracking-normal [&_h2]:tracking-normal" : ''}>
+    <main lang={lang === 'hi' ? 'hi' : 'en'} className={cls}>
       <header>
         <Brand />
         <span className="flex items-center gap-5">
