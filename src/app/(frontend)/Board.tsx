@@ -1,20 +1,7 @@
 'use client'
-import { useState, useRef, useEffect } from 'react'
+import { useRef, useState } from 'react'
 import type { Purchase } from '@/payload-types'
-import {
-  ArrowRight,
-  Boxes,
-  Check,
-  ChevronRight,
-  Clock3,
-  LogOut,
-  Mic,
-  Package,
-  Plus,
-  Search,
-  TrendingDown,
-  X,
-} from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, LogOut, Plus, X } from 'lucide-react'
 import Chat from './Chat'
 import Theme from './Theme'
 import { agents } from './agents'
@@ -22,54 +9,141 @@ import { offer, money, saving } from './math'
 import { Brand } from './Home'
 import { request } from './request'
 import Mascot from './Mascot'
+import { LangToggle, rupees, type Lang } from './agent-ui'
+import TinyAsrVoice from './tinyasr-voice'
+import { VsNumberHero, VsPillButton, VsStatusPill } from './dashboard-primitives'
+
 type Item = Pick<Purchase, 'id' | 'product' | 'paise' | 'quantity' | 'status'>
-const tabs = ['Overview', 'Approvals', 'History']
-function Voice({ fill }: { fill: (s: string) => void }) {
-  const [listening, set] = useState(false),
-    [msg, warn] = useState('')
-  const current = useRef<{ abort: () => void } | null>(null)
-  useEffect(() => () => current.current?.abort(), [])
-  function start() {
-    if (listening) {
-      current.current?.abort()
-      return
-    }
-    const w = window as Window & { SpeechRecognition?: any; webkitSpeechRecognition?: any }
-    const Recognition = w.SpeechRecognition || w.webkitSpeechRecognition
-    if (!Recognition)
-      return warn('Voice input is unavailable in this browser. Type the item instead.')
-    const input = new Recognition()
-    current.current = input
-    input.lang = 'en-IN'
-    input.onresult = (e: { results: { transcript: string }[][] }) =>
-      fill(e.results[0][0].transcript.slice(0, 90))
-    input.onend = () => set(false)
-    input.onerror = () => warn('Could not hear you. Try again or type the item.')
-    warn('')
-    set(true)
-    try {
-      input.start()
-    } catch {
-      set(false)
-      warn('Microphone not available.')
-    }
-  }
-  return (
-    <>
-      <button
-        type="button"
-        className={`absolute bottom-3 right-3 p-1 rounded-full ${listening ? 'bg-red-100 text-red-700' : ''}`}
-        aria-label="Dictate item"
-        onClick={start}
-      >
-        <Mic size={20} />
-      </button>
-      <span role="status" className="absolute top-full left-0 text-xs">
-        {listening ? 'Listening for item name…' : msg}
-      </span>
-    </>
-  )
-}
+
+const jobsHi = [
+  'सप्लायर ढूँढता है',
+  'दाम पर बात करता है',
+  'टीम चलाता है',
+  'खरीदार जोड़ता है',
+  'गलत दाम रोकता है',
+  'दाम जाँचता है',
+]
+
+const copy = {
+  en: {
+    sample: 'Sample workspace · changes are temporary',
+    private: 'Your private workspace',
+    simulated: 'Simulated suppliers · no real orders',
+    hello: 'Hello,',
+    waiting: (n: number) =>
+      n === 1 ? 'One deal needs your yes. Nothing moves without it.' : `${n} deals need your yes. Nothing moves without it.`,
+    noneWaiting: 'Nothing needs your yes right now. Tell your team what you need next.',
+    talk: 'Talk to your team',
+    newRequest: 'New request',
+    judge: 'Judge demo',
+    speakTitle: 'Or just say what you need',
+    heard: 'You said',
+    useHeard: 'Use this as my request',
+    voiceFail: 'Voice is unavailable in this browser. Type the request instead.',
+    approvals: 'Needs your yes',
+    approvalsSub: 'Check the price. Say yes or no. That is all.',
+    review: 'Review',
+    allCaught: 'All caught up. No deal is waiting for you.',
+    saved: 'Saved so far',
+    savedNote: 'on approved deals, against your own ceiling',
+    requests: 'Your requests',
+    requestsSub: 'Everything your team is working on, in one simple list.',
+    units: 'units',
+    each: 'each',
+    total: 'total',
+    youSave: 'you save',
+    status: { Review: 'Needs your yes', Approved: 'Approved', Declined: 'Declined' },
+    empty: 'No requests yet. Start with one thing you need.',
+    start: 'Start a request',
+    growth: 'Growth',
+    growthNote: 'Savings from approved deals are counted here.',
+    reminder: 'Reminder',
+    reminderWaiting: (n: number) => `${n} ${n === 1 ? 'deal is' : 'deals are'} waiting for your yes.`,
+    reminderNone: 'Nothing is waiting. Your team will remind you here.',
+    audit: 'Record',
+    auditNote: 'Every price check and decision is recorded. Open your team page to see it.',
+    openTeam: 'Open your team page',
+    signup: 'Sign up',
+    logout: 'Log out',
+    close: 'Close',
+    simulation: 'Supplier simulation',
+    whatNeed: 'What do you need?',
+    quantity: 'How many?',
+    maxPrice: 'Most you will pay, ₹ per unit',
+    compare: 'Compare offers',
+    savingLabel: 'Saving…',
+    enterItem: 'Enter an item.',
+    maxEach: 'max per unit',
+    overBudget: 'Over budget after freight',
+    standard: 'Standard offer',
+    pooled: 'Pooled · freight & GST included',
+    pooledTotal: 'Pooled total',
+    savingsBudget: 'You save against your ceiling',
+    noOrder: 'Example offers use fixed rates. No payment or order will be made.',
+    decline: 'No, not now',
+    approve: 'Yes, approve',
+    done: 'Done',
+  },
+  hi: {
+    sample: 'नमूना वर्कस्पेस · बदलाव अस्थायी हैं',
+    private: 'आपका निजी वर्कस्पेस',
+    simulated: 'डेमो सप्लायर · कोई असली ऑर्डर नहीं',
+    hello: 'नमस्ते,',
+    waiting: (n: number) => `${n} सौदे आपकी हाँ का इंतज़ार कर रहे हैं। आपकी हाँ के बिना कुछ नहीं होगा।`,
+    noneWaiting: 'अभी कुछ भी आपकी हाँ का इंतज़ार नहीं कर रहा। टीम को बताइए, आगे क्या चाहिए।',
+    talk: 'अपनी टीम से बात कीजिए',
+    newRequest: 'नई माँग',
+    judge: 'जज डेमो',
+    speakTitle: 'या बस बोलकर बताइए, क्या चाहिए',
+    heard: 'आपने कहा',
+    useHeard: 'इसे मेरी माँग बनाइए',
+    voiceFail: 'इस ब्राउज़र में आवाज़ नहीं चली। माँग लिखकर बताइए।',
+    approvals: 'आपकी हाँ चाहिए',
+    approvalsSub: 'दाम देखिए। हाँ या ना कहिए। बस इतना ही।',
+    review: 'देखिए',
+    allCaught: 'सब पूरा है। कोई सौदा आपका इंतज़ार नहीं कर रहा।',
+    saved: 'अब तक की बचत',
+    savedNote: 'मंज़ूर सौदों पर, आपकी तय सीमा के मुकाबले',
+    requests: 'आपकी माँगें',
+    requestsSub: 'आपकी टीम जिन कामों पर लगी है, सब एक आसान सूची में।',
+    units: 'इकाई',
+    each: 'प्रति इकाई',
+    total: 'कुल',
+    youSave: 'आपकी बचत',
+    status: { Review: 'आपकी हाँ चाहिए', Approved: 'मंज़ूर', Declined: 'मना किया' },
+    empty: 'अभी कोई माँग नहीं है। एक चीज़ से शुरुआत कीजिए।',
+    start: 'माँग शुरू कीजिए',
+    growth: 'बढ़त',
+    growthNote: 'मंज़ूर सौदों की बचत यहाँ गिनी जाती है।',
+    reminder: 'याद दिलाना',
+    reminderWaiting: (n: number) => `${n} सौदे आपकी हाँ का इंतज़ार कर रहे हैं।`,
+    reminderNone: 'कुछ भी इंतज़ार नहीं कर रहा। टीम यहाँ याद दिलाएगी।',
+    audit: 'रिकॉर्ड',
+    auditNote: 'हर दाम की जाँच और हर फ़ैसला दर्ज होता है। टीम पेज पर देखिए।',
+    openTeam: 'टीम पेज खोलिए',
+    signup: 'साइन अप',
+    logout: 'लॉग आउट',
+    close: 'बंद कीजिए',
+    simulation: 'सप्लायर सिम्युलेशन',
+    whatNeed: 'आपको क्या चाहिए?',
+    quantity: 'कितने चाहिए?',
+    maxPrice: 'ज़्यादा से ज़्यादा दाम, ₹ प्रति इकाई',
+    compare: 'दाम मिलाइए',
+    savingLabel: 'सेव हो रहा है…',
+    enterItem: 'एक चीज़ लिखिए।',
+    maxEach: 'प्रति इकाई अधिकतम',
+    overBudget: 'भाड़े के बाद सीमा से ऊपर',
+    standard: 'सामान्य दाम',
+    pooled: 'पूल · भाड़ा और GST शामिल',
+    pooledTotal: 'पूल कुल',
+    savingsBudget: 'आपकी सीमा के मुकाबले बचत',
+    noOrder: 'ये उदाहरण दाम तय दरों पर हैं। कोई भुगतान या ऑर्डर नहीं होगा।',
+    decline: 'नहीं, अभी नहीं',
+    approve: 'हाँ, मंज़ूर है',
+    done: 'पूरा',
+  },
+} as const
+
 export default function Board({
   name,
   initial,
@@ -79,90 +153,101 @@ export default function Board({
   initial: Item[]
   sample?: boolean
 }) {
-  const [rows, setRows] = useState(initial),
-    [tab, select] = useState(0),
-    [query, search] = useState(''),
-    [id, open] = useState(''),
-    [product, fill] = useState(''),
-    [error, warn] = useState(''),
-    [busy, set] = useState(false),
-    [agent, choose] = useState(2)
+  const [rows, setRows] = useState(initial)
+  const [id, open] = useState('')
+  const [product, fill] = useState('')
+  const [heard, setHeard] = useState('')
+  const [error, warn] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [agent, choose] = useState(2)
+  const [lang, setLang] = useState<Lang>('en')
   const modal = useRef<HTMLDialogElement>(null)
+  const t = copy[lang]
+  const hi = lang === 'hi'
   const row = rows.find((r) => r.id === id)
-  const pending = rows.filter((r) => r.status === 'Review'),
-    approved = rows.filter((r) => r.status === 'Approved')
-  const visible = rows.filter(
-    (r) =>
-      (!tab || (tab === 1) === (r.status === 'Review')) &&
-      r.product.toLowerCase().includes(query.toLowerCase()),
-  )
-  const metrics = [
-    [Boxes, 'Total requests', rows.length, 'bg-[#e3e2ff]'],
-    [Clock3, 'Awaiting approval', pending.length, 'bg-[#ffedc2]'],
-    [
-      TrendingDown,
-      'Approved savings',
-      money(approved.reduce((a, b) => a + saving(b), 0)),
-      'bg-[#d4f2df]',
-    ],
-  ] as const
-  function show(item: string) {
+  const pending = rows.filter((r) => r.status === 'Review')
+  const approved = rows.filter((r) => r.status === 'Approved')
+  const savedPaise = approved.reduce((a, b) => a + saving(b), 0)
+  const firstName = name.split(' ')[0]
+
+  function show(item: string, keepProduct = false) {
     warn('')
-    fill('')
+    if (!keepProduct) fill('')
     open(item)
     modal.current?.showModal()
   }
+
   async function perform(fn: () => Promise<void>) {
-    set(true)
+    setBusy(true)
     warn('')
     try {
       await fn()
     } catch (e) {
       warn(e instanceof Error ? e.message : 'Please try again.')
     } finally {
-      set(false)
+      setBusy(false)
     }
   }
+
   function decide(status: 'Approved' | 'Declined') {
     if (!row) return
     perform(async () => {
       if (!sample) await request({ action: 'decide', id, status })
       setRows(rows.map((r) => (r.id === id ? { ...r, status } : r)))
-      select(2)
-      search('')
     })
   }
-  const navigation = (
-    <div className="flex gap-1 rounded-full bg-black/5 p-1 text-sm font-medium">
-      {tabs.map((t, i) => (
-        <button
-          key={t}
-          className={`px-4 py-2 rounded-full transition ${tab === i ? 'bg-white shadow-sm' : 'text-stone-600 hover:text-black'}`}
-          onClick={() => {
-            select(i)
-            search('')
-          }}
-        >
-          {t}
-        </button>
-      ))}
-    </div>
+
+  function decideRow(item: Item, status: 'Approved' | 'Declined') {
+    perform(async () => {
+      if (!sample) await request({ action: 'decide', id: item.id, status })
+      setRows(rows.map((r) => (r.id === item.id ? { ...r, status } : r)))
+    })
+  }
+
+  function browserVoice(tag: string) {
+    const w = window as Window & { SpeechRecognition?: any; webkitSpeechRecognition?: any }
+    const Recognition = w.SpeechRecognition || w.webkitSpeechRecognition
+    if (!Recognition) return warn(t.voiceFail)
+    const input = new Recognition()
+    input.lang = tag
+    input.onresult = (e: { results: { transcript: string }[][] }) =>
+      setHeard(e.results[0][0].transcript.slice(0, 90))
+    input.onerror = () => warn(t.voiceFail)
+    try {
+      input.start()
+    } catch {
+      warn(t.voiceFail)
+    }
+  }
+
+  const statusPill = (status: Item['status']) => (
+    <VsStatusPill status={status === 'Review' ? 'waiting' : status === 'Approved' ? 'approved' : 'done'}>
+      {t.status[status as keyof typeof t.status] || status}
+    </VsStatusPill>
   )
+
   return (
-    <main className="min-h-dvh pb-14 tracking-tight">
-      <div className="flex items-center justify-between px-[5%] py-5 border-b border-black/10">
+    <main
+      lang={hi ? 'hi' : 'en'}
+      className={`min-h-dvh pb-16 text-left tracking-tight ${
+        hi
+          ? "[font-family:'Noto_Sans_Devanagari_Variable','DM_Sans_Variable',sans-serif] [&_em]:[font-family:'Noto_Sans_Devanagari_Variable',sans-serif] [&_em]:not-italic [&_h1]:tracking-normal [&_h2]:tracking-normal [&_h3]:tracking-normal"
+          : ''
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 px-[5%] py-5">
         <Brand />
-        <div className="hidden md:block">{navigation}</div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <LangToggle lang={lang} setLang={setLang} />
           <Theme />
           {sample ? (
-            <a href="/signup" className="btn black !text-sm !px-5 !h-11">
-              Sign up <ArrowRight size={16} />
+            <a href="/signup" className="btn black !h-11 !px-5 !text-sm">
+              {t.signup} <ArrowRight size={16} />
             </a>
           ) : (
             <button
               disabled={busy}
-              className="flex gap-3 items-center font-medium text-sm"
+              className="flex items-center gap-3 text-sm font-medium"
               onClick={() =>
                 perform(async () => {
                   await request({ action: 'logout' })
@@ -170,170 +255,216 @@ export default function Board({
                 })
               }
             >
-              <span className="rounded-full bg-[#ffd6bc] w-10 h-10 grid place-items-center uppercase">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#ffd6bc] uppercase">
                 {name[0]}
               </span>
-              Log out <LogOut size={17} />
+              {t.logout} <LogOut size={17} />
             </button>
           )}
         </div>
       </div>
-      <div className="flex justify-center mt-5 md:hidden">{navigation}</div>
-      <div className="max-w-[1320px] w-[91%] mx-auto">
-        <div className="flex justify-between my-5 text-sm text-stone-600 gap-4">
-          <span>{sample ? 'Sample workspace · Changes are temporary' : 'Private workspace'}</span>
-          <span>Simulated suppliers · No real orders</span>
+
+      <div className="mx-auto w-[91%] max-w-[1240px] text-left">
+        <div className="flex flex-wrap justify-between gap-2 py-5 text-sm text-stone-600">
+          <span>{sample ? t.sample : t.private}</span>
+          <span>{t.simulated}</span>
         </div>
-        {error && !id && <div role="alert">{error}</div>}
-        <div className="bg-[#ffe3cf] rounded-[30px] relative overflow-hidden md:px-11 px-6 pt-8 md:pb-9 text-center md:text-left">
-          <h1 className="!text-[clamp(42px,5vw,76px)] !leading-[1.1] mb-3 md:max-w-[55%] break-words">
-            Hello, <em>{name.split(' ')[0]}.</em>
-          </h1>
-          <p className="md:max-w-[50%]">
-            {pending.length
-              ? `${pending.length} ${pending.length === 1 ? 'deal is' : 'deals are'} ready for your review.`
-              : 'What can we help you source today?'}
-          </p>
-          <div className="flex flex-wrap gap-3 mt-6">
-            <button className="btn black !h-12 !text-base" onClick={() => show('new')}>
-              <Plus size={18} />
-              New request
-            </button>
-            {!sample && (
-              <a href="/agent-flow" className="btn !h-12 !text-base border border-black/20 bg-white">
-                Personal agent
-              </a>
+        {error && !id && (
+          <div role="alert" className="mb-4 text-red-700">
+            {error}
+          </div>
+        )}
+
+        {/* Hero: one clear action, the whole team on the right */}
+        <section className="grid items-center gap-10 pb-12 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-[6%]">
+          <div className="animate-[rise_0.75s_both] text-left">
+            {hi ? (
+              <h1 className="max-w-[14ch] !text-[clamp(44px,5.4vw,80px)] font-bold !leading-[1.3] !tracking-normal">
+                {t.hello} <span className="font-semibold text-[#fa4e23]">{firstName}.</span>
+              </h1>
+            ) : (
+              <h1 className="!text-[clamp(56px,6.4vw,104px)]">
+                {t.hello} <em>{firstName}.</em>
+              </h1>
             )}
-            <a href="/judge-demo" className="btn !h-12 !text-base border border-black/20 bg-white">
-              Judge demo
-            </a>
-          </div>
-          <div className="flex items-end w-full max-w-[500px] mx-auto md:w-[47%] md:absolute md:right-[2%] md:bottom-1/2 md:translate-y-1/2">
-            {[0, 2, 4].map((i) => (
-              <div key={i} className={i === 2 ? 'w-[46%] -mx-[12%]' : 'w-[39%]'}>
-                <Mascot index={i} />
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="grid sm:grid-cols-3 gap-3 md:gap-5 my-5">
-          {metrics.map(([Icon, label, value, tint]) => (
-            <div
-              key={label}
-              className="bg-white rounded-3xl border border-black/5 p-4 md:p-6 flex gap-4 items-center"
-            >
-              <span className={`grid place-items-center w-11 h-11 rounded-2xl shrink-0 ${tint}`}>
-                <Icon size={21} />
-              </span>
-              <div className="flex flex-1 items-center justify-between sm:block">
-                <div className="text-sm text-stone-600 font-medium">{label}</div>
-                <strong className="text-2xl md:text-3xl tracking-[-.055em] break-all">
-                  {value}
-                </strong>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="grid lg:grid-cols-[1fr_320px] gap-5 items-start">
-          <section className="rounded-3xl p-5 md:p-7 bg-white border border-black/5 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
-              <h3 className="!text-2xl !mb-0">{tab ? tabs[tab] : 'Buying requests'}</h3>
-              <label className="flex items-center gap-2 border border-black/15 px-3 py-2 rounded-full text-sm">
-                <Search size={16} />
-                <input
-                  type="search"
-                  aria-label="Search requests"
-                  placeholder="Search requests"
-                  className="w-32"
-                  value={query}
-                  onChange={(e) => search(e.target.value)}
-                />
-              </label>
-            </div>
-            {visible.map((r) => (
-              <button
-                className="group flex text-left gap-3 md:gap-5 items-center w-full py-4 border-t border-black/10"
-                key={r.id}
-                onClick={() => show(r.id)}
-              >
-                <Package className="hidden sm:block text-stone-400" />
-                <div className="flex-1 min-w-0">
-                  <div className="font-semibold truncate group-hover:text-orange-600">
-                    {r.product}
-                  </div>
-                  <div className="text-sm text-stone-500">
-                    {r.quantity.toLocaleString('en-IN')} units · {money(offer(r))} each
-                  </div>
-                </div>
-                <b className="hidden sm:block font-semibold">{money(offer(r) * r.quantity)}</b>
-                <span
-                  className={`text-xs font-semibold rounded-full px-3 py-1.5 ${r.status === 'Review' ? 'bg-amber-100 text-amber-900' : r.status === 'Approved' ? 'bg-emerald-100 text-emerald-900' : 'bg-stone-100'}`}
-                >
-                  {r.status}
-                </span>
-                <ChevronRight size={17} />
+            <p className={`mt-6 max-w-[26em] !text-[clamp(18px,1.5vw,23px)] ${hi ? '!leading-[1.75]' : '!leading-[1.45]'}`}>
+              {pending.length ? t.waiting(pending.length) : t.noneWaiting}
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a href={sample ? '/judge-demo' : '/agent-flow'} className="btn black !h-14 !px-8 !text-lg">
+                {t.talk} <ArrowRight size={19} />
+              </a>
+              <button className="btn outlineBtn !h-14 !text-lg" onClick={() => show('new')}>
+                <Plus size={19} /> {t.newRequest}
               </button>
-            ))}
-            {!visible.length && (
-              <div className="text-center py-10">
-                <div className="max-w-32 mx-auto">
-                  <Mascot index={3} />
-                </div>
-                <strong className="text-xl">
-                  {query
-                    ? 'No matches'
-                    : tab === 1
-                      ? 'All caught up'
-                      : tab
-                        ? 'No decisions yet'
-                        : 'Start your first request'}
-                </strong>
-                <div className="mt-3">
+              {!sample && (
+                <a href="/judge-demo" className="font-semibold underline underline-offset-4 hover:text-[#fa4e23]">
+                  {t.judge}
+                </a>
+              )}
+            </div>
+            <details className="mt-10 border-b-0 border-t border-[#191815]/15 pt-2">
+              <summary className="!justify-start gap-3 !py-4 !text-[17px] font-semibold hover:text-[#fa4e23]">
+                {t.speakTitle} <span aria-hidden>›</span>
+              </summary>
+              <div className="pb-2 pt-1">
+                <TinyAsrVoice lang={lang} onTranscript={(text) => setHeard(text.slice(0, 90))} onFallback={browserVoice} />
+              </div>
+              {heard && (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <span className="text-[17px]">
+                    {t.heard}: <strong>“{heard}”</strong>
+                  </span>
                   <button
-                    className="underline underline-offset-4"
-                    onClick={() => (query ? search('') : show('new'))}
+                    className="btn orange !h-11 !text-[15px]"
+                    onClick={() => {
+                      fill(heard)
+                      show('new', true)
+                    }}
                   >
-                    {query ? 'Clear search' : 'Create a request'}
+                    {t.useHeard}
                   </button>
                 </div>
-              </div>
-            )}
-          </section>
-          <aside className="rounded-3xl p-7 bg-[#201f1c] text-white">
-            <h3 className="!text-2xl">Your AI team</h3>
-            <div className="grid grid-cols-3 gap-2 my-6">
-              {agents.map(([label], i) => (
+              )}
+            </details>
+          </div>
+
+          <div className="animate-[rise_0.8s_both]">
+            <div className="grid grid-cols-3 gap-x-3 gap-y-8 sm:gap-x-5">
+              {agents.map(([label, job], i) => (
                 <button
                   key={label}
-                  aria-label={label}
+                  type="button"
                   aria-pressed={agent === i}
-                  className={`rounded-xl ${i === agent ? 'bg-white/15' : ''}`}
                   onClick={() => choose(i)}
+                  className="group text-left"
                 >
-                  <Mascot index={i} />
+                  <div
+                    className="w-full max-w-[150px] transition duration-300 group-hover:-translate-y-2"
+                    style={{ rotate: `${[-4, 4, -3, 4, -3, 5][i]}deg` }}
+                  >
+                    <Mascot index={i} />
+                  </div>
+                  <div className={`mt-1 text-[clamp(16px,1.5vw,22px)] font-semibold tracking-[-0.04em] ${agent === i ? 'text-[#fa4e23]' : ''}`}>
+                    {label}
+                  </div>
+                  <div className={`text-[15px] text-[#56544f] ${hi ? 'leading-[1.6]' : ''}`}>
+                    {hi ? jobsHi[i] : job}
+                  </div>
                 </button>
               ))}
             </div>
-            <strong>{agents[agent][0]}</strong>
-            <p className="!text-stone-300 !text-sm mt-1">{agents[agent][2]}</p>
-            <div className="mt-5">
+            <div className="mt-8">
               <Chat index={agent} key={agent} />
             </div>
-          </aside>
-        </div>
+          </div>
+        </section>
+
+        {/* Approvals first */}
+        <section className="border-t border-[#191815]/20 py-12 text-left">
+          <small>01 · VyapaarSetu</small>
+          <h2 className="!mb-3 mt-5 !text-[clamp(40px,4.6vw,72px)]">{t.approvals}</h2>
+          <p className={hi ? '!leading-[1.75]' : ''}>{t.approvalsSub}</p>
+          {pending.length ? (
+            <div className="mt-8">
+              {pending.map((r) => (
+                <div
+                  key={r.id}
+                  className="grid gap-4 border-t border-[#191815]/15 py-7 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                >
+                  <div className="min-w-0">
+                    <div className="break-words text-[clamp(24px,2.6vw,38px)] font-semibold leading-tight tracking-[-0.045em]">
+                      {r.product}
+                    </div>
+                    <div className="mt-2 text-[16px] text-[#56544f]">
+                      {r.quantity.toLocaleString('en-IN')} {t.units} · {rupees(offer(r))} {t.each} · {t.total}{' '}
+                      <strong className="text-[#191815]">{money(offer(r) * r.quantity)}</strong> · {t.youSave}{' '}
+                      <strong className="text-[#fa4e23]">{money(saving(r))}</strong>
+                    </div>
+                  </div>
+                  <span className="flex flex-wrap gap-2 justify-self-start sm:justify-self-end">
+                    <VsPillButton tone="outline" onClick={() => show(r.id)}>
+                      {t.review}
+                    </VsPillButton>
+                    <VsPillButton tone="accent" disabled={busy} onClick={() => decideRow(r, 'Approved')}>
+                      {hi ? 'हाँ' : 'Yes'} ✓
+                    </VsPillButton>
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-8 text-[20px] font-medium">{t.allCaught}</p>
+          )}
+        </section>
+
+        {/* Savings as an editorial number, not a stat card */}
+        <section className="grid gap-8 border-t border-[#191815]/20 py-12 text-left lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-[8%]">
+          <div>
+            <small>02 · VyapaarSetu</small>
+            <div className="mt-5">
+              <VsNumberHero label={t.saved} value={money(savedPaise)} note={t.savedNote} />
+            </div>
+          </div>
+          <div>
+            <h3 className="!text-[clamp(30px,3vw,44px)]">{t.requests}</h3>
+            <p className={`!text-[16px] ${hi ? '!leading-[1.75]' : ''}`}>{t.requestsSub}</p>
+            {rows.length ? (
+              <div className="mt-5">
+                {rows.map((r) => (
+                  <button
+                    key={r.id}
+                    onClick={() => show(r.id)}
+                    className="group flex w-full items-center gap-4 border-t border-[#191815]/15 py-5 text-left"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[19px] font-semibold tracking-[-0.03em] group-hover:text-[#fa4e23]">
+                        {r.product}
+                      </span>
+                      <span className="block text-[15px] text-[#56544f]">
+                        {r.quantity.toLocaleString('en-IN')} {t.units} · {rupees(offer(r))} {t.each}
+                      </span>
+                    </span>
+                    <strong className="hidden shrink-0 text-[18px] sm:block">{money(offer(r) * r.quantity)}</strong>
+                    {statusPill(r.status)}
+                    <ChevronRight size={17} className="shrink-0" />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-6 text-left">
+                <div className="w-28">
+                  <Mascot index={3} />
+                </div>
+                <p className="mt-3 text-[19px] font-medium">{t.empty}</p>
+                <button className="btn black mt-4" onClick={() => show('new')}>
+                  {t.start}
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        <p className="!text-[15px] border-t border-[#191815]/20 py-8">
+          {pending.length ? t.reminderWaiting(pending.length) : t.reminderNone} {t.auditNote}{' '}
+          <a href={sample ? '/judge-demo' : '/agent-flow'} className="font-semibold text-[#191815] underline underline-offset-4 hover:text-[#fa4e23]">
+            {t.openTeam} →
+          </a>
+        </p>
       </div>
+
       <dialog
         ref={modal}
         onCancel={(e) => {
           if (busy) e.preventDefault()
         }}
         onClose={() => open('')}
-        aria-label="Buying request"
+        aria-label={t.requests}
       >
-        <div className="p-6 sm:p-9">
-          <div className="flex justify-between mb-6 items-center">
-            <small>Supplier simulation</small>
-            <button disabled={busy} onClick={() => modal.current?.close()} aria-label="Close">
+        <div className="p-6 text-left sm:p-9">
+          <div className="mb-6 flex items-center justify-between">
+            <small>{t.simulation}</small>
+            <button disabled={busy} onClick={() => modal.current?.close()} aria-label={t.close}>
               <X />
             </button>
           </div>
@@ -348,58 +479,37 @@ export default function Board({
                   quantity: Number(data.get('quantity')),
                   paise: Math.round(Number(data.get('price')) * 100),
                 }
-                if (!item.product) return warn('Enter an item.')
+                if (!item.product) return warn(t.enterItem)
                 perform(async () => {
-                  const next = sample
-                    ? crypto.randomUUID()
-                    : (await request({ action: 'buy', ...item })).id
+                  const next = sample ? crypto.randomUUID() : (await request({ action: 'buy', ...item })).id
                   setRows([{ ...item, id: next, status: 'Review' }, ...rows])
-                  select(0)
-                  search('')
                   open(next)
                 })
               }}
             >
-              <h3>New request</h3>
-              <label className="field relative">
-                What do you need?
+              <h3>{t.newRequest}</h3>
+              <label className="field">
+                {t.whatNeed}
                 <input
-                  className="pr-12!"
                   value={product}
                   onChange={(e) => fill(e.target.value)}
                   maxLength={90}
                   required
                   placeholder="Food-grade jars"
                 />
-                <Voice fill={fill} />
               </label>
-              <div className="grid grid-cols-2 gap-4 pt-5">
+              <div className="grid grid-cols-2 gap-4">
                 <label className="field">
-                  Quantity
-                  <input
-                    name="quantity"
-                    min={1}
-                    max={1000000}
-                    type="number"
-                    required
-                    placeholder="1,000"
-                  />
+                  {t.quantity}
+                  <input name="quantity" min={1} max={1000000} type="number" required placeholder="1,000" />
                 </label>
                 <label className="field">
-                  Max ₹ per unit
-                  <input
-                    name="price"
-                    type="number"
-                    step="0.01"
-                    min="1"
-                    max="1000000"
-                    required
-                    placeholder="15.00"
-                  />
+                  {t.maxPrice}
+                  <input name="price" type="number" step="0.01" min="1" max="1000000" required placeholder="15.00" />
                 </label>
               </div>
               <button className="btn orange w-full" disabled={busy}>
-                {busy ? 'Saving…' : 'Compare offers'} <ArrowRight size={18} />
+                {busy ? t.savingLabel : t.compare} <ArrowRight size={18} />
               </button>
             </form>
           )}
@@ -407,17 +517,13 @@ export default function Board({
             <>
               <h3 className="break-words">{row.product}</h3>
               <p>
-                {row.quantity} units · {money(row.paise)} max per unit
+                {row.quantity.toLocaleString('en-IN')} {t.units} · {money(row.paise)} {t.maxEach}
               </p>
-              <div className="bg-white p-5 rounded-2xl my-5 space-y-4">
+              <div className="my-5 space-y-4 rounded-2xl bg-white p-5">
                 {[
-                  [
-                    'Shree Packaging',
-                    Math.round((row.paise * 154) / 150),
-                    'Over budget after freight',
-                  ],
-                  ['JarWala', Math.round(row.paise * 0.98), 'Standard offer'],
-                  ['PackPro', offer(row), 'Pooled · freight & GST included'],
+                  ['Shree Packaging', Math.round((row.paise * 154) / 150), t.overBudget],
+                  ['JarWala', Math.round(row.paise * 0.98), t.standard],
+                  ['PackPro', offer(row), t.pooled],
                 ].map(([label, price, note]) => (
                   <div className="flex justify-between gap-2" key={label}>
                     <div>
@@ -428,44 +534,34 @@ export default function Board({
                   </div>
                 ))}
               </div>
-              <div className="flex justify-between font-semibold text-xl">
-                PackPro total <span>{money(offer(row) * row.quantity)}</span>
+              <div className="flex justify-between text-xl font-semibold">
+                {t.pooledTotal} <span>{money(offer(row) * row.quantity)}</span>
               </div>
-              <div className="text-emerald-800 font-medium mt-2">
-                Savings vs. budget: {money(saving(row))}
+              <div className="mt-2 font-medium text-emerald-800">
+                {t.savingsBudget}: {money(saving(row))}
               </div>
-              <p className="!text-sm my-4">
-                Example offers use fixed rates. No payment or order will be made.
-              </p>
+              <p className="!text-sm my-4">{t.noOrder}</p>
               <div className="mb-5">
                 <Chat key={row.id} index={2} item={row} />
               </div>
               {row.status === 'Review' ? (
                 <div className="flex gap-3">
-                  <button
-                    disabled={busy}
-                    className="btn outlineBtn flex-1"
-                    onClick={() => decide('Declined')}
-                  >
-                    Decline
+                  <button disabled={busy} className="btn outlineBtn flex-1" onClick={() => decide('Declined')}>
+                    {t.decline}
                   </button>
-                  <button
-                    disabled={busy}
-                    className="btn black flex-1"
-                    onClick={() => decide('Approved')}
-                  >
-                    Approve <Check size={18} />
+                  <button disabled={busy} className="btn black flex-1" onClick={() => decide('Approved')}>
+                    {t.approve} <Check size={18} />
                   </button>
                 </div>
               ) : (
                 <button className="btn black w-full" onClick={() => modal.current?.close()}>
-                  {row.status} · Done
+                  {t.status[row.status as keyof typeof t.status] || row.status} · {t.done}
                 </button>
               )}
             </>
           )}
           {error && (
-            <div role="alert" className="text-red-700 mt-3">
+            <div role="alert" className="mt-3 text-red-700">
               {error}
             </div>
           )}
