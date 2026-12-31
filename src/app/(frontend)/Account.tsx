@@ -107,10 +107,21 @@ export default function Account({ signup = false }: { signup?: boolean }) {
             </a>
           </div>
           <a
-            href="/preview"
-            className="block text-center font-medium text-sm underline underline-offset-4"
+            href="/judge-demo"
+            className="group flex items-center gap-4 rounded-full border border-[#191815]/20 bg-white/70 py-2.5 pl-3 pr-5 text-left transition hover:border-[#fa4e23]"
           >
-            Explore a sample dashboard
+            <span className="flex shrink-0 -space-x-3" aria-hidden="true">
+              {[2, 0, 4].map((i) => (
+                <span key={i} className="w-10 rounded-full bg-[#ffe4d5] p-0.5 ring-2 ring-[#f9f6f1] transition group-hover:-translate-y-0.5">
+                  <Mascot index={i} />
+                </span>
+              ))}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold tracking-tight">Explore a sample dashboard</span>
+              <span className="block text-sm text-stone-500">See your agents work · No sign-in needed</span>
+            </span>
+            <ArrowRight size={18} className="shrink-0 transition group-hover:translate-x-0.5 group-hover:text-[#fa4e23]" />
           </a>
         </form>
       </section>

@@ -57,7 +57,7 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /start|request|voice|sign up|how does|how to/i,
-      'Open the dashboard and choose New request. Type or dictate your item, add a quantity and maximum unit price, then compare offers. The sample workspace needs no account.',
+      'Open the dashboard and choose New request. Type or dictate your item, add a quantity and maximum unit price, then compare offers. The judge demo needs no account.',
     ],
     [/role|what do|who|hello|^hi\b|help/i, agents[i][2]],
   ]
