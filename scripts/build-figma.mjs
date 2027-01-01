@@ -7,9 +7,17 @@ function decodeAssets(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) decodeAssets(full);
-    else if (entry.name.endsWith('.b64')) {
-      const target = full.slice(0, -4);
-      if (!existsSync(target)) writeFileSync(target, Buffer.from(readFileSync(full, 'utf8'), 'base64'));
+    else if (entry.name.endsWith('.b64.part001')) {
+      const target = full.slice(0, -12);
+      if (!existsSync(target)) {
+        let encoded = '';
+        for (let i = 1; ; i++) {
+          const part = `${full.slice(0, -3)}${String(i).padStart(3, '0')}`;
+          if (!existsSync(part)) break;
+          encoded += readFileSync(part, 'utf8');
+        }
+        writeFileSync(target, Buffer.from(encoded, 'base64'));
+      }
     }
   }
 }
