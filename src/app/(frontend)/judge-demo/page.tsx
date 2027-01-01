@@ -136,7 +136,7 @@ export default function JudgeDemo() {
     <Shell lang={lang} setLang={setLang} bare={onDashboard} right={<a href="/login" className="hidden text-[15px] font-medium text-[#56544f] hover:text-[#fa4e23] sm:block">{t.signIn}</a>}>
       <section className={onDashboard ? 'flex flex-col text-left' : 'mx-auto flex min-h-[calc(100dvh-180px)] max-w-[980px] flex-col py-8 text-left'}>
         {!onDashboard && (
-        <div aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
+        <div aria-label={step < 7 ? `Onboarding step ${step + 1} of 7: ${STEPS[step]}` : STEPS[step]}>
           <div className="flex justify-between text-[13px] font-bold uppercase tracking-[0.14em] text-stone-500">
             <span>{step < 7 ? (hi ? `ऑनबोर्डिंग कदम ${step + 1} / 7` : `Onboarding step ${step + 1} of 7`) : STEPS[step]}</span>
             <button type="button" className="font-semibold text-[#cd3912]" onClick={resetDemo}>Start over</button>
@@ -300,7 +300,7 @@ export default function JudgeDemo() {
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between gap-5 py-2 text-[15px]">
                     <dt className="text-stone-500">{label}</dt>
-                    <dd className="text-right font-semibold">{value ? <>{value} <span className="ml-2 rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">You told us</span></> : <span className="text-[#cd3912]">Not told yet</span>}</dd>
+                    <dd className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 text-right font-semibold">{value ? <><span>{value}</span><span className="shrink-0 whitespace-nowrap rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">You told us</span></> : <span className="text-[#cd3912]">Not told yet</span>}</dd>
                   </div>
                 ))}
               </dl>

@@ -52,13 +52,18 @@ test('final sweep: clean agents only, no cutout asset references', () => {
   assert.match(readFileSync('src/app/(frontend)/Mascot.tsx', 'utf8'), /agents-v2/)
 })
 
-test('landing hero: intact team group, not separated individual layout', () => {
+test('landing hero: sticked group of separate blinking agents, group-hover wave', () => {
   const hero = readFileSync('src/app/(frontend)/HeroTeam.tsx', 'utf8')
-  assert.match(hero, /\/team-original-sticked-v3\.webp/)
-  assert.doesNotMatch(hero, /agents-v2|crewMember|layers\.map/)
+  // Individual clean agents overlapping in sticked composition, not one photo, not a grid
+  assert.match(hero, /agents-v2/)
+  assert.doesNotMatch(hero, /team-original-sticked|crewMember/)
+  for (const name of ['Echo', 'Kito', 'Tally', 'Pico', 'Moss', 'Aster']) assert.match(hero, new RegExp(name))
+  assert.match(hero, /heroEyelid/)
   const css = readFileSync('src/app/(frontend)/styles.css', 'utf8')
-  assert.match(css, /\.heroTeamIntact/)
-  assert.match(css, /heroTeamFloat/)
+  assert.match(css, /\.heroArtTeam/)
+  assert.match(css, /@keyframes heroBlink/)
+  assert.match(css, /@keyframes heroAgentWave/)
+  assert.match(css, /@keyframes heroAgentBob/)
   assert.match(hero, /heroTeamChip/)
   assert.match(css, /data-active=.true./)
   assert.match(css, /prefers-reduced-motion:reduce/)

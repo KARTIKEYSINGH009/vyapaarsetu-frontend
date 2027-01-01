@@ -272,11 +272,11 @@ export default function Workspace({
           <button className="lg:hidden" aria-label="Close sidebar" onClick={() => setSidebar(false)}><X size={20} /></button>
         </div>
         <div className="space-y-1 px-3 pt-2">
-          <button onClick={newChat} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-semibold hover:bg-white"><SquarePen size={18} /> New chat</button>
-          <button onClick={() => send('Help me with a new business request')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-semibold hover:bg-white"><Plus size={18} /> Ask your team</button>
+          <button onClick={newChat} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white"><SquarePen size={18} /> New chat</button>
+          <button onClick={() => send('Help me with a new business request')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white"><Plus size={18} /> Ask your team</button>
         </div>
 
-        <div className="px-5 pb-1.5 pt-4 text-sm text-stone-500">Your team</div>
+        <div className="px-5 pb-1.5 pt-3 text-sm text-stone-500">Your team</div>
         <div className="flex items-center gap-1 px-2" role="group" aria-label="Choose an agent">
           {agents.map(([agentName], i) => (
             <button key={agentName} title={agentName} aria-label={agentName} aria-pressed={agent === i}
@@ -302,15 +302,15 @@ export default function Workspace({
           </label>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-10">
-          <div className="px-2 pb-1 pt-4 text-sm text-stone-500">Pinned</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-16">
+          <div className="px-2 pb-1 pt-3 text-sm text-stone-500">Pinned</div>
           {visibleThreads.filter((t) => t.pinned).map((t) => (
             <button key={t.id} onClick={() => { setActiveId(t.id); setAgent(t.agent); setSidebar(false) }}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left ${t.id === active.id ? 'bg-[#efe9dd] font-semibold' : 'hover:bg-white'}`}>
               <Pin size={15} className="shrink-0 text-stone-400" /><span className="truncate">{t.title}</span>
             </button>
           ))}
-          <div className="px-2 pb-1 pt-5 text-sm text-stone-500">Recent chats</div>
+          <div className="px-2 pb-1 pt-3 text-sm text-stone-500">Recent chats</div>
           {visibleThreads.filter((t) => !t.pinned).map((t) => (
             <button key={t.id} onClick={() => { setActiveId(t.id); setAgent(t.agent); setSidebar(false) }}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left ${t.id === active.id ? 'bg-[#efe9dd] font-semibold' : 'hover:bg-white'}`}>
@@ -319,7 +319,7 @@ export default function Workspace({
           ))}
           {visibleThreads.length === 0 && <p className="px-3 py-2 text-sm text-stone-500">No chats match your search.</p>}
 
-          <div className="px-2 pb-1 pt-4 text-sm text-stone-500">Business requests</div>
+          <div className="px-2 pb-1 pt-3 text-sm text-stone-500">Business requests</div>
           {intents.length > 0 ? intents.map((i) => (
             <div key={i.side + i.what} className="flex items-start gap-2.5 rounded-xl px-3 py-2">
               <Box size={16} className="mt-0.5 shrink-0 text-stone-400" />
@@ -447,7 +447,7 @@ export default function Workspace({
           <div className="grid grid-cols-3 gap-1.5 px-5 pt-3" role="tablist" aria-label="Business panel">
             {([['suppliers','Suppliers'],['customers','Customers'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['browser','Browser'],['services','Services'],['records','Records']] as const).map(([id,label]) => (
               <button key={id} role="tab" aria-selected={panelTab === id} onClick={() => setPanelTab(id)}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${panelTab === id ? 'bg-[#191815] text-[#f9f6f1]' : 'bg-white text-stone-600 hover:text-[#191815]'}`}>{label}</button>
+                className={`min-w-0 whitespace-nowrap rounded-full px-2 py-1.5 text-[13px] font-semibold ${panelTab === id ? 'bg-[#191815] text-[#f9f6f1]' : 'bg-white text-stone-600 hover:text-[#191815]'}`}>{label}</button>
             ))}
           </div>
 

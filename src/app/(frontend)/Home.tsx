@@ -187,12 +187,17 @@ function Quote({ step }: { step: number }) {
 }
 function Demo({ close }: { close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   const [step, set] = useState(0)
   const [result, finish] = useState('')
   useEffect(() => {
     ref.current?.showModal()
     return () => ref.current?.close()
   }, [])
+  // Every step opens at the top; never inherit the previous scroll position.
+  useEffect(() => {
+    if (bodyRef.current) bodyRef.current.scrollTop = 0
+  }, [step, result])
   return (
     <dialog
       ref={ref}
@@ -202,8 +207,8 @@ function Demo({ close }: { close: () => void }) {
       }}
       aria-modal="true" aria-labelledby="demo-title"
     >
-      <div className="demo">
-        <div className="flex justify-between items-center">
+      <div className="demo" ref={bodyRef}>
+        <div className="demoHead flex justify-between items-center gap-4">
           <small>Simulated suppliers and matches · no real orders · any business works</small>
           <button aria-label="Close demo" onClick={close}>
             <X />
@@ -225,7 +230,7 @@ function Demo({ close }: { close: () => void }) {
             </div>
           </>
         )}
-        <div className="flex gap-3 items-center mt-6">
+        <div className="demoFoot flex gap-3 items-center">
           {result ? (
             <>
               <button

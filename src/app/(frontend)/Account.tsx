@@ -17,7 +17,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
           <Theme />
         </div>
         <form
-          className="m-auto w-full max-w-[410px] py-6 space-y-4"
+          className="m-auto w-full max-w-[410px] py-3 space-y-3"
           onSubmit={async (e) => {
             e.preventDefault()
             set(true)
@@ -34,7 +34,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
             }
           }}
         >
-          <h1 className="!text-[clamp(46px,5vw,74px)] !leading-[1.05]">
+          <h1 className="!text-[clamp(42px,4.2vw,60px)] !leading-[1.05]">
             {signup ? (
               <>
                 Join the <em>team.</em>
@@ -45,7 +45,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
               </>
             )}
           </h1>
-          <p className="mb-8">
+          <p className="mb-3">
             {signup ? 'Create your workspace.' : 'Sign in to your workspace.'}
           </p>
           {signup && (
