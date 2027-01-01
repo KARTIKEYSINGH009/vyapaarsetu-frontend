@@ -14,7 +14,7 @@ const STORY = {
 export default function AgentFlow() {
   const [ready, setReady] = useState(false)
   const [lang, setLang] = useState<Lang>('en')
-  const [story, setStory] = useState(STORY.en)
+  const [story, setStory] = useState('')
   const [storyId, setStoryId] = useState('')
   const [proposals, setProposals] = useState<Proposal[]>([])
   const [confirmed, setConfirmed] = useState(false)
@@ -51,7 +51,7 @@ export default function AgentFlow() {
   }
   function switchLang(l: Lang) {
     setLang(l)
-    if (story === STORY.en || story === STORY.hi) setStory(STORY[l])
+    /* example stays a placeholder, never prefilled */
   }
   async function act(label: string, fn: () => Promise<void>) {
     setBusy(label); setError('')
@@ -73,7 +73,7 @@ export default function AgentFlow() {
   function listen() {
     if (!run || !('speechSynthesis' in window)) return
     window.speechSynthesis.cancel()
-    const text = lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.blocked, shreePaise: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.landedPaise })
+    const text = lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.guard?.trap?.blocked, shreePaise: run.guard?.trap?.landedPaise, trapName: run.guard?.trap?.supplier })
     const u = new SpeechSynthesisUtterance(text)
     u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'; u.rate = 0.94
     const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(u.lang.slice(0, 2)))
@@ -95,6 +95,7 @@ export default function AgentFlow() {
         <label className="block text-[17px] font-medium" htmlFor="story">{t.storyQ}</label>
         <textarea
           id="story" value={story} onChange={(e) => editStory(e.target.value)} rows={3}
+          placeholder={lang === 'hi' ? `उदाहरण: ${STORY.hi}` : `Example: ${STORY.en}`}
           className="mt-4 w-full rounded-[24px] border border-[#191815]/25 bg-white p-6 text-[19px] leading-relaxed tracking-[-0.02em] outline-none focus:border-[#fa4e23]"
         />
         <div className="mt-5">
@@ -160,7 +161,7 @@ export default function AgentFlow() {
         ) : (
           <>
             <Quotes lang={lang} quotes={run.quotes} pool={run.pool} />
-            <Decision lang={lang} savingPaise={run.savingPaise} totalPaise={run.totalPaise} unitPaise={run.best.landedPaise} summary={lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.blocked, shreePaise: run.quotes?.find((q: any) => q.supplier === 'Shree Packaging')?.landedPaise })} onListen={listen}>
+            <Decision lang={lang} savingPaise={run.savingPaise} totalPaise={run.totalPaise} unitPaise={run.best.landedPaise} summary={lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.guard?.trap?.blocked, shreePaise: run.guard?.trap?.landedPaise, trapName: run.guard?.trap?.supplier })} onListen={listen}>
               {!decision ? (
                 <div className="mt-5 flex flex-wrap gap-3">
                   <button disabled={!!busy} className="btn orange flex-1"

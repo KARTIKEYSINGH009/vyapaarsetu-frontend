@@ -7,8 +7,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowUp, BadgeCheck, Box, ChevronDown, CircleHelp, Globe, Home, LayoutGrid,
-  ListChecks, LogOut, Menu, MessageCircle, Mic, PanelRight, Paperclip, Pin,
+  ArrowUp, Box, CircleHelp, Globe, Home, LogOut, Menu, MessageCircle, Mic, PanelRight, Paperclip, Pin,
   Plus, Search, SquarePen, X,
 } from 'lucide-react'
 import { agents } from './agents'
@@ -27,8 +26,6 @@ export type WorkspaceKnowledge = {
 export type WorkspaceIntent = { side: string; what: string; detail: string; status: string }
 
 type Thread = { id: string; title: string; agent: number; pinned: boolean; turns: ChatTurn[] }
-
-const STATUS = ['Working', 'Ready', 'On watch', 'Ready', 'Guarding', 'Checking'] as const
 
 function brain(q: string, agent: number, ctx: {
   name: string; k: WorkspaceKnowledge; pending: number; requests: WorkspaceItem[]; judge: boolean
@@ -61,7 +58,7 @@ function brain(q: string, agent: number, ctx: {
       ? `${ctx.pending} decision${ctx.pending > 1 ? 's are' : ' is'} waiting in the "Needs your yes" panel. Review the price, then approve or decline. Nothing moves without you.`
       : `Nothing is waiting for your yes right now. When a deal or draft is ready, it will appear in the panel first.`
   if (/status|summary|update|progress|what.*working/.test(s))
-    return `Team status for ${biz}: ${agents.map((a, i) => `${a[0]} ${STATUS[i].toLowerCase()}`).join(', ')}. ${ctx.requests.length ? `${ctx.requests.length} business request${ctx.requests.length > 1 ? 's' : ''} on the board.` : 'No business requests yet.'} ${ctx.judge ? 'This judge workspace saves nothing.' : 'Your chats here are saved to your workspace.'}`
+    return `Your team is working on ${biz}. ${ctx.requests.length ? `${ctx.requests.length} business request${ctx.requests.length > 1 ? 's are' : ' is'} open.` : 'No business requests yet.'} ${ctx.pending ? `${ctx.pending} decision${ctx.pending > 1 ? 's need' : ' needs'} your yes.` : 'Nothing needs your yes right now.'}`
   if (/thank/.test(s)) return `Any time, ${ctx.name}. That is what your team is for.`
   return `I want to get this right for ${biz}, so I will not guess. Is this about finding people, drafting a message, pricing, or a decision waiting for you? Tell me a little more and the right specialist will take it.`
 }
@@ -89,7 +86,7 @@ export default function Workspace({
   const [text, setText] = useState('')
   const [search, setSearch] = useState('')
   const [sidebar, setSidebar] = useState(false)
-  const [panel, setPanel] = useState(true)
+  const [panel, setPanel] = useState(false)
   const [voice, setVoice] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -106,7 +103,7 @@ export default function Workspace({
       knowledge.focus ? `Help me with ${knowledge.focus.toLowerCase()}` : 'What is my team working on?',
       'Calculate my margin',
     ]
-    return [...new Set(base)].slice(0, 4)
+    return [...new Set(base)].slice(0, 3)
   }, [knowledge])
 
   // Signed-in: load persisted chats. Judge/sample: local state only.
@@ -122,7 +119,6 @@ export default function Workspace({
     }).catch(() => {})
   }, [sample, judgeMode])
 
-  useEffect(() => { if (window.innerWidth < 1280) setPanel(false) }, [])
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: 'smooth' }) }, [active?.turns.length, agent])
 
   function persist(thread: Thread) {
@@ -189,15 +185,11 @@ export default function Workspace({
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-[#fffdf8] text-left text-[#191815]">
       {/* Icon rail */}
-      <div className="hidden w-14 shrink-0 flex-col items-center gap-2 border-r border-[#191815]/10 bg-[#f3efe6] py-4 md:flex">
-        <a href="/" aria-label="Home" className="grid size-10 place-items-center rounded-xl bg-white shadow-sm"><Home size={19} /></a>
-        <button aria-label="Chats" className="grid size-10 place-items-center rounded-xl bg-[#191815] text-white"><MessageCircle size={19} /></button>
-        <button aria-label="Team" onClick={() => setPanel(true)} className="grid size-10 place-items-center rounded-xl hover:bg-white"><LayoutGrid size={19} /></button>
-        <button aria-label="Requests" onClick={() => setPanel(true)} className="grid size-10 place-items-center rounded-xl hover:bg-white"><ListChecks size={19} /></button>
-        <a href="/judge-demo" aria-label="Personal setup" className="grid size-10 place-items-center rounded-xl hover:bg-white"><Globe size={19} /></a>
-        <div className="mt-auto flex flex-col items-center gap-2">
-          <span className="grid size-10 place-items-center rounded-full bg-[#ffd6bc] font-bold uppercase" title={name}>{name[0]}</span>
-        </div>
+      <div className="hidden w-14 shrink-0 flex-col items-center gap-1.5 border-r border-[#191815]/8 bg-[#f6f2ea] py-4 md:flex">
+        <a href="/" aria-label="Home" className="grid size-10 place-items-center rounded-xl text-stone-500 hover:bg-white hover:text-[#191815]"><Home size={18} /></a>
+        <button aria-label="Chats" className="grid size-10 place-items-center rounded-xl bg-[#ece6d9] text-[#191815]"><MessageCircle size={18} /></button>
+        <a href="/judge-demo" aria-label="Personal setup" className="grid size-10 place-items-center rounded-xl text-stone-500 hover:bg-white hover:text-[#191815]"><Globe size={18} /></a>
+        <div className="mt-auto"><span className="grid size-9 place-items-center rounded-full bg-[#ece6d9] text-sm font-semibold uppercase" title={name}>{name[0]}</span></div>
       </div>
 
       {/* Sidebar */}
@@ -211,24 +203,19 @@ export default function Workspace({
           <button onClick={() => send('I have a new business request')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-semibold hover:bg-white"><Plus size={18} /> New request</button>
         </div>
 
-        <div className="px-5 pb-1 pt-5 text-[12px] font-bold uppercase tracking-[0.14em] text-stone-500">Your team</div>
-        <div className="space-y-0.5 px-3">
-          {agents.map(([agentName, job], i) => (
-            <button key={agentName} onClick={() => { setAgent(i); setSidebar(false) }} aria-pressed={agent === i}
-              className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left transition ${agent === i ? 'bg-white shadow-sm ring-1 ring-[#191815]/10' : 'hover:bg-white/70'}`}>
-              <span className="w-9 shrink-0"><Mascot index={i} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2 font-semibold leading-tight">{agentName}
-                  <span className={`size-2 rounded-full ${STATUS[i] === 'Working' ? 'bg-[#fa4e23]' : 'bg-emerald-500'}`} aria-label={STATUS[i]} />
-                </span>
-                <span className="block truncate text-[13px] text-stone-500">{job}</span>
-              </span>
-              <span className="text-[11px] font-bold uppercase tracking-wide text-stone-400">{STATUS[i]}</span>
+        <div className="px-5 pb-2 pt-6 text-sm text-stone-500">Your team</div>
+        <div className="flex items-center gap-1 px-4" role="group" aria-label="Choose an agent">
+          {agents.map(([agentName], i) => (
+            <button key={agentName} title={agentName} aria-label={agentName} aria-pressed={agent === i}
+              onClick={() => { setAgent(i); setSidebar(false) }}
+              className={`w-10 rounded-full p-1 transition ${agent === i ? 'bg-white shadow-sm ring-1 ring-[#191815]/15' : 'opacity-70 hover:bg-white hover:opacity-100'}`}>
+              <Mascot index={i} />
             </button>
           ))}
         </div>
+        <p className="px-5 pt-2 text-sm text-stone-500">{agents[agent][0]}</p>
 
-        <div className="px-4 pt-4">
+        <div className="px-4 pt-5">
           <label className="flex items-center gap-2 rounded-full bg-[#efe9dd] px-4 py-2.5 text-stone-500">
             <Search size={16} />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search this session"
@@ -237,14 +224,14 @@ export default function Workspace({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-          <div className="px-2 pb-1 pt-5 text-[12px] font-bold uppercase tracking-[0.14em] text-stone-500">Pinned</div>
+          <div className="px-2 pb-1 pt-6 text-sm text-stone-500">Pinned</div>
           {visibleThreads.filter((t) => t.pinned).map((t) => (
             <button key={t.id} onClick={() => { setActiveId(t.id); setAgent(t.agent); setSidebar(false) }}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left ${t.id === active.id ? 'bg-[#efe9dd] font-semibold' : 'hover:bg-white'}`}>
-              <Pin size={15} className="shrink-0 text-[#fa4e23]" /><span className="truncate">{t.title}</span>
+              <Pin size={15} className="shrink-0 text-stone-400" /><span className="truncate">{t.title}</span>
             </button>
           ))}
-          <div className="px-2 pb-1 pt-4 text-[12px] font-bold uppercase tracking-[0.14em] text-stone-500">Recent chats</div>
+          <div className="px-2 pb-1 pt-5 text-sm text-stone-500">Recent chats</div>
           {visibleThreads.filter((t) => !t.pinned).map((t) => (
             <button key={t.id} onClick={() => { setActiveId(t.id); setAgent(t.agent); setSidebar(false) }}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left ${t.id === active.id ? 'bg-[#efe9dd] font-semibold' : 'hover:bg-white'}`}>
@@ -253,26 +240,26 @@ export default function Workspace({
           ))}
           {visibleThreads.length === 0 && <p className="px-3 py-2 text-sm text-stone-500">No chats match your search.</p>}
 
-          <div className="px-2 pb-1 pt-5 text-[12px] font-bold uppercase tracking-[0.14em] text-stone-500">Business requests</div>
+          <div className="px-2 pb-1 pt-6 text-sm text-stone-500">Business requests</div>
           {intents.length > 0 ? intents.map((i) => (
             <div key={i.side + i.what} className="flex items-start gap-2.5 rounded-xl px-3 py-2">
               <Box size={16} className="mt-0.5 shrink-0 text-stone-400" />
               <span className="min-w-0"><span className="block truncate font-medium">{i.what}</span>
-              <span className="text-[12px] font-bold uppercase tracking-wide text-[#cd3912]">{i.side} · {i.status.replace('_', ' ')}</span></span>
+              <span className="text-[13px] text-stone-500">{i.side} · {i.status.replace('_', ' ')}</span></span>
             </div>
           )) : rows.length > 0 ? rows.map((r) => (
             <div key={r.id} className="flex items-start gap-2.5 rounded-xl px-3 py-2">
               <Box size={16} className="mt-0.5 shrink-0 text-stone-400" />
               <span className="min-w-0"><span className="block truncate font-medium">{r.product}</span>
-              <span className="text-[12px] font-bold uppercase tracking-wide text-stone-500">{r.status === 'Review' ? 'Needs your yes' : r.status}</span></span>
+              <span className="text-[13px] text-stone-500">{r.status === 'Review' ? 'Needs your yes' : r.status}</span></span>
             </div>
           )) : <p className="px-3 py-2 text-sm text-stone-500">No requests yet. Ask your team for anything your business needs.</p>}
         </div>
 
         <div className="border-t border-[#191815]/10 px-5 py-3.5 text-[13px] text-stone-500">
-          {judgeMode ? 'Judge workspace · no sign-in, nothing saved' : sample ? 'Sample workspace · temporary chats' : 'Your private workspace · chats saved'}
+          {judgeMode ? 'Personal workspace · nothing saved' : sample ? 'Sample workspace · temporary chats' : 'Your private workspace · chats saved'}
           {!sample && !judgeMode && (
-            <button disabled={busy} className="ml-3 inline-flex items-center gap-1 font-semibold text-[#191815] hover:text-[#fa4e23]"
+            <button disabled={busy} className="ml-3 inline-flex items-center gap-1 font-semibold text-[#191815] hover:text-black"
               onClick={async () => { await request({ action: 'logout' }).catch(() => {}); location.replace('/') }}>
               <LogOut size={14} /> Log out
             </button>
@@ -286,35 +273,31 @@ export default function Workspace({
           <button className="lg:hidden" aria-label="Open sidebar" onClick={() => setSidebar(true)}><Menu size={21} /></button>
           <span className="w-10"><Mascot index={agent} /></span>
           <div className="min-w-0 flex-1">
-            <button className="flex items-center gap-1.5 text-lg font-bold tracking-tight" onClick={() => setPanel(!panel)}>
-              {agents[agent][0]} <ChevronDown size={17} className="text-stone-400" />
-            </button>
-            <p className="truncate text-[13px] text-stone-500">{agents[agent][1]} · {STATUS[agent]}</p>
+            <p className="text-[17px] font-semibold tracking-tight">{agents[agent][0]}</p>
           </div>
           <button aria-label="Pin this chat" title="Pin this chat"
             onClick={() => { const next = { ...active, pinned: !active.pinned }; setThreads((ts) => ts.map((t) => (t.id === active.id ? next : t))); persist(next) }}
-            className={`grid size-10 place-items-center rounded-xl hover:bg-[#f3efe6] ${active.pinned ? 'text-[#fa4e23]' : ''}`}><Pin size={18} /></button>
-          <button aria-label="Toggle activity panel" title="Needs your yes, matches, money"
-            onClick={() => setPanel(!panel)} className="relative grid size-10 place-items-center rounded-xl hover:bg-[#f3efe6]">
+            className={`grid size-10 place-items-center rounded-xl text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815] ${active.pinned ? 'text-[#191815]' : ''}`}><Pin size={18} /></button>
+          <button aria-label="Toggle activity panel" title="Needs your yes and business details"
+            onClick={() => setPanel(!panel)} className="relative grid size-10 place-items-center rounded-xl text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815]">
             <PanelRight size={19} />
-            {pending.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-[#fa4e23] text-[11px] font-bold text-white">{pending.length}</span>}
+            {pending.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-[#23403a] text-[11px] font-semibold text-white">{pending.length}</span>}
           </button>
         </header>
 
         <div ref={feed} role="log" aria-live="polite" className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           <div className="mx-auto flex max-w-[860px] flex-col gap-5">
             {active.turns.length === 0 && (
-              <div className="pt-6 sm:pt-14">
-                <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#cd3912]">{judgeMode ? 'Judge workspace · simulated, nothing saved' : 'Your personal AI team'}</p>
-                <h1 className="!mt-3 !text-[clamp(38px,5vw,68px)] !leading-[1.02]">Hello, <em>{firstName}.</em></h1>
-                <p className="mt-4 max-w-[34em] text-lg leading-relaxed text-stone-600">
+              <div className="pt-10 sm:pt-20">
+                <h1 className="!text-[28px] !font-semibold !leading-snug !tracking-tight">Hello, {firstName}.</h1>
+                <p className="mt-3 max-w-[32em] text-[17px] leading-relaxed text-stone-500">
                   {knownMemory.length
-                    ? `Your team knows ${knowledge.business || knowledge.offer}${knowledge.location ? ` in ${knowledge.location}` : ''} and is already working. Ask for customers, a draft, pricing, or a decision.`
-                    : 'Tell your team about your business once, then ask for customers, suppliers, drafts, pricing or records. Any business works.'}
+                    ? `Your team knows ${knowledge.business || knowledge.offer}${knowledge.location ? ` in ${knowledge.location}` : ''}. Ask for anything your business needs.`
+                    : 'Tell your team about your business once, then ask for anything it needs. Any business works.'}
                 </p>
-                <div className="mt-7 flex flex-wrap gap-2.5">
+                <div className="mt-6 flex flex-wrap gap-2">
                   {suggestions.map((s) => (
-                    <button key={s} onClick={() => send(s)} className="rounded-full border border-[#191815]/20 bg-white px-4 py-2.5 font-medium shadow-sm transition hover:border-[#fa4e23] hover:text-[#fa4e23]">{s}</button>
+                    <button key={s} onClick={() => send(s)} className="rounded-full border border-[#191815]/12 bg-white px-4 py-2 text-[15px] text-stone-600 transition hover:border-[#191815]/35 hover:text-[#191815]">{s}</button>
                   ))}
                 </div>
               </div>
@@ -325,7 +308,7 @@ export default function Workspace({
                 <div className="flex max-w-[92%] items-start gap-3 sm:max-w-[82%]">
                   <span className="mt-1 w-9 shrink-0"><Mascot index={turn.i} /></span>
                   <div className="rounded-[22px] rounded-tl-md bg-[#f3efe6] px-5 py-4">
-                    <strong className="mb-1 block text-[13px] uppercase tracking-[0.12em] text-[#cd3912]">{agents[turn.i][0]}</strong>
+                    <strong className="mb-1 block text-sm font-semibold text-stone-500">{agents[turn.i][0]}</strong>
                     <p className="whitespace-pre-line !text-[17px] !leading-relaxed">{turn.a}</p>
                   </div>
                 </div>
@@ -336,15 +319,8 @@ export default function Workspace({
 
         <div className="px-4 pb-4 sm:px-8 sm:pb-6">
           <div className="mx-auto max-w-[860px]">
-            {active.turns.length > 0 && (
-              <div className="mb-3 flex flex-wrap gap-2">
-                {suggestions.map((s) => (
-                  <button key={s} onClick={() => send(s)} className="rounded-full border border-[#191815]/15 bg-white px-3.5 py-1.5 text-sm font-medium hover:border-[#fa4e23] hover:text-[#fa4e23]">{s}</button>
-                ))}
-              </div>
-            )}
             <p className="pb-2 text-center text-[13px] text-stone-500">
-              {judgeMode ? 'Judge workspace · your entered business · simulated matches, nothing saved' : 'Simulated matches are labelled · nothing moves without your yes'}
+              {judgeMode ? 'Simulated matches · nothing saved' : 'Simulated matches are labelled · nothing moves without your yes'}
             </p>
             {error && <p role="alert" className="pb-2 text-center text-sm font-medium text-red-700">{error}</p>}
             {voice && (
@@ -357,14 +333,11 @@ export default function Workspace({
               <textarea aria-label={`Message ${agents[agent][0]}`} value={text} rows={2} maxLength={2000}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text) } }}
-                placeholder={`Message ${agents[agent][0]}… ask for customers, a draft, pricing, anything`}
+                placeholder={`Message ${agents[agent][0]}…`}
                 className="w-full resize-none bg-transparent px-3 pt-2 text-[17px] font-normal outline-none placeholder:text-stone-400" />
               <div className="flex items-center gap-1.5 px-1">
-                <button type="button" aria-label="Tools" title="Tools: approvals, matches, money, trace"
+                <button type="button" aria-label="Tools" title="Business details"
                   onClick={() => setPanel(!panel)} className="flex items-center gap-2 rounded-full px-3 py-2 font-medium hover:bg-[#f3efe6]"><Plus size={18} /> Tools</button>
-                <span className="hidden items-center gap-1.5 rounded-full bg-[#f3efe6] px-3 py-1.5 text-[13px] font-semibold text-stone-600 sm:inline-flex">
-                  <BadgeCheck size={14} className="text-[#cd3912]" /> Approval before commitment
-                </span>
                 <div className="ml-auto flex items-center gap-1.5">
                   <button type="button" aria-label="Attach" title="Attachments are not live yet; paste text instead"
                     onClick={() => setError('Attachments are not live yet. Paste the text and your team will read it.')}
@@ -372,7 +345,7 @@ export default function Workspace({
                   <button type="button" aria-label="Speak with TinyASR on-device voice" aria-pressed={voice}
                     title="TinyASR on-device voice"
                     onClick={() => setVoice(!voice)}
-                    className={`grid size-10 place-items-center rounded-full ${voice ? 'bg-[#fa4e23] text-white' : 'hover:bg-[#f3efe6]'}`}><Mic size={18} /></button>
+                    className={`grid size-10 place-items-center rounded-full ${voice ? 'bg-[#23403a] text-white' : 'text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815]'}`}><Mic size={18} /></button>
                   <button disabled={!text.trim()} aria-label="Send message"
                     className="grid size-11 place-items-center rounded-full bg-[#23403a] text-white transition disabled:opacity-35"><ArrowUp size={19} /></button>
                 </div>
@@ -386,12 +359,12 @@ export default function Workspace({
       {panel && (
         <aside className="fixed inset-y-0 right-0 z-40 flex w-[min(360px,92vw)] shrink-0 flex-col overflow-y-auto border-l border-[#191815]/10 bg-[#f9f6f1] shadow-2xl xl:static xl:shadow-none">
           <div className="flex items-center justify-between px-5 pb-2 pt-5">
-            <h2 className="!text-[22px]">Your business, <em>at work.</em></h2>
+            <h2 className="!text-[19px] !font-semibold">Your business</h2>
             <button aria-label="Close panel" onClick={() => setPanel(false)} className="grid size-9 place-items-center rounded-xl hover:bg-white"><X size={18} /></button>
           </div>
 
           <section className="px-5 py-4">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[#cd3912]">Needs your yes {pending.length > 0 && `· ${pending.length}`}</p>
+            <p className="text-sm font-semibold">Needs your yes{pending.length > 0 ? ` · ${pending.length}` : ''}</p>
             {pending.length === 0
               ? <p className="mt-2 text-[15px] leading-relaxed text-stone-600">All caught up. Drafts and deals wait here for your yes, never sent or spent without it.</p>
               : pending.map((item) => (
@@ -408,18 +381,20 @@ export default function Workspace({
           </section>
 
           <section className="border-t border-[#191815]/10 px-5 py-4">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-stone-500">Business memory</p>
-            {knownMemory.length ? knownMemory.map(([label, value]) => (
-              <p key={label} className="mt-2 text-[15px]"><span className="font-semibold">{label}:</span> {value} <span className="text-[12px] font-bold uppercase text-emerald-700">you told us</span></p>
-            )) : <p className="mt-2 text-[15px] leading-relaxed text-stone-600">Not told yet. Tell your team about your business in chat, or open your team page to add your story. Unknown facts are asked, never invented.</p>}
-            {!judgeMode && <a href="/agent-flow" className="mt-3 inline-block font-semibold text-[#cd3912] underline underline-offset-4">Open your team page</a>}
+            <p className="text-sm font-semibold">Business memory</p>
+            {knownMemory.length ? (<>
+              <p className="mt-1 text-sm text-stone-500">Everything here is what you told us.</p>
+              {knownMemory.map(([label, value]) => (
+              <p key={label} className="mt-2 text-[15px]"><span className="font-medium">{label}:</span> <span className="text-stone-600">{value}</span></p>
+            ))}</>) : <p className="mt-2 text-[15px] leading-relaxed text-stone-600">Not told yet. Tell your team about your business in chat, or open your team page to add your story. Unknown facts are asked, never invented.</p>}
+            {!judgeMode && <a href="/agent-flow" className="mt-3 inline-block font-medium underline underline-offset-4">Open your team page</a>}
           </section>
 
           <section className="border-t border-[#191815]/10 px-5 py-4">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-stone-500">Supply and demand</p>
+            <p className="text-sm font-semibold">Supply and demand</p>
             {intents.length ? intents.map((i) => (
               <p key={i.side + i.what} className="mt-2 text-[15px] leading-relaxed">
-                <span className="font-bold uppercase text-[#cd3912]">{i.side}</span> · <span className="font-semibold">{i.what}</span><br />
+                <span className="text-stone-500">{i.side}</span> · <span className="font-medium">{i.what}</span><br />
                 <span className="text-stone-600">{i.detail} ({i.status.replace('_', ' ')})</span>
               </p>
             )) : <p className="mt-2 text-[15px] leading-relaxed text-stone-600">Your offers and needs appear here as your team learns them.</p>}
@@ -427,18 +402,16 @@ export default function Workspace({
           </section>
 
           <section className="border-t border-[#191815]/10 px-5 py-4">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-stone-500">Money</p>
+            <p className="text-sm font-semibold">Money</p>
             <p className="mt-2 text-[15px] leading-relaxed">{moneyNote || (savedPaise > 0 ? `Saved so far ${money(savedPaise)} on approved deals, against your own ceiling.` : 'No completed deals yet, so no savings are claimed. Records build as work completes.')}</p>
           </section>
 
           <section className="border-t border-[#191815]/10 px-5 py-4 pb-8">
-            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-stone-500">Agent trace</p>
-            {agents.map(([agentName, job], i) => (
-              <button key={agentName} onClick={() => setAgent(i)} className="mt-2.5 flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white">
+            <p className="text-sm font-semibold">Agent trace</p>
+            {agents.map(([agentName], i) => (
+              <button key={agentName} onClick={() => setAgent(i)} className="mt-1 flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-white">
                 <span className="w-8 shrink-0"><Mascot index={i} /></span>
-                <span className="min-w-0 flex-1"><span className="block font-semibold leading-tight">{agentName}</span>
-                <span className="block truncate text-[13px] text-stone-500">{job}</span></span>
-                <span className="text-[11px] font-bold uppercase tracking-wide text-stone-400">{STATUS[i]}</span>
+                <span className="font-medium">{agentName}</span>
               </button>
             ))}
             <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-stone-500"><CircleHelp size={16} className="mt-0.5 shrink-0" /> Every price check and decision is recorded. Simulated parts stay labelled simulated.</p>

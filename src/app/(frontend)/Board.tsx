@@ -35,7 +35,7 @@ const copy = {
     noneWaiting: 'Nothing needs your yes right now. Tell your team what you need next.',
     talk: 'Talk to your team',
     newRequest: 'New request',
-    judge: 'Judge demo',
+    judge: 'Personal setup',
     speakTitle: 'Or just say what you need',
     heard: 'You said',
     useHeard: 'Use this as my request',
@@ -93,7 +93,7 @@ const copy = {
     noneWaiting: 'अभी कुछ भी आपकी हाँ का इंतज़ार नहीं कर रहा। टीम को बताइए, आगे क्या चाहिए।',
     talk: 'अपनी टीम से बात कीजिए',
     newRequest: 'नई माँग',
-    judge: 'जज डेमो',
+    judge: 'पर्सनल सेटअप',
     speakTitle: 'या बस बोलकर बताइए, क्या चाहिए',
     heard: 'आपने कहा',
     useHeard: 'इसे मेरी माँग बनाइए',
@@ -276,7 +276,7 @@ export default function Board({
 
       <div className="mx-auto w-[91%] max-w-[1240px] text-left">
         <div className="flex flex-wrap justify-between gap-2 py-5 text-sm text-stone-600">
-          <span>{judgeMode ? (hi ? 'जज वर्कस्पेस · लॉगिन नहीं, कुछ सेव नहीं होता' : 'Judge workspace · no sign-in, nothing is saved') : sample ? t.sample : t.private}</span>
+          <span>{judgeMode ? (hi ? 'पर्सनल वर्कस्पेस · लॉगिन नहीं, कुछ सेव नहीं होता' : 'Personal workspace · no sign-in, nothing is saved') : sample ? t.sample : t.private}</span>
           <span>{t.simulated}</span>
         </div>
         {error && !id && (
@@ -463,7 +463,7 @@ export default function Board({
         </p>
       </div>
 
-      <dialog
+      <dialog aria-modal="true"
         ref={modal}
         onCancel={(e) => {
           if (busy) e.preventDefault()

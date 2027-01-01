@@ -70,15 +70,15 @@ export const COPY = {
     signIn: 'Sign in',
     dashboard: 'Dashboard',
     judgeDemo: 'Personal setup',
-    summary: (best: string, v?: { savingPaise?: number; totalPaise?: number; unitPaise?: number; ceilingPaise?: number; shreeBlocked?: boolean; shreePaise?: number }) => {
+    summary: (best: string, v?: { savingPaise?: number; totalPaise?: number; unitPaise?: number; ceilingPaise?: number; shreeBlocked?: boolean; shreePaise?: number; trapName?: string }) => {
       const saving = whole(v?.savingPaise ?? 110000)
       const total = whole(v?.totalPaise ?? 1390000)
       const unit = rupees(v?.unitPaise ?? 1390)
       const ceiling = rupees(v?.ceilingPaise ?? 1500)
       const shree = rupees(v?.shreePaise ?? 1540)
       const lead = v?.shreeBlocked === false
-        ? `Shree Packaging at ${shree} is within your ${ceiling} limit, so Guard did not block it.`
-        : `Guard stopped Shree Packaging at ${shree} — above your ${ceiling} limit.`
+        ? `${v?.trapName ?? 'The highest offer'} at ${shree} is within your ${ceiling} limit, so Guard did not block it.`
+        : `Guard stopped ${v?.trapName ?? 'the highest offer'} at ${shree} — above your ${ceiling} limit.`
       return `${lead} With the pool, ${best} gives ${unit} per unit. Total ${total}, and you save ${saving}. Shall I place the order?`
     },
   },

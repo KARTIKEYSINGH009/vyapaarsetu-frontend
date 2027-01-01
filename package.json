@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./test-loader.mjs --test src/lib/money.test.ts src/lib/guard.test.ts src/lib/negotiation.test.ts src/lib/batch1.test.ts src/lib/agent-flow.test.ts src/lib/agent-v2.test.ts src/lib/judge-knowledge.test.ts src/lib/intents.test.ts"
+    "test": "node --import ./test-loader.mjs --test src/lib/money.test.ts src/lib/guard.test.ts src/lib/negotiation.test.ts src/lib/batch1.test.ts src/lib/agent-flow.test.ts src/lib/agent-v2.test.ts src/lib/judge-knowledge.test.ts src/lib/intents.test.ts src/lib/task-routing.test.ts",
+    "db:setup": "node --import ./test-loader.mjs -e \"import('./src/db/init.ts').then(m=>m.ensureInitialised()).then(()=>{console.log('db ready');process.exit(0)})\""
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
