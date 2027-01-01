@@ -15,7 +15,7 @@ export default function Privacy() {
       sections={[
         [
           'Personal setup saves nothing',
-          'The no-account personal setup keeps your answers in your browser session so your team can greet you and work from your business knowledge. It does not save them to our servers.',
+          'The no-account personal setup keeps your answers only on the current page so your team can greet you and work from your business knowledge. Reloading clears them, and they are not saved to our servers.',
         ],
         [
           'Voice stays on your device',

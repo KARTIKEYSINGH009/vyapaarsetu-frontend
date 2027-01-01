@@ -31,7 +31,7 @@ export function parseJudgeStory(text: string): JudgeKnowledge {
   const bizMatch = raw.match(/\bI (?:make|sell|run|own|operate)\s+([^.,;\n]+)/i)
   const business = bizMatch ? clean(bizMatch[1]) : firstLine.slice(0, 180)
 
-  const qtyNear = raw.match(/([\d,]{1,9})\s*(?:glass\s+)?(jars?|units?|pieces?|bottles?|boxes|labels?|dabbas?|kg|litres?|liters?|जार|डिब्बे|इकाई)\b/i)
+  const qtyNear = raw.match(/([\d,]{1,9})\s*(?:glass\s+)?(jars?|units?|pieces?|bottles?|boxes|labels?|dabbas?|kg|litres?|liters?|metres?|meters?|rolls?|sheets?|जार|डिब्बे|इकाई|मीटर|किलो|लीटर)(?=\s|[,.;]|$)/i)
   const quantity = qtyNear ? parseInt(qtyNear[1].replace(/,/g, ''), 10) : null
 
   const ceilMatch =
@@ -41,10 +41,18 @@ export function parseJudgeStory(text: string): JudgeKnowledge {
   const ceilingPaise = ceilMatch ? Math.round(parseFloat(ceilMatch[1]) * 100) : null
 
   let item = ''
-  const itemMatch = raw.match(/\b(?:need|want|buy|order|require|चाहिए)\s+(?:[\d,]+\s+)?([^.,;\n]+)/i)
+  const itemMatch = raw.match(/\b(?:need|want|buy|order|require)\s+(?:[\d,]+\s+)?([^.,;\n]+)/i)
   if (itemMatch) {
-    item = clean(itemMatch[1].replace(/\s+(under|below|at|for|max|maximum|up to)\b.*$/i, '').replace(/^(?:some|a|an)\s+/i, ''))
+    item = clean(itemMatch[1]
+      .replace(/\s+(under|below|at|for|max|maximum|up to)\b.*$/i, '')
+      .replace(/^(?:some|a|an)\s+/i, '')
+      .replace(/^(?:metres?|meters?|units?|pieces?|kg|litres?|liters?|rolls?|sheets?)\s+(?:of\s+)?/i, ''))
     if (/^(?:to|that|help)\b/i.test(item)) item = ''
+  }
+  if (!item) {
+    // Hindi order: मुझे 500 मीटर सूती कपड़ा चाहिए
+    const hiItem = raw.match(/[\d,]+\s*(?:मीटर|किलो|लीटर|इकाई|डिब्बे|जार)\s+([^.,;\n]+?)\s*चाहिए/)
+    if (hiItem) item = clean(hiItem[1].replace(/\s*(?:₹|rs\.?|[\d]+\s*रुपये).*$/i, ''))
   }
   if (!item && qtyNear) item = qtyNear[2]
 
@@ -146,7 +154,7 @@ export const ROLE_FOCUS: Record<string, string[]> = {
 export function inferRole(text: string): string {
   const t = text.toLowerCase()
   if (/marketplace|platform|demand-pooling|aggregat/.test(t)) return 'Marketplace'
-  if (/manufactur|factory|produce|banati|banata/.test(t)) return 'Manufacturer'
+  if (/manufactur|factory|produce|garment|banati|banata|बनाती|बनाता/.test(t)) return 'Manufacturer'
   if (/distribut|wholesale|trader|supplier network/.test(t)) return 'Trader / distributor'
   if (/service|salon|repair|consult|agency|tailor|stitch|tuition|classes|creator|reels|ai agents|freelanc|clinic|coaching/.test(t)) return 'Service provider'
   if (/sell|shop|store|kirana|retail|saree/.test(t)) return 'Seller'

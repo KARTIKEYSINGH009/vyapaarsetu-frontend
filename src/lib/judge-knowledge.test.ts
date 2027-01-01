@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { EMPTY_KNOWLEDGE, inferRole, missingEssentials, missingKnowledge, parseJudgeStory, scaledQuotes } from './judge-knowledge'
+import { EMPTY_KNOWLEDGE, inferRole, missingEssentials, missingKnowledge, parseJudgeStory, seededQuotesFor } from './judge-knowledge'
 
 test('arbitrary business story invents no defaults', () => {
   const k = parseJudgeStory('Demand-Pooling Marketplace for Packaging & Raw Materials (Transaction + SaaS)\nWho pays: Regional packaging converters, glass/PET jar distributors, and corrugated box suppliers.')
@@ -19,13 +19,12 @@ test('clear story parses entered values', () => {
   assert.equal(k.ceilingPaise, 2200)
 })
 
-test('canonical example and scaled simulated quotes', () => {
-  const quotes = [{ landedPaise: 1540, claimedLandedPaise: 1445 }, { landedPaise: 1460 }, { landedPaise: 1390 }]
-  assert.deepEqual(scaledQuotes(quotes, 1500).map((q) => [q.landedPaise, q.blocked]), [[1540, true], [1460, false], [1390, false]])
-  const scaled = scaledQuotes(quotes, 2200)
-  assert.equal(scaled[0].blocked, true)
-  assert.equal(scaled[2].landedPaise, 2039)
-  assert.equal(scaled[2].blocked, false)
+test('canonical jars exact, seeded fabric exact, unseeded trade gets no invented quote', () => {
+  assert.deepEqual(seededQuotesFor('glass jars', 1500).map((q) => [q.landedPaise, q.blocked]), [[1390, false], [1460, false], [1540, true]])
+  assert.deepEqual(seededQuotesFor('cotton fabric', 12000).map((q) => q.landedPaise), [11120])
+  assert.deepEqual(seededQuotesFor('cotton fabric', 10000), [])
+  assert.deepEqual(seededQuotesFor('sarees', 80000), [])
+  assert.deepEqual(seededQuotesFor('mystery widgets', 999999), [])
 })
 
 test('Kartikey marketplace regression: role inferred, no jars defaults', () => {

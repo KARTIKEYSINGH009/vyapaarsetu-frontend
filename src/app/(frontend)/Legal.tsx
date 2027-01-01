@@ -26,7 +26,7 @@ export default function Legal({
         {sections.map(([heading, body]) => (
           <section key={heading}>
             <h3>{heading}</h3>
-            <p>{body}</p>
+            <p>{body.split('github.com/KARTIKEYSINGH009/vyapaarsetu-backend').flatMap((part, i, arr) => i < arr.length - 1 ? [part, <a key={i} href="https://github.com/KARTIKEYSINGH009/vyapaarsetu-backend" target="_blank" rel="noreferrer" className="font-semibold text-[#cd3912]">github.com/KARTIKEYSINGH009/vyapaarsetu-backend</a>] : [part])}</p>
           </section>
         ))}
       </main>

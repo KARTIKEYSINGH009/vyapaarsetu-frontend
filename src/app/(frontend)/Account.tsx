@@ -10,7 +10,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
     [busy, set] = useState(false),
     [error, warn] = useState('')
   return (
-    <main className="grid min-h-dvh lg:grid-cols-2 p-4 md:p-6 gap-6">
+    <main id="main" className="grid min-h-dvh lg:grid-cols-2 p-4 md:p-6 gap-6">
       <section className="flex flex-col items-start p-3 md:p-7">
         <div className="flex justify-between items-center w-full">
           <Brand />
@@ -97,7 +97,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
               {error}
             </div>
           )}
-          <button disabled={busy} className="btn orange w-full">
+          <button disabled={busy} className="btn orange auth-primary w-full">
             {busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'} <ArrowRight size={19} />
           </button>
           {signup && <p className="text-center text-sm text-stone-500">By creating an account you agree to our <a className="font-semibold text-[#cd3912]" href="/terms">Terms</a> and <a className="font-semibold text-[#cd3912]" href="/privacy">Privacy</a>. Account is stored server-side in Neon; password is hashed, never in browser storage.</p>}
@@ -109,11 +109,11 @@ export default function Account({ signup = false }: { signup?: boolean }) {
           </div>
           <a
             href="/judge-demo"
-            className="group flex items-center gap-4 rounded-full border border-[#191815]/20 bg-white/70 py-2.5 pl-3 pr-5 text-left transition hover:border-[#fa4e23]"
+            className="group flex min-h-12 items-center gap-3 rounded-2xl border border-[#191815]/20 bg-white/70 px-3 py-2 text-left transition hover:border-[#fa4e23]"
           >
             <span className="flex shrink-0 -space-x-3" aria-hidden="true">
               {[2, 0, 4].map((i) => (
-                <span key={i} className="w-10 rounded-full bg-[#ffe4d5] p-0.5 ring-2 ring-[#f9f6f1] transition group-hover:-translate-y-0.5">
+                <span key={i} className="w-9 shrink-0 transition group-hover:-translate-y-0.5">
                   <Mascot index={i} />
                 </span>
               ))}
@@ -126,13 +126,13 @@ export default function Account({ signup = false }: { signup?: boolean }) {
           </a>
         </form>
       </section>
-      <section className="hidden lg:flex flex-col justify-center rounded-[40px] bg-[#ffe4d5] overflow-hidden text-center">
+      <section className="hidden lg:flex flex-col justify-center overflow-hidden text-center">
         <h2>
           Both sides.
           <br />
           One <em>bridge.</em>
         </h2>
-        <div className="flex items-end justify-center -mx-10">
+        <div className="flex items-end justify-center px-6">
           {[0, 2, 4].map((i) => (
             <div className={i === 2 ? 'w-[42%] -mx-[9%]' : 'w-[35%]'} key={i}>
               <Mascot index={i} />

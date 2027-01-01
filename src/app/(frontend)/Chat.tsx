@@ -1,5 +1,5 @@
 'use client'
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, useId } from 'react'
 import { ArrowUp, MessageCircle, X } from 'lucide-react'
 import Mascot from './Mascot'
 import { agents } from './agents'
@@ -105,7 +105,9 @@ export default function Chat({
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     feed = useRef<HTMLDivElement>(null)
-  const [agent, set] = useState(index),
+  const [nearFooter, setNearFooter] = useState(false)
+  const [agent, set] = useState(index)
+  const uid = useId().replace(/:/g, ''),
     [log, update] = useState<{ q: string; a: string; i: number }[]>([]),
     [text, write] = useState('')
   function send(value: string) {
@@ -120,12 +122,20 @@ export default function Chat({
   useEffect(() => {
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight
   }, [log, agent])
+  useEffect(() => {
+    if (!floating) return
+    const footer = document.querySelector('footer')
+    if (!footer) return
+    const observer = new IntersectionObserver(([entry]) => setNearFooter(entry.isIntersecting), { rootMargin: '0px 0px 96px 0px' })
+    observer.observe(footer)
+    return () => observer.disconnect()
+  }, [floating])
   return (
     <>
       <button
-        className={floating ? 'chat-fab' : 'btn outlineBtn ask'}
+        className={floating ? `chat-fab${nearFooter ? ' chat-fab-hidden' : ''}` : 'btn outlineBtn ask'}
         onClick={() => ref.current?.showModal()}
-        aria-label={`Chat with ${agents[index][0]}`}
+        aria-label={`Chat with ${agents[index][0]}`} aria-hidden={floating && nearFooter} tabIndex={floating && nearFooter ? -1 : undefined}
       >
         <MessageCircle size={20} />
         <span>{floating ? 'Ask an agent' : `Chat with ${agents[index][0]}`}</span>
@@ -133,14 +143,14 @@ export default function Chat({
       <dialog
         ref={ref}
         className="chat"
-        aria-modal="true" aria-labelledby="agent-chat-title"
+        aria-modal="true" aria-labelledby={`agent-chat-title-${uid}`}
         onClick={(e) => {
           if (e.target === ref.current) ref.current.close()
         }}
       >
         <div className="flex flex-col h-full p-5 gap-4">
           <div className="flex items-center justify-between">
-            <strong id="agent-chat-title" className="text-xl tracking-tight">Ask the team</strong>
+            <strong id={`agent-chat-title-${uid}`} className="text-xl tracking-tight">Ask the team</strong>
             <button aria-label="Close chat" onClick={() => ref.current?.close()}>
               <X />
             </button>
@@ -209,9 +219,9 @@ export default function Chat({
               send(text)
             }}
           >
-            <label className="sr-only" htmlFor="agent-chat-input">Your question</label>
+            <label className="sr-only" htmlFor={`agent-chat-input-${uid}`}>Your question</label>
             <input
-              id="agent-chat-input"
+              id={`agent-chat-input-${uid}`}
               value={text}
               maxLength={400}
               onChange={(e) => write(e.target.value)}

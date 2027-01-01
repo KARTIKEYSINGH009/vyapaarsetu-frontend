@@ -3,6 +3,7 @@ import { DEMO, DEMO_QUOTES, DEMO_SUPPLIERS, INJECTION_MESSAGE } from "./demo-dat
 import { screenQuote, screenSupplierMessage } from "./guard";
 import { chatJson, getLlmConfig } from "./llm";
 import { formatRupees, formatWholeRupees, landedCostPaise, orderTotalPaise, savingVsCeiling, summarisePool } from "./money";
+import { seededPricedSupply } from "./bridge-matches";
 
 export interface StoryMemory {
   businessType: string;
@@ -121,8 +122,8 @@ export function runSpecialists(memory: StoryMemory) {
     trace.push({ agent, job, mode: "DETERMINISTIC", detail, durationMs: Math.max(0, Math.round((performance.now() - start) * 100) / 100) });
     return value;
   };
-  step("Lead", "Runs the team and checks confirmed memory", () => ({ value: null, detail: `${memory.itemLabel}: ${quantity.toLocaleString("en-IN")} units, ceiling ${formatRupees(ceilingPaise)} per unit confirmed by owner.` }));
-  const quotes = step("Sourcing", "Finds the other side of supply and demand", () => {
+  step("Kito", "Runs the team and checks confirmed memory", () => ({ value: null, detail: `${memory.itemLabel}: ${quantity.toLocaleString("en-IN")} units, ceiling ${formatRupees(ceilingPaise)} per unit confirmed by owner.` }));
+  const quotes = step("Echo", "Finds the other side of supply and demand", () => {
     let value: AgentQuote[];
     if (canonical) {
       value = DEMO_QUOTES.map((q) => {
@@ -132,48 +133,44 @@ export function runSpecialists(memory: StoryMemory) {
         return { supplier: supplier.name, itemLabel: memory.itemLabel, region: supplier.region, basePaise: q.basePaise, freightPaise: q.freightPaise, gstPaise: q.gstPaise, landedPaise, claimedLandedPaise: q.claimedLandedPaise, pooledOnly: q.pooledOnly, minQuantity: q.minQuantity, blocked: verdict.blocked, guardReason: verdict.reason, simulated: true as const };
       });
     } else {
-      // Simulated counterparties scaled to the owner's confirmed ceiling.
-      // Ratios mirror the canonical example; nothing here is a live quote.
-      const mk = (name: string, ratio: number, claimedRatio: number | null, pooledOnly: boolean, disclosed: boolean): AgentQuote => {
-        const landedPaise = Math.max(1, Math.round(ceilingPaise * ratio));
-        const freightPaise = Math.round(landedPaise * 0.07);
-        const gstPaise = Math.round(landedPaise * 0.06);
-        const q = { basePaise: landedPaise - freightPaise - gstPaise, freightPaise, gstPaise, claimedLandedPaise: claimedRatio ? Math.round(ceilingPaise * claimedRatio) : landedPaise, freightDisclosedUpfront: disclosed };
-        const verdict = screenQuote(q, ceilingPaise);
-        return { supplier: name, itemLabel: memory.itemLabel, region: "Simulated", ...q, landedPaise, pooledOnly, minQuantity: pooledOnly ? quantity * 5 : quantity, blocked: verdict.blocked, guardReason: verdict.reason, simulated: true as const };
-      };
-      value = [
-        mk("Simulated pooled partner", 1390 / 1500, null, true, true),
-        mk("Simulated solo partner", 1460 / 1500, null, false, true),
-        mk("Simulated hidden-charge offer", 1540 / 1500, 1445 / 1500, false, false),
-      ];
+      const seeded = seededPricedSupply(memory.itemLabel, ceilingPaise);
+      if (!seeded || seeded.unitPaise === null) {
+        throw new Error(`No seeded or live quote exists for ${memory.itemLabel} under ${formatRupees(ceilingPaise)} yet. VyapaarSetu will not invent partners or prices; Echo keeps looking and Pico can draft outreach for your yes.`);
+      }
+      const q = { basePaise: seeded.unitPaise, freightPaise: 0, gstPaise: 0, claimedLandedPaise: seeded.unitPaise, freightDisclosedUpfront: true };
+      const verdict = screenQuote(q, ceilingPaise);
+      value = [{ supplier: `${seeded.ownerName} (SIMULATED)`, itemLabel: memory.itemLabel, region: seeded.location, ...q, landedPaise: seeded.unitPaise, pooledOnly: false, minQuantity: quantity, blocked: verdict.blocked, guardReason: verdict.reason, simulated: true as const }];
     }
-    return { value, detail: `3 simulated offers for ${memory.itemLabel} compared. No real person contacted, no live match invented.` };
+    return { value, detail: canonical ? `3 canonical simulated jar offers compared. No real person contacted.` : `One seeded simulated listing states a price for ${memory.itemLabel}; no partner or price was invented.` };
   });
-  step("Negotiator", "Drafts counters, never commits", () => ({ value: null, detail: "Counter draft prepared from confirmed ceiling only. Nothing sent without owner approval." }));
-  const pool = step("Pooling", "Connects compatible supply and demand", () => {
+  step("Pico", "Drafts counters, never commits", () => ({ value: null, detail: "Counter draft prepared from confirmed ceiling only. Nothing sent without owner approval." }));
+  const pool = step("Moss", "Connects compatible supply and demand", () => {
+    if (!canonical) {
+      const value = { founderCount: 0, totalUnits: quantity };
+      return { value, detail: "No pool invented for this trade. Moss connects real compatible supply and demand when both sides join." };
+    }
     const members = Array.from({ length: 5 }, (_, i) => ({ founderId: `simulated-founder-${i + 1}`, quantity }));
     const value = summarisePool(members);
-    return { value, detail: `${value.founderCount} owners, ${value.totalUnits.toLocaleString("en-IN")} units pooled anonymously (simulated).` };
+    return { value, detail: `${value.founderCount} owners, ${value.totalUnits.toLocaleString("en-IN")} units pooled anonymously (simulated canonical example).` };
   });
-  const guard = step("Guard", "Blocks hidden charges and unsafe commitments", () => {
+  const guard = step("Aster", "Blocks hidden charges and unsafe commitments", () => {
     const trap = quotes.reduce((a, b) => (b.landedPaise > a.landedPaise ? b : a));
     const injection = screenSupplierMessage(INJECTION_MESSAGE);
     return { value: { trap, injection }, detail: trap.blocked
       ? `${trap.supplier} ${formatRupees(trap.landedPaise)} blocked above ${formatRupees(ceilingPaise)} ceiling. Injection message screened: ${injection.blocked ? "blocked" : "passed"}.`
-      : `${trap.supplier} ${formatRupees(trap.landedPaise)} is within the ${formatRupees(ceilingPaise)} ceiling, so Guard did not block it. Injection message screened: ${injection.blocked ? "blocked" : "passed"}.` };
+      : `${trap.supplier} ${formatRupees(trap.landedPaise)} is within the ${formatRupees(ceilingPaise)} ceiling, so Aster did not block it. Injection message screened: ${injection.blocked ? "blocked" : "passed"}.` };
   });
-  const best = step("Benchmark", "Checks price against ceiling and history", () => {
+  const best = step("Tally", "Checks price against ceiling and history", () => {
     const eligible = quotes.filter((q) => !q.blocked && (!q.pooledOnly || pool.totalUnits >= q.minQuantity));
     const value = eligible.sort((a, b) => a.landedPaise - b.landedPaise)[0];
-    if (!value) throw new Error(`No simulated quote fits under the ${formatRupees(ceilingPaise)} ceiling. Raise the ceiling or reject this run.`);
+    if (!value) throw new Error(`No seeded or live quote fits under the ${formatRupees(ceilingPaise)} ceiling. Raise the ceiling or let Echo keep looking; no quote will be invented.`);
     const solo = quotes.filter((q) => !q.pooledOnly && !q.blocked).sort((a, b) => a.landedPaise - b.landedPaise)[0];
     return { value, detail: `Best safe landed price ${formatRupees(value.landedPaise)} from ${value.supplier}${solo ? `; solo ${formatRupees(solo.landedPaise)}` : ""}.` };
   });
   const saving = savingVsCeiling(ceilingPaise, best.landedPaise, quantity);
   const totalPaise = orderTotalPaise(best.landedPaise, quantity);
   const hindiSummary = guard.trap.blocked
-    ? `Pehle wale offer ka total ${formatRupees(guard.trap.landedPaise)} per unit padega, isliye Guard ne rok diya. Pool ke saath ${best.supplier} se ${formatRupees(best.landedPaise)} per unit milega. Kul ${formatWholeRupees(totalPaise)} lagega aur ${formatWholeRupees(saving.totalPaise)} bachega. Kya main order pakka karoon?`
-    : `Pehle wale offer ka total ${formatRupees(guard.trap.landedPaise)} per unit padega, jo aapki ${formatRupees(ceilingPaise)} seema ke andar hai. Pool ke saath ${best.supplier} se ${formatRupees(best.landedPaise)} per unit milega. Kul ${formatWholeRupees(totalPaise)} lagega aur ${formatWholeRupees(saving.totalPaise)} bachega. Kya main order pakka karoon?`;
+    ? `Pehle wale offer ka total ${formatRupees(guard.trap.landedPaise)} per unit padega, isliye Aster ne rok diya. ${canonical ? "Pool ke saath " : ""}${best.supplier} se ${formatRupees(best.landedPaise)} per unit milega. Kul ${formatWholeRupees(totalPaise)} lagega aur ${formatWholeRupees(saving.totalPaise)} bachega. Kya main order pakka karoon?`
+    : `Pehle wale offer ka total ${formatRupees(guard.trap.landedPaise)} per unit padega, jo aapki ${formatRupees(ceilingPaise)} seema ke andar hai. ${canonical ? "Pool ke saath " : ""}${best.supplier} se ${formatRupees(best.landedPaise)} per unit milega. Kul ${formatWholeRupees(totalPaise)} lagega aur ${formatWholeRupees(saving.totalPaise)} bachega. Kya main order pakka karoon?`;
   return { quotes, trace, pool, guard, best, saving, totalPaise, hindiSummary, simulated: true as const };
 }

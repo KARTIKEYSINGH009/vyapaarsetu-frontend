@@ -355,8 +355,7 @@ export default function App() {
             </div>
           </div>
         </section>
-        <div className="wrap split info">
-          <section id="pricing">
+        <section id="pricing" className="wrap pricing-section">
             <small>Proposed pricing · no billing today</small>
             <h2>
               Pricing, <em>plainly.</em>
@@ -375,8 +374,8 @@ export default function App() {
               calculated in the open before any charge.
             </p>
             <Signup />
-          </section>
-          <section id="faq">
+        </section>
+        <section id="faq" className="wrap faq-section">
             <small>FAQ</small>
             {faq.map(([q, a]) => (
               <details key={q}>
@@ -387,8 +386,7 @@ export default function App() {
                 <p>{a}</p>
               </details>
             ))}
-          </section>
-        </div>
+        </section>
       </main>
       <footer>
         <Brand />

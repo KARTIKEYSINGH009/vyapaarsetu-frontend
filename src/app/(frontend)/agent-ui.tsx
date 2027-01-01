@@ -162,9 +162,9 @@ export function Shell({
   const cls = lang === 'hi' ? "[font-family:'Noto_Sans_Devanagari_Variable','DM_Sans_Variable',sans-serif] [&_em]:[font-family:'Noto_Sans_Devanagari_Variable',sans-serif] [&_em]:not-italic [&_h1]:tracking-normal [&_h2]:tracking-normal" : ''
   // bare: the child brings its own header (exact Board dashboard) — no outer
   // VyapaarSetu header/footer or width wrapper, so headers never duplicate.
-  if (bare) return <main lang={lang === 'hi' ? 'hi' : 'en'} className={cls}>{children}</main>
+  if (bare) return <main id="main" lang={lang === 'hi' ? 'hi' : 'en'} className={cls}>{children}</main>
   return (
-    <main lang={lang === 'hi' ? 'hi' : 'en'} className={cls}>
+    <main id="main" lang={lang === 'hi' ? 'hi' : 'en'} className={cls}>
       <header>
         <Brand />
         <span className="flex items-center gap-5">
@@ -184,7 +184,7 @@ export function Shell({
 
 export function Loading({ lang }: { lang: Lang }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center px-[6%] text-center">
+    <main id="main" className="flex min-h-dvh flex-col items-center justify-center px-[6%] text-center">
       <div className="flex items-end justify-center">
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <div key={i} className={`w-[15vw] max-w-28 ${i ? '-ml-4' : ''}`} style={{ rotate: `${[-5, 5, -3, 5, -4, 6][i]}deg` }}>

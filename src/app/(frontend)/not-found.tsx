@@ -2,7 +2,7 @@ import Link from "next/link"
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col items-start justify-center px-[6%] py-16 text-left">
+    <main id="main" className="mx-auto flex min-h-dvh max-w-2xl flex-col items-start justify-center px-[6%] py-16 text-left">
       <small>VyapaarSetu</small>
       <h1 className="mt-5 !text-[clamp(44px,6vw,80px)]">
         This page <em>is not here.</em>

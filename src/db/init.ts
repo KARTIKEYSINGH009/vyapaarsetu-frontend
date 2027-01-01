@@ -278,6 +278,55 @@ const AGENT_DDL: string[] = [
     pinned boolean NOT NULL DEFAULT false, turns jsonb NOT NULL DEFAULT '[]'::jsonb,
     created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())`,
   `CREATE INDEX IF NOT EXISTS agent_chats_ws_updated_idx ON agent_workspace_chats (workspace_id, updated_at)`,
+  `CREATE TABLE IF NOT EXISTS listings_needs (
+    id text PRIMARY KEY, workspace_id text REFERENCES workspaces(id) ON DELETE cascade,
+    user_id text REFERENCES users(id) ON DELETE set null, owner_name text NOT NULL,
+    title text NOT NULL, category text NOT NULL, description text NOT NULL DEFAULT '',
+    keywords jsonb NOT NULL DEFAULT '[]'::jsonb, quantity integer, min_quantity integer,
+    unit text NOT NULL DEFAULT 'unit', unit_paise integer, location text NOT NULL DEFAULT '',
+    remote boolean NOT NULL DEFAULT false, language text NOT NULL DEFAULT 'en',
+    status text NOT NULL DEFAULT 'open', simulated boolean NOT NULL DEFAULT false,
+    source_label text NOT NULL DEFAULT 'owner', created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (quantity IS NULL OR quantity > 0), CHECK (min_quantity IS NULL OR min_quantity > 0),
+    CHECK (unit_paise IS NULL OR unit_paise >= 0))`,
+  `CREATE INDEX IF NOT EXISTS listings_needs_ws_idx ON listings_needs (workspace_id)`,
+  `CREATE INDEX IF NOT EXISTS listings_needs_status_idx ON listings_needs (status)`,
+  `CREATE TABLE IF NOT EXISTS listings_offers (
+    id text PRIMARY KEY, workspace_id text REFERENCES workspaces(id) ON DELETE cascade,
+    user_id text REFERENCES users(id) ON DELETE set null, owner_name text NOT NULL,
+    title text NOT NULL, category text NOT NULL, description text NOT NULL DEFAULT '',
+    keywords jsonb NOT NULL DEFAULT '[]'::jsonb, quantity integer, min_quantity integer,
+    unit text NOT NULL DEFAULT 'unit', unit_paise integer, base_paise integer,
+    freight_paise integer, gst_paise integer, claimed_landed_paise integer,
+    freight_disclosed_upfront boolean NOT NULL DEFAULT true, pooled_only boolean NOT NULL DEFAULT false,
+    location text NOT NULL DEFAULT '', remote boolean NOT NULL DEFAULT false,
+    language text NOT NULL DEFAULT 'en', status text NOT NULL DEFAULT 'open',
+    simulated boolean NOT NULL DEFAULT false, source_label text NOT NULL DEFAULT 'owner',
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (quantity IS NULL OR quantity > 0), CHECK (min_quantity IS NULL OR min_quantity > 0),
+    CHECK (unit_paise IS NULL OR unit_paise >= 0))`,
+  `CREATE INDEX IF NOT EXISTS listings_offers_ws_idx ON listings_offers (workspace_id)`,
+  `CREATE INDEX IF NOT EXISTS listings_offers_status_idx ON listings_offers (status)`,
+  `CREATE TABLE IF NOT EXISTS bridge_matches (
+    id text PRIMARY KEY, need_listing_id text NOT NULL REFERENCES listings_needs(id) ON DELETE cascade,
+    offer_listing_id text NOT NULL REFERENCES listings_offers(id) ON DELETE cascade,
+    score integer NOT NULL, reasons jsonb NOT NULL DEFAULT '[]'::jsonb,
+    supplier_view text NOT NULL, customer_view text NOT NULL,
+    status text NOT NULL DEFAULT 'suggested', simulated boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS bridge_matches_need_offer_uq ON bridge_matches (need_listing_id, offer_listing_id)`,
+  `CREATE INDEX IF NOT EXISTS bridge_matches_need_idx ON bridge_matches (need_listing_id)`,
+  `CREATE INDEX IF NOT EXISTS bridge_matches_offer_idx ON bridge_matches (offer_listing_id)`,
+  `CREATE TABLE IF NOT EXISTS background_jobs (
+    id text PRIMARY KEY, workspace_id text REFERENCES workspaces(id) ON DELETE cascade,
+    job_type text NOT NULL, idempotency_key text NOT NULL, payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+    status text NOT NULL DEFAULT 'queued', attempts integer NOT NULL DEFAULT 0,
+    max_attempts integer NOT NULL DEFAULT 3, run_after timestamptz NOT NULL DEFAULT now(),
+    last_error text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+    CHECK (attempts >= 0), CHECK (max_attempts > 0))`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS background_jobs_idem_uq ON background_jobs (idempotency_key)`,
+  `CREATE INDEX IF NOT EXISTS background_jobs_ws_status_idx ON background_jobs (workspace_id, status, run_after)`,
 ];
 
 let initialised: Promise<void> | null = null;
@@ -288,10 +337,10 @@ async function initialiseOnce(): Promise<void> {
   // ~70 DDL statements + seed on every cold serverless instance.
   try {
     const probe: any = await db.execute(
-      sql`select to_regclass('public.agent_workspace_chats') as chats, to_regclass('public.users') as users, to_regclass('public.suppliers') as suppliers`,
+      sql`select to_regclass('public.agent_workspace_chats') as chats, to_regclass('public.users') as users, to_regclass('public.suppliers') as suppliers, to_regclass('public.listings_needs') as needs, to_regclass('public.listings_offers') as offers, to_regclass('public.bridge_matches') as matches, to_regclass('public.background_jobs') as jobs`,
     );
     const row = Array.isArray(probe) ? probe[0] : probe?.rows?.[0];
-    if (row?.chats && row?.users && row?.suppliers) return;
+    if (row?.chats && row?.users && row?.suppliers && row?.needs && row?.offers && row?.matches && row?.jobs) return;
   } catch { /* fall through to full idempotent init */ }
   for (const statement of [...DDL, ...AUTH_DDL, ...AGENT_DDL]) {
     await db.execute(sql.raw(statement));

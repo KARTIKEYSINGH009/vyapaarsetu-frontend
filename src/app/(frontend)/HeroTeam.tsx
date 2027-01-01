@@ -1,8 +1,8 @@
 'use client'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowRight } from 'lucide-react'
 import { agents } from './agents'
 const byName: Record<string, number> = { Echo:0, Pico:1, Kito:2, Moss:3, Aster:4, Tally:5 }
+const shortHint: Record<string,string> = { Kito:'Runs team', Echo:'Finds customers, suppliers', Pico:'Drafts messages', Moss:'Connects both sides', Aster:'Blocks hidden costs', Tally:'Checks maths' }
 type Box = [number, number, number, number];
 type Layer = {
   name: string;
@@ -135,10 +135,8 @@ export default function HeroTeam({ onSelect }: { onSelect?: (i:number)=>void }) 
               onClick={(e)=>{ onSelect?.(byName[name]); if(e.detail!==0&&touch.current&&!(current&&pinned)){e.preventDefault();setActive(layer);pin(true)} else close() }} />
           </div>)})}
       {active && (
-        <div key={active.name} className="crewHint" data-pinned={pinned} style={{'--anchor':`${active.column}%`,bottom:active.row?'46%':'81%'} as CSSProperties}>
-          <strong>{active.name}</strong> · {agents[byName[active.name]][1]}
-          <small>{agents[byName[active.name]][2]}</small>
-          {pinned && <a href="#agents" onClick={close}>Meet {active.name} <ArrowRight size={15} /></a>}
+        <div key={active.name} className="crewHint" data-pinned={pinned} style={{'--anchor':`${active.column}%`,bottom:active.row?'52%':'88%'} as CSSProperties}>
+          <strong>{active.name}</strong> · {shortHint[active.name]}
         </div>)}
     </div>
   )

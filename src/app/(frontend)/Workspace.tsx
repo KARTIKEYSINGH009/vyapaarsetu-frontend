@@ -7,8 +7,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowUp, Box, CircleHelp, Globe, Home, LogOut, Menu, MessageCircle, Mic, PanelRight, Paperclip, Pin,
-  Plus, Search, SquarePen, X,
+  ArrowUp, Box, CheckCircle2, CircleHelp, ClipboardCheck, CreditCard, Globe, Handshake, Home, LayoutDashboard, LogOut, Mail, Menu, MessageCircle, Mic, PanelRight, Paperclip, Pin,
+  Plus, Search, ShieldCheck, SquarePen, Wrench, X,
 } from 'lucide-react'
 import { agents } from './agents'
 import Mascot from './Mascot'
@@ -90,10 +90,13 @@ export default function Workspace({
   const [search, setSearch] = useState('')
   const [sidebar, setSidebar] = useState(false)
   const [panel, setPanel] = useState(false)
-  const [panelTab, setPanelTab] = useState<'suppliers' | 'customers' | 'approvals' | 'records'>('suppliers')
+  const [panelTab, setPanelTab] = useState<'suppliers' | 'customers' | 'approvals' | 'records' | 'browser' | 'services'>('suppliers')
   const [liveMatches, setLiveMatches] = useState<BridgeMatch[]>(matches)
   const [bridgeNote, setBridgeNote] = useState('')
   const [voice, setVoice] = useState(false)
+  const [browserTask, setBrowserTask] = useState('')
+  const [browserDraft, setBrowserDraft] = useState('')
+  const [serviceNote, setServiceNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const feed = useRef<HTMLDivElement>(null)
@@ -176,6 +179,8 @@ export default function Workspace({
     } catch (e) { setBridgeNote(e instanceof Error ? e.message : 'Could not save listing.') } finally { setBusy(false) }
   }
 
+  function openPanel(tab: typeof panelTab) { setPanelTab(tab); setPanel(true); setSidebar(false) }
+
   function persist(thread: Thread) {
     if (sample || judgeMode) return
     fetch('/api/agent/chats', {
@@ -238,14 +243,25 @@ export default function Workspace({
   const visibleThreads = threads.filter((t) => t.title.toLowerCase().includes(search.toLowerCase()))
 
   return (
-    <div className="flex h-dvh w-full overflow-hidden bg-[#fffdf8] text-left text-[#191815]">
-      {/* Icon rail */}
-      <div className="hidden w-14 shrink-0 flex-col items-center gap-1.5 border-r border-[#191815]/8 bg-[#f6f2ea] py-4 md:flex">
-        <a href="/" aria-label="Home" className="grid size-10 place-items-center rounded-xl text-stone-500 hover:bg-white hover:text-[#191815]"><Home size={18} /></a>
-        <button aria-label="Chats" className="grid size-10 place-items-center rounded-xl bg-[#ece6d9] text-[#191815]"><MessageCircle size={18} /></button>
-        <a href="/judge-demo" aria-label="Personal setup" className="grid size-10 place-items-center rounded-xl text-stone-500 hover:bg-white hover:text-[#191815]"><Globe size={18} /></a>
+    <div className="workspace-shell flex h-dvh w-full overflow-hidden bg-[#fffdf8] text-left text-[#191815]">
+      {/* Minimal labelled rail: Dhyey layout, adapted clean */}
+      <nav aria-label="Workspace sections" className="workspace-rail hidden w-[72px] shrink-0 flex-col items-center gap-1 border-r border-[#191815]/8 bg-[#f6f2ea] px-1.5 py-3 md:flex">
+        {([
+          ['Home', Home, () => { location.href = '/' }],
+          ['Workspace', LayoutDashboard, () => { setPanel(false); setSidebar(false) }],
+          ['Matches', Handshake, () => openPanel('customers')],
+          ['Approvals', ClipboardCheck, () => openPanel('approvals')],
+          ['Browser', Globe, () => openPanel('browser')],
+          ['Services', Wrench, () => openPanel('services')],
+        ] as const).map(([label, Icon, action]) => (
+          <button key={label} onClick={action} title={label} aria-label={label}
+            className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-[10px] font-semibold leading-none ${((label === 'Matches' && panel && (panelTab === 'customers' || panelTab === 'suppliers')) || (label === 'Approvals' && panel && panelTab === 'approvals') || (label === 'Browser' && panel && panelTab === 'browser') || (label === 'Services' && panel && panelTab === 'services') || (label === 'Workspace' && !panel)) ? 'bg-white text-[#191815] shadow-sm' : 'text-stone-500 hover:bg-white hover:text-[#191815]'}`}>
+            <Icon size={18} />{label}
+            {label === 'Approvals' && pending.length > 0 && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-[#23403a] text-[9px] text-white">{pending.length}</span>}
+          </button>
+        ))}
         <div className="mt-auto"><span className="grid size-9 place-items-center rounded-full bg-[#ece6d9] text-sm font-semibold uppercase" title={name}>{name[0]}</span></div>
-      </div>
+      </nav>
 
       {/* Sidebar */}
       <aside className={`${sidebar ? 'fixed inset-y-0 left-0 z-40 flex shadow-2xl' : 'hidden'} w-[300px] shrink-0 flex-col border-r border-[#191815]/10 bg-[#f9f6f1] lg:flex`}>
@@ -259,11 +275,11 @@ export default function Workspace({
         </div>
 
         <div className="px-5 pb-2 pt-6 text-sm text-stone-500">Your team</div>
-        <div className="flex items-center gap-1 px-4" role="group" aria-label="Choose an agent">
+        <div className="flex items-center gap-1 px-2" role="group" aria-label="Choose an agent">
           {agents.map(([agentName], i) => (
             <button key={agentName} title={agentName} aria-label={agentName} aria-pressed={agent === i}
               onClick={() => { setAgent(i); setSidebar(false) }}
-              className={`w-10 rounded-full p-1 transition ${agent === i ? 'bg-white shadow-sm ring-1 ring-[#191815]/15' : 'opacity-70 hover:bg-white hover:opacity-100'}`}>
+              className={`w-11 shrink-0 rounded-full p-0.5 transition ${agent === i ? 'bg-white shadow-sm ring-1 ring-[#191815]/15' : 'hover:bg-white'}`}>
               <Mascot index={i} />
             </button>
           ))}
@@ -271,7 +287,7 @@ export default function Workspace({
         <p className="px-5 pt-2 text-sm text-stone-500">{agents[agent][0]}</p>
 
         <nav aria-label="Workspace" className="space-y-1 px-3 pt-4">
-          {([['customers','Matches'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['records','Records']] as const).map(([id,label]) => (
+          {([['customers','Matches'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['browser','Agent browser'],['services','Services'],['records','Records']] as const).map(([id,label]) => (
             <button key={id} onClick={() => { setPanelTab(id); setPanel(true); setSidebar(false) }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white">{label}</button>
           ))}
           <a href="/judge-demo" className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white" onClick={() => { try{localStorage.removeItem('vs-demo');sessionStorage.clear()}catch{} }}>Start over · new business</a>
@@ -329,21 +345,18 @@ export default function Workspace({
       </aside>
 
       {/* Main chat */}
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 bg-[#fffdf8] px-4 py-3 sm:px-6">
+      <main id="main" className="flex min-w-0 flex-1 flex-col">
+        <header className="workspace-header flex items-center gap-3 bg-[#fffdf8] px-4 py-3 sm:px-6">
           <button className="lg:hidden" aria-label="Open sidebar" onClick={() => setSidebar(true)}><Menu size={21} /></button>
-          <span className="w-10"><Mascot index={agent} /></span>
+          <span className="w-14 shrink-0 overflow-visible"><Mascot index={agent} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-semibold tracking-tight">{agents[agent][0]} <span className="ml-1 text-sm font-medium text-stone-500">{agents[agent][1]}</span></p>
+            <p className="whitespace-nowrap text-[17px] font-semibold tracking-tight">{agents[agent][0]} <span className="ml-1 hidden text-sm font-medium text-stone-500 sm:inline">{agents[agent][1]}</span></p>
           </div>
           <Theme />
-          <button aria-label="Pin this chat" title="Pin this chat"
-            onClick={() => { const next = { ...active, pinned: !active.pinned }; setThreads((ts) => ts.map((t) => (t.id === active.id ? next : t))); persist(next) }}
-            className={`grid size-10 place-items-center rounded-xl text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815] ${active.pinned ? 'text-[#191815]' : ''}`}><Pin size={18} /></button>
           <button aria-label="Toggle activity panel" title="Needs your yes and business details"
-            onClick={() => setPanel(!panel)} className="relative grid size-10 place-items-center rounded-xl text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815]">
-            <PanelRight size={19} />
-            {pending.length > 0 && <span className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-[#23403a] text-[11px] font-semibold text-white">{pending.length}</span>}
+            onClick={() => setPanel(!panel)} className="relative flex h-10 items-center gap-2 rounded-xl px-3 font-medium text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815]">
+            <PanelRight size={19} /><span className="hidden sm:inline">Details</span>
+            {pending.length > 0 && <span className="ml-1 grid size-5 shrink-0 place-items-center rounded-full bg-[#23403a] text-[11px] font-semibold text-white">{pending.length}</span>}
           </button>
         </header>
 
@@ -421,12 +434,12 @@ export default function Workspace({
       {panel && (
         <aside className="fixed inset-y-0 right-0 z-40 flex w-[min(360px,92vw)] shrink-0 flex-col overflow-y-auto border-l border-[#191815]/10 bg-[#f9f6f1] shadow-2xl xl:static xl:shadow-none">
           <div className="flex items-center justify-between px-5 pb-2 pt-5">
-            <h2 className="!text-[19px] !font-semibold">Your business</h2>
+            <h2 className="!text-[19px] !font-semibold">{panelTab === 'browser' ? 'Agent browser' : panelTab === 'services' ? 'Services' : panelTab === 'approvals' ? 'Approvals' : 'Your business'}</h2>
             <button aria-label="Close panel" onClick={() => setPanel(false)} className="grid size-9 place-items-center rounded-xl hover:bg-white"><X size={18} /></button>
           </div>
 
           <div className="flex flex-wrap gap-1.5 px-5 pt-3" role="tablist" aria-label="Business panel">
-            {([['suppliers','Suppliers'],['customers','Customers'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['records','Records']] as const).map(([id,label]) => (
+            {([['suppliers','Suppliers'],['customers','Customers'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['browser','Browser'],['services','Services'],['records','Records']] as const).map(([id,label]) => (
               <button key={id} role="tab" aria-selected={panelTab === id} onClick={() => setPanelTab(id)}
                 className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${panelTab === id ? 'bg-[#191815] text-[#f9f6f1]' : 'bg-white text-stone-600 hover:text-[#191815]'}`}>{label}</button>
             ))}
@@ -477,6 +490,59 @@ export default function Workspace({
                   </div>
                 </div>
               ))}
+          </section>
+          )}
+
+          {panelTab === 'browser' && (
+          <section className="px-5 py-4">
+            <p className="text-sm font-semibold">Personal browser for your business</p>
+            <p className="mt-1 text-sm leading-relaxed text-stone-500">Give Echo a research task. Live browsing is not connected in this build, so no site is visited and no evidence is invented. The team prepares the plan and draft findings structure for your approval first.</p>
+            <label className="mt-4 block text-sm font-semibold" htmlFor="browser-task">Research task</label>
+            <textarea id="browser-task" value={browserTask} onChange={(e) => setBrowserTask(e.target.value)} rows={3} maxLength={500}
+              placeholder={`Example: Find ${knowledge.customers || 'potential customers'} for ${knowledge.business || knowledge.offer || 'my business'}${knowledge.location ? ` around ${knowledge.location}` : ''}`}
+              className="mt-2 w-full resize-none rounded-2xl border border-[#191815]/15 bg-white p-3 text-[15px] outline-none placeholder:text-stone-400" />
+            <button disabled={!browserTask.trim()} onClick={() => setBrowserDraft(browserTask.trim())} className="btn black mt-3 !h-10 !text-sm disabled:opacity-35">Prepare research plan</button>
+            {browserDraft && (
+              <div className="mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#191815]/10">
+                <p className="font-bold">Draft plan · waiting for your yes</p>
+                <p className="mt-2 text-sm leading-relaxed text-stone-600">Task: {browserDraft}</p>
+                <dl className="mt-3 space-y-2 text-sm leading-relaxed">
+                  <div><dt className="font-semibold">Sites visited</dt><dd className="text-stone-600">None yet. Live browser not connected.</dd></div>
+                  <div><dt className="font-semibold">Evidence</dt><dd className="text-stone-600">No screenshots or links yet; they will be attached here when browsing is connected.</dd></div>
+                  <div><dt className="font-semibold">Draft findings</dt><dd className="text-stone-600">Echo will compare sources, Aster will flag hidden costs and unsafe claims, Tally will check every number.</dd></div>
+                  <div><dt className="font-semibold">External action</dt><dd className="text-stone-600">Blocked until you approve. Nothing is sent, submitted, bought or paid automatically.</dd></div>
+                </dl>
+                <div className="mt-3 flex gap-2">
+                  <button className="btn black !h-9 flex-1 !text-sm" onClick={() => { setPanelTab('approvals'); setRows((rs) => rs.some((r) => r.id === 'browser-plan') ? rs : [{ id: 'browser-plan', product: `Browser research: ${browserDraft.slice(0, 60)}`, paise: 0, quantity: 1, status: 'Review' }, ...rs]) }}>Send to approvals</button>
+                  <button className="btn outlineBtn !h-9 flex-1 !text-sm" onClick={() => setBrowserDraft('')}>Discard</button>
+                </div>
+              </div>
+            )}
+          </section>
+          )}
+
+          {panelTab === 'services' && (
+          <section className="px-5 py-4">
+            <p className="text-sm font-semibold">Connections, honestly labelled</p>
+            <p className="mt-1 text-sm leading-relaxed text-stone-500">Only connected services act. Everything else stays draft-only or waits for setup.</p>
+            <div className="mt-3 space-y-2">
+              {([
+                ['Business chat', MessageCircle, 'Connected', 'Your six specialists share this workspace memory.', 'Open chat', () => setPanel(false)],
+                ['Agent browser', Globe, 'Not connected', 'Research plans and evidence will live here once live browsing is connected.', 'Open browser', () => setPanelTab('browser')],
+                ['Voice · TinyASR', Mic, 'Connected on-device', 'Language packs download once, then transcription stays on this device.', 'Use voice', () => { setPanel(false); setVoice(true) }],
+                ['WhatsApp', MessageCircle, 'Draft only', 'Pico drafts messages. Nothing is sent without your yes.', 'Draft message', () => { setPanel(false); send('Draft a follow-up message') }],
+                ['Email', Mail, 'Not connected', 'No email provider is connected, so verification and sending are unavailable.', 'Setup note', () => setServiceNote('Email needs a verified sending domain or provider before it can send. No fake delivery is claimed.')],
+                ['Payments', CreditCard, 'Human only', 'Payments are never automatic. You approve and pay yourself.', 'How it works', () => setServiceNote('Aster blocks unsafe or over-ceiling deals. Approved work creates a record only; money movement stays with you.')],
+              ] as const).map(([label, Icon, status, detail, action, onAction]) => (
+                <div key={label} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#191815]/10">
+                  <div className="flex items-center gap-2.5"><Icon size={18} className="text-stone-500" /><p className="font-bold">{label}</p><span className={`ml-auto rounded-full px-2.5 py-1 text-[11px] font-bold ${status.startsWith('Connected') ? 'bg-emerald-50 text-emerald-700' : status === 'Draft only' || status === 'Human only' ? 'bg-amber-50 text-amber-700' : 'bg-stone-100 text-stone-500'}`}>{status}</span></div>
+                  <p className="mt-1.5 text-sm leading-relaxed text-stone-600">{detail}</p>
+                  <button onClick={onAction} className="mt-2.5 rounded-full bg-[#f3efe6] px-3.5 py-1.5 text-sm font-semibold hover:bg-[#ece6d9]">{action}</button>
+                </div>
+              ))}
+            </div>
+            {serviceNote && <p className="mt-3 rounded-2xl bg-[#f3efe6] p-3 text-sm leading-relaxed text-stone-600">{serviceNote}</p>}
+            <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-stone-500"><ShieldCheck size={16} className="mt-0.5 shrink-0" /> No service sends, spends or commits without your approval.</p>
           </section>
           )}
 

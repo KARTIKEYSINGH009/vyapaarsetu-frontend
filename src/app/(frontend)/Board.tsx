@@ -236,7 +236,7 @@ export default function Board({
   )
 
   return (
-    <main
+    <main id="main"
       lang={hi ? 'hi' : 'en'}
       className={`min-h-dvh pb-16 text-left tracking-tight ${
         hi

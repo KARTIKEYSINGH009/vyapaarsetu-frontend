@@ -35,7 +35,9 @@ export async function POST(request: Request) {
     };
     if (memory.quantity <= 0 || memory.ceilingPaise <= 0 || memory.itemLabel === "Not told yet")
       throw new AppError(422, "VALIDATION_ERROR", "Tell us what you need, how many, and your maximum per unit first. The team will not invent quotes.");
-    const result = runSpecialists(memory);
+    let result;
+    try { result = runSpecialists(memory); }
+    catch (e) { throw new AppError(422, "VALIDATION_ERROR", e instanceof Error ? e.message : "No seeded or live quote exists yet."); }
     const runId = `arun-${crypto.randomUUID()}`; const approvalId = `aappr-${crypto.randomUUID()}`;
     await db.insert(agentRuns).values({ id: runId, workspaceId: ctx.activeWorkspace.id, userId: ctx.user.id, storyId: story.id, status: "awaiting_approval", quantity: memory.quantity, ceilingPaise: memory.ceilingPaise, bestSupplier: result.best.supplier, bestLandedPaise: result.best.landedPaise, savingPaise: result.saving.totalPaise, poolFounders: result.pool.founderCount, poolUnits: result.pool.totalUnits, quotes: result.quotes, trace: result.trace, hindiSummary: result.hindiSummary, simulated: true });
     await db.insert(agentApprovals).values({ id: approvalId, workspaceId: ctx.activeWorkspace.id, runId, status: "pending" });
