@@ -4,14 +4,15 @@ import { ArrowUp, MessageCircle, X } from 'lucide-react'
 import Mascot from './Mascot'
 import { agents } from './agents'
 import { type Item, money, offer, saving } from './math'
+import { routeSpecialists, boundChatLog } from '@/lib/task-routing'
 const exampleItem = { quantity: 1000, product: 'food-grade jars', paise: 1500 }
 const prompts = [
-  'Compare suppliers',
-  'Can I get a lower price?',
+  'Find me customers',
+  'Draft a follow-up message',
   'How do I start?',
   'How does pooling work?',
   'Any hidden fees?',
-  'Show the savings',
+  'Calculate my margin',
 ]
 function answer(q: string, i: number, item: Item) {
   const { quantity: n, paise: max, product } = item,
@@ -53,17 +54,17 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /pricing|subscription|plan/i,
-      'Launch pricing includes a subscription plus a 1.5–3% success fee on orders with savings. No fees are charged in this simulation.',
+      'Proposed pricing is a subscription for your six agents, with a success fee only where VyapaarSetu creates measurable value. No fees are charged in this simulation.',
     ],
     [
       /start|request|voice|sign up|how does|how to/i,
-      'Open the dashboard and choose New request. Type or dictate your item, add a quantity and maximum unit price, then compare offers. The judge demo needs no account.',
+      'Tell VyapaarSetu about your business once: what you offer, who you serve, where you work and what you need. Your team then works on it. The judge demo needs no account.',
     ],
     [/role|what do|who|hello|^hi\b|help/i, agents[i][2]],
   ]
   return (
     guide.find(([re]) => re.test(q))?.[1] ||
-    'I can explain this simulation, but I don’t know that detail. Try asking about freight, supplier options, pooling, savings or approval.'
+    'I can explain how your team works, but I do not know that detail yet. Try asking about finding customers, pooling, hidden fees, margins or approval.'
   )
 }
 export default function Chat({
@@ -85,7 +86,10 @@ export default function Chat({
   function send(value: string) {
     const q = value.trim()
     if (!q) return
-    update([...log, { q, a: answer(q, agent, item || exampleItem), i: agent }])
+    // Route the task to the right specialist, whatever the business is.
+    const routed = routeSpecialists(q, agent)[0]
+    set(routed)
+    update(boundChatLog([...log, { q, a: answer(q, routed, item || exampleItem), i: routed }]))
     write('')
   }
   useEffect(() => {
@@ -131,7 +135,7 @@ export default function Chat({
             ))}
           </div>
           <div className="text-sm opacity-75 truncate">
-            Guided chat · {item ? item.product : example ? 'Demo order' : 'Example: 1,000 jars'} ·
+            Guided chat · {item ? item.product : example ? 'Labelled example' : 'Any business · example inside'} ·
             Simulated
           </div>
           <div
@@ -161,7 +165,7 @@ export default function Chat({
             {[
               ...new Set([
                 prompts[agent],
-                item ? 'Show the savings' : 'Compare suppliers',
+                item ? 'Show the savings' : 'Find me customers',
                 'How does approval work?',
               ]),
             ].map((q) => (

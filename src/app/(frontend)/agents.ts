@@ -1,32 +1,32 @@
 export const agents = [
   [
     'Sourcing',
-    'Finds suppliers',
-    'I look through supplier catalogues for the right product, quantity and delivery terms, then shortlist the closest matches.',
+    'Finds people and opportunities',
+    'Whatever your business needs or offers, I find the other side: customers, suppliers, partners and opportunities you do not have connections to.',
   ],
   [
     'Negotiator',
-    'Bargains in parallel',
-    'I negotiate with multiple suppliers at once. I bring competing offers back to the team without going over your limit.',
+    'Drafts and follows up',
+    'I draft messages, counters and follow-ups in your words and language. Nothing is sent or promised without your approval.',
   ],
   [
     'Lead',
     'Runs the team',
-    'Tell me what you need, when you need it and your budget. I turn your brief into a buying plan and bring the final deal back to you.',
+    'Tell me about your business once: what you offer, who you serve, where you work and what you need. I turn it into a plan and bring decisions back to you.',
   ],
   [
     'Pooling',
-    'Unlocks bulk rates',
-    'I group your order with similar requests from nearby founders. You get the volume discount, but keep your own invoice and delivery.',
+    'Connects supply and demand',
+    'I group compatible supply or demand, from pooled orders to shared buyers, so small businesses get scale without losing their own invoice or identity.',
   ],
   [
     'Guard',
-    'Spots hidden costs',
-    'I check the fine print for missing charges and block misleading offers before they reach you.',
+    'Blocks hidden costs and risk',
+    'I check the fine print for hidden charges, unsafe commitments and unproven claims, and block them before they reach you.',
   ],
   [
     'Benchmark',
     'Checks the maths',
-    'I compare the full cost of each offer, including freight and GST, against your ceiling and show exactly what you save.',
+    'I compare prices, margins and full costs, including freight and GST where they apply, and show exactly what you gain or save.',
   ],
 ] as const

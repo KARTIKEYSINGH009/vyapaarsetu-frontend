@@ -26,8 +26,8 @@ const links = [
 const steps = [
   {
     agent: 2,
-    title: 'Tell us what you need',
-    copy: 'Start with a voice note. Your Lead turns the details into a brief for the whole team.',
+    title: 'Tell us about your business',
+    copy: 'Any business, in your own words or voice. One labelled example: a pickle maker needs jars. Your Lead turns your story into a brief for the whole team.',
     rows: [
       ['Food-grade jars', '1,000'],
       ['Maximum per jar', '₹15.00'],
@@ -36,8 +36,8 @@ const steps = [
   },
   {
     agent: 4,
-    title: 'Compare real costs',
-    copy: 'The team finds suppliers and negotiates in parallel. Guard catches hidden freight that puts one offer over budget.',
+    title: 'Connect supply and demand',
+    copy: 'The team finds the other side of your need or offer and compares real costs. In this example, Guard catches hidden freight that puts one offer over budget.',
     rows: [
       ['Shree Packaging', '₹14.45'],
       ['Missing freight', '+ ₹0.95'],
@@ -46,8 +46,8 @@ const steps = [
   },
   {
     agent: 3,
-    title: 'Buy together, pay less',
-    copy: 'Four other founders need the same jars. Pooling combines demand for a better rate, with separate invoices and deliveries.',
+    title: 'Pool together, gain scale',
+    copy: 'Four other founders need the same jars in this example. Pooling combines compatible demand or supply for a better rate, with separate invoices and deliveries.',
     rows: [
       ['Your order', '1,000 jars'],
       ['Four other founders', '4,000 jars'],
@@ -57,7 +57,7 @@ const steps = [
   {
     agent: 5,
     title: 'You have the final say',
-    copy: 'PackPro offers ₹13.90 a jar, including freight and GST. Review the savings and decide. Nothing goes ahead without your approval.',
+    copy: 'In the example, PackPro offers ₹13.90 a jar, including freight and GST. Whatever your business, you review and decide. Nothing goes ahead without your approval.',
     rows: [
       ['1,000 jars × ₹13.90', '₹13,900'],
       ['Your budget', '₹15,000'],
@@ -67,24 +67,28 @@ const steps = [
 ]
 const faq = [
   [
+    'Is VyapaarSetu only for buying and jars?',
+    'No. It is a personal AI team for any business: services, shops, makers, traders, marketplaces and more. It connects any supply with any demand. The pickle and jars case is one labelled example.',
+  ],
+  [
     'Can I place a real order today?',
-    'Not yet. The demo uses simulated suppliers and example orders. You can explore the full buying process without placing an order or paying anything.',
+    'Not yet. Demo suppliers and matches are simulated and labelled. You can explore your team, approvals and records without placing an order or paying anything.',
   ],
   [
     'What do other founders see?',
-    'Your identity, prices and order details stay private. The team pools quantities, not invoices. Each founder gets a separate invoice and delivery.',
+    'Your identity, prices and business details stay private. The team pools compatible supply or demand, not identities. Each owner keeps their own invoice, delivery and decision.',
   ],
   [
     'Can the agents spend my money?',
-    'No. They can find and negotiate deals, but only you can approve a purchase. Declining a deal ends the process without an order.',
+    'No. They can research, draft, calculate and recommend, but only you can approve a commitment, a message or a payment.',
   ],
   [
     'How are savings calculated?',
-    'We subtract the final cost per unit, including freight and GST, from your maximum price and multiply by your quantity. At ₹13.90 instead of ₹15 for 1,000 jars, that’s ₹1,100.',
+    'Deterministic code, never an LLM, does the maths. In the labelled example, ₹15.00 minus ₹13.90, including freight and GST, times 1,000 jars is exactly ₹1,100 saved.',
   ],
   [
     'Which languages are supported?',
-    'Hindi voice, memory confirmation and Suno read-back are live in the personal agent, with regional language labels for Marathi, Tamil, Telugu and Bengali. Suppliers in the demo are simulated.',
+    'On-device TinyASR voice is live in Hindi, Marathi, Tamil, Telugu and Bengali packs, with Hindi and English interface copy and Suno read-back. Full interface translation for every language is not claimed yet.',
   ],
 ]
 export function Brand() {
@@ -167,7 +171,7 @@ function Quote({ step }: { step: number }) {
         </span>
         <div>
           <strong>{agents[agent][0]}</strong>
-          <small>Example order · 0{step + 1} / 04</small>
+          <small>Labelled example · 0{step + 1} / 04</small>
         </div>
       </div>
       {rows.map(([name, cost]) => (
@@ -194,11 +198,11 @@ function Demo({ close }: { close: () => void }) {
       onClick={(e) => {
         if (e.target === ref.current) close()
       }}
-      aria-label="Interactive order demo"
+      aria-label="Interactive labelled example"
     >
       <div className="demo">
         <div className="flex justify-between items-center">
-          <small>Simulated supplier demo</small>
+          <small>Simulated example · any business works</small>
           <button aria-label="Close demo" onClick={close}>
             <X />
           </button>
@@ -242,7 +246,7 @@ function Demo({ close }: { close: () => void }) {
               )}
               {step < 3 ? (
                 <button className="btn black ml-auto" onClick={() => set(step + 1)}>
-                  {['Find suppliers', 'Pool orders', 'Review deal'][step]} <ArrowRight size={18} />
+                  {['Connect supply and demand', 'Pool together', 'Review and decide'][step]} <ArrowRight size={18} />
                 </button>
               ) : (
                 <>
@@ -278,11 +282,11 @@ export default function App() {
         <section className="hero">
           <div className="intro">
             <h1>
-              Small orders.
+              Any business.
               <br />
-              Big buying{' '}
+              Your own{' '}
               <em>
-                power.
+                team.
                 <svg viewBox="0 0 245 18" preserveAspectRatio="none" aria-hidden="true">
                   <path
                     fill="currentColor"
@@ -292,8 +296,8 @@ export default function App() {
               </em>
             </h1>
             <p>
-              Six AI agents source suppliers, negotiate prices, and pool orders to get your small
-              business bulk rates.
+              Six AI specialists learn your business once, then find customers, suppliers and
+              opportunities, connect supply with demand, and work while you approve.
             </p>
             <div className="actions">
               {play}
@@ -311,11 +315,11 @@ export default function App() {
         <section id="how" className="dark">
           <div className="wrap split">
             <div>
-              <small>How it works</small>
+              <small>How it works · labelled example</small>
               <h2>
-                One request.
+                Tell it once.
                 <br />
-                One <em>better deal.</em>
+                Your team <em>works.</em>
               </h2>
               {steps.map(({ title, copy }, i) => (
                 <div className="step" key={title}>
@@ -357,13 +361,13 @@ export default function App() {
         </section>
         <div className="wrap split info">
           <section id="pricing">
-            <small>Launch pricing</small>
+            <small>Proposed pricing · no billing today</small>
             <h2>
               Pricing, <em>plainly.</em>
             </h2>
             <p>
-              A subscription for your six agents, plus a 1.5–3% success fee only on orders where we
-              save you money. We’ll confirm your rate before any charge.
+              Proposed pricing: a subscription for your six agents, plus a success fee only where
+              VyapaarSetu creates measurable value. We confirm your rate before any charge.
             </p>
             <Signup />
           </section>

@@ -4,8 +4,8 @@ import { ArrowLeft, ArrowRight, Check, Copy, ShieldCheck } from 'lucide-react'
 import { COPY, Decision, Loading, Quotes, Shell, TEAM, whole, rupees, type Lang } from '../agent-ui'
 import Mascot from '../Mascot'
 import TinyAsrVoice from '../tinyasr-voice'
-import Board from '../Board'
-import { MATCHES_NOTE, agentJobs, deriveIntents } from '@/lib/intents'
+import Workspace from '../Workspace'
+import { MATCHES_NOTE, deriveIntents } from '@/lib/intents'
 import { EMPTY_KNOWLEDGE, ROLE_FOCUS, ROLES, inferRole, isProcurementRole, missingEssentials, missingKnowledge, parseJudgeStory, scaledQuotes, type JudgeKnowledge } from '@/lib/judge-knowledge'
 
 const STEPS = ['Language & name', 'Your role', 'Your aim', 'Your story', 'Location & clarify', 'Your focus', 'Confirm', 'Team at work', 'Dashboard']
@@ -93,13 +93,13 @@ export default function JudgeDemo() {
     window.speechSynthesis.speak(u)
   }
 
-  if (error) return <main className="p-10 text-center">{error}</main>
-  if (!data) return <Loading lang={lang} />
+  // Onboarding never blocks on the demo API: canonical simulated quotes are the fallback.
+  const demoData = data || { quotes: [{ supplier: 'Shree Packaging', landedPaise: 1540, claimedLandedPaise: 1445 }, { supplier: 'JarWala', landedPaise: 1460 }, { supplier: 'PackPro', landedPaise: 1390 }] }
 
   const procurement = isProcurementRole(k.businessType)
   const quantity = k.quantity ?? 0
   const ceiling = k.ceilingPaise ?? 0
-  const quotes = ceiling > 0 ? scaledQuotes<any>(data.quotes, ceiling) : []
+  const quotes = ceiling > 0 ? scaledQuotes<any>(demoData.quotes, ceiling) : []
   const best = [...quotes].filter((q: any) => !q.blocked).sort((a: any, b: any) => a.landedPaise - b.landedPaise)[0] || { supplier: 'PackPro', landedPaise: 0 }
   const totalPaise = best.landedPaise * quantity
   const savingPaise = Math.max(0, (ceiling - best.landedPaise) * quantity)
@@ -335,45 +335,14 @@ export default function JudgeDemo() {
 
           {step === 8 && (
             <div>
-              {/* Exact Board dashboard first — its header is the only header. */}
-              <Board key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode talkHref="#judge-team"
+              {/* Exact workspace dashboard first: same chat-first component as signed-in, no sign-in. */}
+              <Workspace key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode
                 onDecide={(status) => setDecided(status === 'Approved' ? 'approved' : 'declined')}
+                knowledge={{ business: k.business, role: k.businessType, aim: k.aim, focus: k.focus, customers: k.customers, location: k.location, offer: k.businessType === 'Marketplace' ? k.category : k.products, need: k.item }}
+                intents={deriveIntents(k)} matchesNote={MATCHES_NOTE}
+                moneyNote={procurement ? `Best safe price ${rupees(best.landedPaise)}, total ${whole(totalPaise)}, saving ${whole(savingPaise)}. Simulated example.` : k.businessType === 'Marketplace' ? `Fee model: ${k.feeModel}. No live transactions yet.` : k.businessType === 'Seller' ? `Target margin ${k.margin}, protected by Guard.` : 'No payments move without your yes. Records build as work completes.'}
                 initial={procurement ? [{ id: 'judge-deal', product: k.item, paise: ceiling, quantity, status: 'Review' }] : []} />
               <div id="judge-team" className="mx-auto w-[91%] max-w-[1240px] scroll-mt-6 pb-4 text-left">
-              <div className="grid gap-3 sm:grid-cols-3">
-                {[
-                  [`${k.businessType} focus`, k.focus, k.focus ? 'active' : 'needs_input'],
-                  ['Current need', procurement ? `${quantity.toLocaleString('en-IN')} × ${k.item}` : k.item, k.item ? 'active' : 'needs_input'],
-                  ['Customers', k.customers, k.customers ? 'known' : 'needs_input'],
-                ].map(([label, value, status]) => (
-                  <div key={label} className="border-t-2 border-[#191815] pt-3">
-                    <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">{label}</p>
-                    <p className="mt-1 font-semibold">{value || 'Not told yet'}</p>
-                    <p className={`text-[13px] font-bold uppercase tracking-wide ${status === 'needs_input' ? 'text-[#cd3912]' : 'text-stone-500'}`}>{status}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-2">
-                <div className="border-t-2 border-[#191815] pt-4">
-                  <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">Needs your attention</p>
-                  <p className="mt-2 font-semibold">{procurement ? 'One deal waits for your yes above.' : `${k.focus} — drafts wait for your yes. Nothing is sent without it.`}</p>
-                  <p className="mt-1 text-[15px] text-stone-500">{MATCHES_NOTE}</p>
-                </div>
-                <div className="border-t-2 border-[#191815] pt-4">
-                  <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">Your supply and demand</p>
-                  {deriveIntents(k).map((i) => (
-                    <p key={i.side + i.what} className="mt-2 text-[15px]"><span className="font-bold uppercase text-[#cd3912]">{i.side}</span> · <span className="font-semibold">{i.what}</span> — {i.detail} <span className="text-stone-500">({i.status})</span></p>
-                  ))}
-                </div>
-                <div className="border-t-2 border-[#191815] pt-4">
-                  <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">Money</p>
-                  <p className="mt-2 font-semibold">{procurement ? `Best safe price ${rupees(best.landedPaise)}, total ${whole(totalPaise)}, saving ${whole(savingPaise)}.` : k.businessType === 'Marketplace' ? `Fee model: ${k.feeModel}. No live transactions yet.` : k.businessType === 'Seller' ? `Target margin ${k.margin}, protected by Guard.` : 'No payments move without your yes. Records build as work completes.'}</p>
-                </div>
-                <div className="border-t-2 border-[#191815] pt-4">
-                  <p className="text-[13px] font-bold uppercase tracking-[0.12em] text-stone-500">Quick actions</p>
-                  <p className="mt-2 text-[15px] text-stone-500">Talk to your team above, approve or decline, or start again below. {agentJobs(k).filter((j) => j.status === 'needs_input').length} agent jobs need your input — the team asks, never guesses.</p>
-                </div>
-              </div>
               {decided && (
                 <p className="mt-5 flex items-center gap-2 font-semibold text-[#cd3912]">
                   <Check size={18} /> {decided === 'approved' ? `${t.poDone} · ${quantity.toLocaleString('en-IN')} × ${k.item} · ${best.supplier} · ${whole(totalPaise)}. ${t.poNote}` : t.rejected}

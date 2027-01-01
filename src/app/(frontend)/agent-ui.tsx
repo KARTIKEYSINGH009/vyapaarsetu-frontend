@@ -13,11 +13,11 @@ export const whole = (paise: number) => `₹${Math.round(paise / 100).toLocaleSt
 // Guard 4, Benchmark 5.
 export const TEAM = [
   { name: 'Lead', mascot: 2, en: 'Runs the team', hi: 'टीम चलाता है' },
-  { name: 'Sourcing', mascot: 0, en: 'Finds suppliers', hi: 'सप्लायर ढूँढता है' },
-  { name: 'Negotiator', mascot: 1, en: 'Drafts counters', hi: 'जवाब लिखता है' },
-  { name: 'Pooling', mascot: 3, en: 'Joins buyers', hi: 'खरीदार जोड़ता है' },
-  { name: 'Guard', mascot: 4, en: 'Blocks bad prices', hi: 'गलत दाम रोकता है' },
-  { name: 'Benchmark', mascot: 5, en: 'Checks the price', hi: 'दाम जाँचता है' },
+  { name: 'Sourcing', mascot: 0, en: 'Finds people and opportunities', hi: 'लोग और मौके ढूँढता है' },
+  { name: 'Negotiator', mascot: 1, en: 'Drafts and follows up', hi: 'संदेश लिखता है' },
+  { name: 'Pooling', mascot: 3, en: 'Connects supply and demand', hi: 'माँग और आपूर्ति जोड़ता है' },
+  { name: 'Guard', mascot: 4, en: 'Blocks hidden costs', hi: 'छिपे खर्च रोकता है' },
+  { name: 'Benchmark', mascot: 5, en: 'Checks the maths', hi: 'हिसाब जाँचता है' },
 ]
 
 export const COPY = {

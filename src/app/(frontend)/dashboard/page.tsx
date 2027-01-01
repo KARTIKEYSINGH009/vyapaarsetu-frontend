@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { auth } from '@/lib/app-auth'
-import Board from '../Board'
+import Workspace from '../Workspace'
 export default async function Dashboard() {
   const active = await auth.session()
   if (!active) redirect('/login')
@@ -15,5 +15,5 @@ export default async function Dashboard() {
     depth: 0,
     select: { product: true, quantity: true, paise: true, status: true, createdAt: true },
   })
-  return <Board name={user.name} initial={docs} />
+  return <Workspace name={user.name} initial={docs} />
 }

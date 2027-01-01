@@ -1,21 +1,18 @@
-# VyapaarSetu Frontend
-
-UI sync and binary assets for VyapaarSetu. The full merged app that
-runs live, and the repo link to submit, is `vyapaarsetu-backend`.
-This repo mirrors Kartikey exact UI, agent-flow, and judge-demo
-surfaces plus `public/` mascot and original film assets, so Dhyey and
-Khushi can fork and PR UI/demo fixes. Backend logic, money maths,
-auth, and Neon live in the backend repo; do not duplicate them here.
+# VyapaarSetu
 
 **Tell your business story once. Six specialist AI workers run the rest.**
 
-VyapaarSetu is a business owner's personal AI agent. The owner tells it
-about the business once, in their own language, and a team of six
-specialists works on their behalf: **Lead** runs the team, **Sourcing**
-finds suppliers, **Negotiator** drafts counters, **Pooling** joins
-buyers for bulk prices, **Guard** blocks hidden charges and unsafe
-commitments, and **Benchmark** checks prices. The owner only approves,
-in simple words. Nothing commits, sends, or spends without that approval.
+VyapaarSetu is a personal AI team for **any** business owner, especially
+anyone without connections, business knowledge, or people to do the work.
+The owner tells it about the business once, in their own words or voice,
+and six specialists work on their behalf: **Lead** runs the team,
+**Sourcing** finds people and opportunities, **Negotiator** drafts and
+follows up, **Pooling** connects supply and demand at scale, **Guard**
+blocks hidden charges and unsafe commitments, and **Benchmark** checks
+prices and margins. Its core connects **any supply with any demand**;
+the pickle-and-jars case is one labelled example, never a default. The
+owner only approves, in simple words. Nothing commits, sends, or spends
+without that approval. Unknown business facts are asked, never invented.
 
 Built for **GHCI 27** (AnitaB.org India) by **TEAM SON** - Dhyey Patel
 (lead), Kartikey Singh, Khushi Purwar - under the theme
@@ -33,7 +30,7 @@ platform that does automated work itself, starting with vyapaar.
 | Judge demo (read-only, no login) | https://vyapaarsetu-ai.vercel.app/judge-demo |
 | Personal agent (sign-in) | https://vyapaarsetu-ai.vercel.app/agent-flow |
 | Frontend / UI + assets repo | https://github.com/KARTIKEYSINGH009/vyapaarsetu-frontend |
-| Full merged app (submit that link) | https://github.com/KARTIKEYSINGH009/vyapaarsetu-backend |
+| This repo (full merged app, submit this link) | https://github.com/KARTIKEYSINGH009/vyapaarsetu-backend |
 
 ## Honest state
 
@@ -43,7 +40,7 @@ platform that does automated work itself, starting with vyapaar.
 - Money is **deterministic integer-paise code**, never LLM arithmetic.
   Specialists are deterministic today and LLM-ready; extraction and
   negotiation use a scripted fallback until an LLM key is added.
-- Canonical demo numbers, everywhere, no exceptions: 1,000 food-grade
+- Canonical labelled-example numbers, everywhere they appear: 1,000 food-grade
   jars, ceiling **₹15.00**, Shree Packaging **₹15.40 blocked** by
   Guard (claimed ₹14.45, hidden freight), JarWala **₹14.60** solo,
   PackPro **₹13.90** pooled, pool **5 founders / 5,000 units**,
@@ -107,3 +104,20 @@ All three must pass before a pull request is ready for review.
 agent - `/dashboard`, `/app` portal - `/preview` redirects to
 `/judge-demo` - `/login`, `/signup` - `/api/*` backend.
 
+## Contributing
+
+Dhyey and Khushi: fork, branch, fix, pull request. Full workflow,
+locked rules, and your areas (UI + demo) are in
+[CONTRIBUTING.md](CONTRIBUTING.md). **Do not touch the landing page
+exact UI or Kartikey's original film without Kartikey's explicit
+approval.**
+
+## Team contributions
+
+TEAM SON: Dhyey Patel (lead), Kartikey Singh, Khushi Purwar. Specialist
+task routing, bounded chat-history validation, and the release-check
+discipline in `docs/RELEASE-CHECKS.md` were adapted from Dhyey's
+VyapaarSetu repository (github.com/DhyeyPatel007/vyapaarsetu) and
+generalised from procurement-only to any business. The chat-first
+workspace dashboard is shared by the signed-in dashboard and the judge
+demo; judge mode saves nothing.
