@@ -52,6 +52,15 @@ test('final sweep: clean agents only, no cutout asset references', () => {
   assert.match(readFileSync('src/app/(frontend)/Mascot.tsx', 'utf8'), /agents-v2/)
 })
 
+test('landing hero: intact team group, not separated individual layout', () => {
+  const hero = readFileSync('src/app/(frontend)/HeroTeam.tsx', 'utf8')
+  assert.match(hero, /\/team-intact\.webp/)
+  assert.doesNotMatch(hero, /agents-v2|crewMember|layers\.map/)
+  const css = readFileSync('src/app/(frontend)/styles.css', 'utf8')
+  assert.match(css, /\.heroTeamIntact/)
+  assert.match(css, /heroTeamFloat/)
+})
+
 test('final sweep: legacy mutations retired, auth action pages exist', () => {
   for (const r of ['approve', 'reject', 'intent', 'pool/join', 'negotiate']) {
     assert.match(readFileSync(`src/app/api/${r}/route.ts`, 'utf8'), /LEGACY_RETIRED|410/, r)
