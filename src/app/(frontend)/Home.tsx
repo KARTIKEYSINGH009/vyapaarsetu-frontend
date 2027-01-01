@@ -5,7 +5,7 @@ import Chat from './Chat'
 import Theme from './Theme'
 import LanguageToggle, { useLanguage, type LanguageCode } from './Language'
 import Mascot from './Mascot'
-import { StudioLedgeHero } from '../../components/hero/StudioLedgeHero'
+import { TableHero } from '../../components/hero/TableHero'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Menu, Play, Plus, X } from 'lucide-react'
 
@@ -304,7 +304,7 @@ export default function App() {
       </div>
       <div className="exact-hero">
         <Header language={language} choose={chooseLanguage} />
-        <StudioLedgeHero ctaHref="/signup" />
+        <TableHero ctaHref="/signup" />
       </div>
       <main>
         <section id="how" className="dark">

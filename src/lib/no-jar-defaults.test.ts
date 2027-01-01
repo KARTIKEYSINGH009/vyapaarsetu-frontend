@@ -44,17 +44,20 @@ test("exact ZIP UI carries the Business Bridge aim without old defaults", () => 
   assert.match(text, /Checks the maths/);
 });
 
-test("hero is the exact Gemini Studio Ledge composition", () => {
+test("hero is the exact table composition Kartikey approved", () => {
   const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
-  const hero = readFileSync("src/components/hero/StudioLedgeHero.tsx", "utf8");
+  const hero = readFileSync("src/components/hero/TableHero.tsx", "utf8");
   const agents = readFileSync("src/components/hero/studioAgents.ts", "utf8");
-  // Kartikey 2 Jan 2027: Studio Ledge screenshot exactly, quality intact.
-  // Only anchor and honest-copy fixes; headline, ledge and names preserved.
-  assert.doesNotMatch(home, /Ask once|hero-ask-once|BridgeStory/);
-  assert.match(home, /StudioLedgeHero ctaHref="\/signup"/);
-  assert.match(hero, /Your personal business team\./);
-  assert.match(hero, /Ready for your yes\./);
-  assert.match(hero, /oakLedge/);
+  // Kartikey 2 Jan 2027: table hero exactly, VyapaarSetu branding,
+  // no agents.co, no fake trusted logos, both-sides copy.
+  assert.match(home, /TableHero ctaHref="\/signup"/);
+  assert.match(hero, /Ask once\./);
+  assert.match(hero, /Just approve\./);
+  assert.match(hero, /customers and suppliers/);
+  assert.match(hero, /BUSINESS/);
+  assert.match(hero, /ONE CLEAR YES/);
+  assert.match(hero, /APPROVED/);
+  assert.doesNotMatch(hero, /agents\.co|Trusted by|Book a de/);
   assert.match(agents, /body0\.webp/);
   assert.match(agents, /body5\.webp/);
   assert.doesNotMatch(agents, /real suppliers/);
