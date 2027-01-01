@@ -20,6 +20,19 @@
   --bs-hair: #2c221b;
   --bs-shadow: rgba(35, 25, 16, 0.16);
   --bs-agent-filter: none;
+  --bs-wood-top: #d8af7c;
+  --bs-plank-a: #cfa26c;
+  --bs-plank-b: #c08f57;
+  --bs-wood-fascia: #9a6a3f;
+  --bs-wood-dark: #6f4a2c;
+  --bs-wood-rail: #8a5a34;
+  --bs-wood-post: #7a4e2e;
+  --bs-cable: #4b3a2c;
+  --bs-stitch: #f3e3c2;
+  --bs-grass: #7d9b6a;
+  --bs-grass-deep: #5d7d4e;
+  --bs-earth: #b08a5e;
+  --bs-stream: #b9cdc0;
 
   position: relative;
   width: 100%;
@@ -57,6 +70,19 @@
   --bs-hair: #19130e;
   --bs-shadow: rgba(0, 0, 0, 0.44);
   --bs-agent-filter: brightness(0.94) contrast(1.03) saturate(0.96);
+  --bs-wood-top: #8a6844;
+  --bs-plank-a: #7d5f3c;
+  --bs-plank-b: #6e5233;
+  --bs-wood-fascia: #5d4128;
+  --bs-wood-dark: #3f2c1c;
+  --bs-wood-rail: #6b4a2e;
+  --bs-wood-post: #5d3f26;
+  --bs-cable: #c9b394;
+  --bs-stitch: #d9c49a;
+  --bs-grass: #4c6344;
+  --bs-grass-deep: #3a4f34;
+  --bs-earth: #6e563c;
+  --bs-stream: #33473e;
 }
 
 /* Top story band */
@@ -68,6 +94,7 @@
 }
 
 .storyControls {
+  padding-left: clamp(0px, 3vw, 44px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -230,7 +257,7 @@
 
 .inlineBlock { font-weight: 700; color: var(--bs-block); }
 
-/* Ground scene */
+/* Ground scene: banks, bridge structure, agents standing on the deck */
 .scene {
   align-self: center;
   width: 100%;
@@ -239,7 +266,7 @@
   grid-template-columns: minmax(96px, 132px) 1fr minmax(96px, 132px);
   align-items: end;
   gap: 8px;
-  padding: 16px 4px 8px;
+  padding: 16px 4px 26px;
   background: transparent;
 }
 
@@ -248,6 +275,8 @@
   flex-direction: column;
   align-items: center;
   position: relative;
+  z-index: 2;
+  padding-bottom: 48px;
 }
 
 .bankBadge {
@@ -280,56 +309,146 @@
 .tote { fill: #f4ede2; stroke: var(--bs-orange); stroke-width: 1.5; }
 .toteHandle { stroke: var(--bs-orange); }
 
-.bankTitle { font-size: 12px; font-weight: 700; color: var(--bs-ink); margin-top: 2px; }
+.bankTitle {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--bs-ink);
+  white-space: nowrap;
+}
 
 .bridgeWrap {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  min-height: 188px;
+  min-height: 292px;
 }
 
-.bridgeSvg {
+/* The bridge drawing spans bank to bank, wider than the agent column.
+   Fixed aspect keeps planks, posts and rails undistorted. */
+.bridgeSvg,
+.bridgeFrontSvg {
   position: absolute;
-  inset: -12px -6px 10px -6px;
-  width: calc(100% + 12px);
-  height: calc(100% + 2px);
+  left: 50%;
+  bottom: -20px;
+  transform: translateX(-50%);
+  width: min(900px, calc(100% + 276px));
+  aspect-ratio: 600 / 300;
   pointer-events: none;
-  z-index: 1;
 }
+.bridgeSvg { z-index: 1; }
+.bridgeFrontSvg { z-index: 4; }
 
-.scanLine { stroke: var(--bs-orange); stroke-width: 3; stroke-dasharray: 6 6; transform-box: fill-box; transform-origin: left center; }
-.archMain { fill: none; stroke: var(--bs-deck-edge); stroke-width: 5; stroke-linecap: round; }
-.laneGoods { fill: none; stroke: var(--bs-sage); stroke-width: 2.5; stroke-dasharray: 5 5; }
-.lanePay { fill: none; stroke: var(--bs-orange); stroke-width: 2.5; stroke-dasharray: 5 5; }
+/* Banks and landscape */
+.bankEarth { fill: var(--bs-earth); }
+.bankGrass { fill: var(--bs-grass); }
+.stream { fill: var(--bs-stream); }
+.streamLine { fill: none; stroke: var(--bs-sage); stroke-width: 2; stroke-linecap: round; opacity: 0.7; }
+.bush circle { fill: var(--bs-grass-deep); }
+.bush circle:nth-child(2) { fill: var(--bs-grass); }
+.grassTuft { stroke: var(--bs-grass-deep); stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.stall rect:first-child { fill: #f1e4cd; stroke: var(--bs-wood-dark); stroke-width: 2; }
+.stallRoof { fill: var(--bs-orange); }
+.stallBox { fill: #c89d68; stroke: #7d5932; stroke-width: 1.4; }
+.tree circle { fill: var(--bs-grass); }
+.tree circle:nth-child(3) { fill: var(--bs-grass-deep); }
+.treeTrunk { fill: var(--bs-wood-dark); }
+
+/* Piers, arch rib, deck */
+.pier path:first-child,
+.pier path:nth-child(2) { fill: var(--bs-wood-post); }
+.pierBrace { stroke: var(--bs-wood-dark); stroke-width: 5; stroke-linecap: round; }
+.footing { fill: var(--bs-deck-edge); }
+.archRib { fill: none; stroke: var(--bs-wood-dark); stroke-width: 13; stroke-linecap: round; }
+.archRibThin { fill: none; stroke: var(--bs-wood-fascia); stroke-width: 5; stroke-linecap: round; }
+.deckFascia { fill: var(--bs-wood-fascia); }
+.fasciaStitch { fill: none; stroke: var(--bs-stitch); stroke-width: 2.4; stroke-dasharray: 7 6; stroke-linecap: round; }
+.deckTop { fill: var(--bs-wood-top); }
+.plankA { fill: var(--bs-plank-a); stroke: var(--bs-wood-dark); stroke-width: 1.1; }
+.plankB { fill: var(--bs-plank-b); stroke: var(--bs-wood-dark); stroke-width: 1.1; }
+.deckSeam { fill: none; stroke: var(--bs-wood-dark); stroke-width: 1.2; opacity: 0.55; }
+.deckEdgeBack { fill: none; stroke: var(--bs-wood-dark); stroke-width: 3.5; stroke-linecap: round; }
+.deckEdgeFront { fill: none; stroke: var(--bs-wood-dark); stroke-width: 4.5; stroke-linecap: round; }
+
+/* Rails, posts, cables */
+.baluster { stroke: var(--bs-wood-post); stroke-width: 2.6; stroke-linecap: round; }
+.balusterFront { stroke: var(--bs-wood-post); stroke-width: 2.8; stroke-linecap: round; }
+.railMid { fill: none; stroke: var(--bs-wood-rail); stroke-width: 4.5; stroke-linecap: round; }
+.railTop { fill: none; stroke: var(--bs-wood-rail); stroke-width: 7; stroke-linecap: round; }
+.railMidFront { fill: none; stroke: var(--bs-wood-rail); stroke-width: 5; stroke-linecap: round; }
+.railTopFront { fill: none; stroke: var(--bs-wood-rail); stroke-width: 8; stroke-linecap: round; }
+.post { fill: var(--bs-wood-post); }
+.postFront { fill: var(--bs-wood-post); }
+.postCap { fill: var(--bs-wood-rail); stroke: var(--bs-wood-dark); stroke-width: 1.2; }
+.pylon { fill: var(--bs-wood-post); }
+.cable { fill: none; stroke: var(--bs-cable); stroke-width: 2.4; stroke-linecap: round; }
+.brace { stroke: var(--bs-cable); stroke-width: 1.8; opacity: 0.75; }
+
+/* Echo search lines + deck route lanes: stitched, with arrowheads */
+.scanLine {
+  fill: none;
+  stroke: var(--bs-orange);
+  stroke-width: 3;
+  stroke-dasharray: 1 7;
+  stroke-linecap: round;
+}
+.arrowHead { fill: var(--bs-orange); }
+.laneGoods { fill: none; stroke: var(--bs-sage); stroke-width: 3; stroke-dasharray: 8 6; stroke-linecap: round; }
+.laneOrder { fill: none; stroke: var(--bs-ink); stroke-width: 3; stroke-dasharray: 8 6; stroke-linecap: round; }
+.lanePay { fill: none; stroke: var(--bs-orange); stroke-width: 3; stroke-dasharray: 8 6; stroke-linecap: round; }
 
 .token {
   position: absolute;
   left: 0;
   top: 0;
   z-index: 15;
-  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
   pointer-events: none;
   border: 1.5px solid var(--bs-ink);
+  box-shadow: 0 3px 8px var(--bs-shadow);
 }
 
 .tokenOrder { background: var(--bs-slip); color: var(--bs-ink); }
 .tokenGoods { background: var(--bs-sage); color: #fffdf9; border-color: var(--bs-sage); }
 .tokenPay { background: var(--bs-orange); color: #fffdf9; border-color: var(--bs-orange); }
+.tokenDoc {
+  width: 9px; height: 11px; border-radius: 2px;
+  background: #fffdf9; border: 1.6px solid var(--bs-ink);
+  box-shadow: inset 0 -4px 0 var(--bs-border);
+}
+.tokenBox {
+  width: 11px; height: 11px; border-radius: 2px;
+  background: #d9a866; border: 1.6px solid #7d5932;
+  box-shadow: inset 0 4px 0 rgba(125, 89, 50, 0.55);
+}
+.tokenCoin {
+  display: inline-grid; place-items: center;
+  width: 15px; height: 15px; border-radius: 50%;
+  background: #f3c969; color: #6f4a2c; font-size: 10px;
+  border: 1.6px solid #a97a2c;
+}
 
 /* Six full-body RGBA felt teammates — zero crop, transform-origin at feet */
 .agentsRow {
   position: relative;
-  z-index: 3;
+  z-index: 5;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 2px;
   align-items: end;
+  /* feet land on the deck; names sit on the front fascia */
+  padding-bottom: 58px;
 }
 
 .agentSlot { position: relative; display: flex; flex-direction: column; align-items: center; transform-origin: center bottom; }
@@ -359,7 +478,7 @@
 
 .sprite {
   position: relative;
-  width: clamp(64px, 6.6vw, 112px);
+  width: clamp(64px, 7vw, 122px);
   aspect-ratio: 1 / 1;
   transform-origin: center bottom;
   display: block;
@@ -438,10 +557,14 @@
 }
 
 .agentName {
-  margin-top: 5px;
+  margin-top: 7px;
   font-size: 11.5px;
-  font-weight: 700;
-  color: var(--bs-ink);
+  font-weight: 800;
+  color: #fff7e8;
+  text-shadow: 0 1px 2px rgba(35, 25, 16, 0.5);
+  background: rgba(63, 44, 28, 0.38);
+  padding: 0 5px;
+  border-radius: 999px;
 }
 
 .fallback {
@@ -507,6 +630,10 @@
 @media (max-width: 1023px) {
   .stage { padding-top: 10px; }
   .scene { grid-template-columns: minmax(72px, 96px) 1fr minmax(72px, 96px); }
+  .bridgeWrap { min-height: 240px; }
+  .bridgeSvg, .bridgeFrontSvg { width: min(760px, calc(100% + 210px)); bottom: -18px; }
+  .agentsRow { padding-bottom: 42px; }
+  .bank { padding-bottom: 30px; }
   .sprite { width: clamp(46px, 8vw, 68px); }
 }
 
@@ -524,7 +651,11 @@
   }
   .scene > .bank:first-child { grid-area: supply; }
   .scene > .bank:last-child { grid-area: demand; }
-  .bridgeWrap { grid-area: bridge; min-height: 104px; }
+  .bridgeWrap { grid-area: bridge; min-height: 196px; }
+  .bridgeSvg, .bridgeFrontSvg { width: calc(100% + 16px); bottom: -12px; }
+  .agentsRow { padding-bottom: 38px; }
+  .bank { padding-bottom: 20px; }
+  .bankTitle { color: var(--bs-ink); text-shadow: none; }
   .peopleSvg { max-width: 82px; }
   .sprite { width: min(13.5vw, 56px); }
   .agentName { font-size: 10px; }
@@ -535,7 +666,10 @@
 .reduced [data-panel] { opacity: 0 !important; visibility: hidden !important; }
 .reduced [data-panel='done'] { opacity: 1 !important; visibility: visible !important; transform: none !important; }
 .reduced [data-bank-badge] { opacity: 1 !important; visibility: visible !important; }
-.reduced .archMain, .reduced .laneGoods, .reduced .lanePay { stroke-dashoffset: 0 !important; opacity: 1 !important; }
+.reduced [data-bridge-build], .reduced [data-bridge-plank], .reduced [data-bridge-post] {
+  opacity: 1 !important; visibility: visible !important; transform: none !important;
+}
+.reduced .laneGoods, .reduced .laneOrder, .reduced .lanePay { opacity: 0 !important; }
 .reduced .scanLine { opacity: 0 !important; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -61,5 +61,11 @@ test("hero uses exact Gemini BridgeStory with body0-body5 avatars", () => {
   assert.match(bridge, /data-eye/);
   assert.match(bridgeCss, /background: transparent/);
   assert.doesNotMatch(bridgeCss, /linear-gradient|radial-gradient|voyage\.webp/);
+  // Real bridge structure, not a single line: deck planks, rails, posts,
+  // cables, piers and banks, with the Goods received label fixed.
+  for (const part of ["data-bridge-plank", "data-bridge-post", 'data-bridge-build="deck"',
+    'data-bridge-build="rails"', 'data-bridge-build="cables"', 'data-bridge-build="piers"',
+    "Goods received"]) assert.match(bridge, new RegExp(part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.doesNotMatch(bridge, /Stoles received|archMain/);
   assert.doesNotMatch(css, /voyage\.webp/);
 });
