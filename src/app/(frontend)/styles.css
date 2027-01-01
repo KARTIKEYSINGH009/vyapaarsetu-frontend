@@ -10,7 +10,7 @@
   }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
-    outline: 2px solid currentColor;
+    outline: 3px solid var(--accent, #fa4e23);
     outline-offset: 2px;
   }
 
@@ -1020,4 +1020,118 @@ dialog.film {
   .chat .buddy {
     min-width: 32px;
   }
+}
+
+/* P0 trust, pricing, legal and accessibility additions (existing theme only) */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  z-index: 50;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 20px;
+  border-radius: 100px;
+  font-weight: 600;
+}
+.skip-link:focus-visible {
+  top: 14px;
+}
+.sim-badge {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  font-size: 14px !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.plans {
+  margin: 8px 0 20px;
+  max-width: 480px;
+}
+.plan {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.plan strong {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+.plan small {
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-size: 14px;
+  font-weight: 450;
+  color: #56544f;
+  margin-top: 3px;
+}
+.plan > b {
+  font-size: 30px;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+.plan > b small {
+  display: inline;
+  font-size: 14px;
+  color: inherit;
+}
+.fee-example {
+  font-size: 16px;
+}
+.footer-links {
+  position: static;
+  transform: none;
+  display: flex;
+  gap: clamp(18px, 3vw, 40px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.footer-links a:hover {
+  color: var(--accent);
+}
+.legal {
+  max-width: 820px;
+}
+.legal section {
+  border-top: 1px solid var(--line);
+  padding: 28px 0 8px;
+}
+.film-transcript {
+  padding: 0 20px 20px;
+  border-bottom: none;
+}
+.film-transcript summary {
+  font-size: 16px;
+  padding: 14px 0;
+}
+.film-transcript p {
+  font-size: 15px;
+}
+@media (max-width: 850px) {
+  footer {
+    height: auto;
+    padding-top: 28px;
+    padding-bottom: 96px;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .footer-links {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+.intro {
+  max-width: min(94vw, 1100px);
+}
+.actions {
+  flex-wrap: wrap;
+}
+.sim-badge {
+  max-width: 92vw;
 }

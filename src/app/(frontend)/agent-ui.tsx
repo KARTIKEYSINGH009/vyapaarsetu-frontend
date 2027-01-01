@@ -69,7 +69,7 @@ export const COPY = {
     judgeNote: 'Only your yes moves an order.',
     signIn: 'Sign in',
     dashboard: 'Dashboard',
-    judgeDemo: 'Judge demo',
+    judgeDemo: 'Personal setup',
     summary: (best: string, v?: { savingPaise?: number; totalPaise?: number; unitPaise?: number; ceilingPaise?: number; shreeBlocked?: boolean; shreePaise?: number }) => {
       const saving = whole(v?.savingPaise ?? 110000)
       const total = whole(v?.totalPaise ?? 1390000)
@@ -130,7 +130,7 @@ export const COPY = {
     judgeNote: 'सिर्फ़ आपकी हाँ से ऑर्डर चलता है।',
     signIn: 'साइन इन',
     dashboard: 'डैशबोर्ड',
-    judgeDemo: 'जज डेमो',
+    judgeDemo: 'पर्सनल सेटअप',
     summary: (_best: string) => '',
   },
 } as const

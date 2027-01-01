@@ -8,11 +8,11 @@ export default function NotFound() {
         This page <em>is not here.</em>
       </h1>
       <p className="mt-5 max-w-[30em] !text-[18px] text-stone-500">
-        The link may be old or mistyped. Your dashboard and the judge demo are one tap away.
+        The link may be old or mistyped. Your dashboard and personal setup are one tap away.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Link className="btn black" href="/judge-demo">
-          Explore a sample dashboard
+          Set up your team
         </Link>
         <Link className="btn outlineBtn" href="/">
           Back to home

@@ -22,6 +22,7 @@ const links = [
   ['agents', 'AI agents'],
   ['pricing', 'Pricing'],
   ['faq', 'FAQ'],
+  ['/judge-demo', 'Personal setup'],
 ]
 const steps = [
   {
@@ -37,7 +38,7 @@ const steps = [
   {
     agent: 4,
     title: 'Connect supply and demand',
-    copy: 'The team finds the other side of your need or offer and compares real costs. In this example, Guard catches hidden freight that puts one offer over budget.',
+    copy: 'The team finds the other side of your need or offer and compares full costs. These offers are simulated: in this example, Guard catches hidden freight that puts one offer over budget.',
     rows: [
       ['Shree Packaging', '₹14.45'],
       ['Missing freight', '+ ₹0.95'],
@@ -47,17 +48,17 @@ const steps = [
   {
     agent: 3,
     title: 'Pool together, gain scale',
-    copy: 'Four other founders need the same jars in this example. Pooling combines compatible demand or supply for a better rate, with separate invoices and deliveries.',
+    copy: 'Pooling is illustrated with simulated demand: four other simulated founders need the same jars in this example. Compatible demand or supply is combined for a better rate, with separate invoices and deliveries. There are no live matches until real people join.',
     rows: [
       ['Your order', '1,000 jars'],
-      ['Four other founders', '4,000 jars'],
+      ['Four simulated founders', '4,000 jars'],
       ['Pooled volume', '5,000 jars'],
     ],
   },
   {
     agent: 5,
     title: 'You have the final say',
-    copy: 'In the example, PackPro offers ₹13.90 a jar, including freight and GST. Whatever your business, you review and decide. Nothing goes ahead without your approval.',
+    copy: 'In the simulated example, PackPro offers ₹13.90 a jar, including freight and GST. Whatever your business, you review and decide. Approvals record your decision only: no real order, payment or message goes ahead without you.',
     rows: [
       ['1,000 jars × ₹13.90', '₹13,900'],
       ['Your budget', '₹15,000'],
@@ -76,7 +77,7 @@ const faq = [
   ],
   [
     'What do other founders see?',
-    'Your identity, prices and business details stay private. The team pools compatible supply or demand, not identities. Each owner keeps their own invoice, delivery and decision.',
+    'Your identity, prices and business details stay private. Pooling is illustrated with simulated demand today, and there are no live matches until real people join. When pooling is live, the team will pool compatible supply or demand, not identities, and each owner will keep their own invoice, delivery and decision.',
   ],
   [
     'Can the agents spend my money?',
@@ -127,7 +128,7 @@ function Header() {
       <Brand />
       <nav className={open ? 'open' : ''} onClick={() => toggle(false)}>
         {links.map(([id, label]) => (
-          <a key={id} href={`#${id}`}>
+          <a key={id} href={id.startsWith('/') ? id : `#${id}`}>
             {label}
           </a>
         ))}
@@ -198,17 +199,17 @@ function Demo({ close }: { close: () => void }) {
       onClick={(e) => {
         if (e.target === ref.current) close()
       }}
-      aria-label="Interactive labelled example"
+      aria-modal="true" aria-labelledby="demo-title"
     >
       <div className="demo">
         <div className="flex justify-between items-center">
-          <small>Simulated example · any business works</small>
+          <small>Simulated suppliers and matches · no real orders · any business works</small>
           <button aria-label="Close demo" onClick={close}>
             <X />
           </button>
         </div>
         <div aria-live="polite">
-          <h3>{result || steps[step].title}</h3>
+          <h3 id="demo-title">{result || steps[step].title}</h3>
           <p>
             {result
               ? 'This was a simulation. No order was placed and no payment was made.'
@@ -272,13 +273,13 @@ export default function App() {
   const play = (
     <button className="btn orange" onClick={() => show(true)}>
       <Play size={17} fill="currentColor" />
-      Try the demo
+      Try the guided example
     </button>
   )
   return (
     <div id="top">
       <Header />
-      <main>
+      <main id="main">
         <section className="hero">
           <div className="intro">
             <h1>
@@ -296,11 +297,16 @@ export default function App() {
               </em>
             </h1>
             <p>
-              Six AI specialists learn your business once, then find customers, suppliers and
-              opportunities, connect supply with demand, and work while you approve.
+              Six AI specialists learn any business once, then connect supply with demand:
+              customers, suppliers and opportunities for owners without connections, knowledge
+              or people. You approve every commitment.
             </p>
+            <p className="sim-badge">Simulated suppliers and matches today · no real orders or payments</p>
             <div className="actions">
               {play}
+              <a className="btn outlineBtn" href="/judge-demo">
+                Set up your team <ArrowUpRight size={18} />
+              </a>
               <Film />
             </div>
           </div>
@@ -310,6 +316,7 @@ export default function App() {
             alt="The six VyapaarSetu AI agents"
             width={1792}
             height={768}
+            fetchPriority="high"
           />
         </section>
         <section id="how" className="dark">
@@ -366,8 +373,17 @@ export default function App() {
               Pricing, <em>plainly.</em>
             </h2>
             <p>
-              Proposed pricing: a subscription for your six agents, plus a success fee only where
-              VyapaarSetu creates measurable value. We confirm your rate before any charge.
+              Proposed plans, no billing today. A success fee of 1.5–3% applies only where
+              VyapaarSetu creates measurable value, and we confirm your rate before any charge.
+            </p>
+            <div className="plans">
+              <div className="plan"><span><strong>Starter</strong><small>Meet your team, personal setup, guided example</small></span><b>₹0</b></div>
+              <div className="plan"><span><strong>Growth</strong><small>Six agents, business memory, approvals and records</small></span><b>₹299<small>/month</small></b></div>
+              <div className="plan"><span><strong>Scale</strong><small>More requests, pooling and priority support</small></span><b>₹999<small>/month</small></b></div>
+            </div>
+            <p className="fee-example">
+              Worked example: ₹15,000 budget − ₹13,900 landed cost = ₹1,100 saved. A 1.5–3%
+              success fee on that saving is ₹22–33, leaving you ₹1,067–1,078 better off.
             </p>
             <Signup />
           </section>
@@ -387,7 +403,13 @@ export default function App() {
       </main>
       <footer>
         <Brand />
-        <a href="#top">Back to top ↑</a>
+        <nav className="footer-links" aria-label="Footer">
+          <a href="/judge-demo">Personal setup</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/contact">Contact</a>
+          <a href="#top">Back to top ↑</a>
+        </nav>
       </footer>
       <Chat floating index={2} />
       {demo && <Demo close={() => show(false)} />}

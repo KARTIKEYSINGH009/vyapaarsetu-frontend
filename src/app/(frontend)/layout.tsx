@@ -7,34 +7,37 @@ import './styles.css'
 
 const defaultTitle = 'VyapaarSetu — Your personal AI team for any business'
 const title = makeSiteSettings.title ?? defaultTitle
-const description = makeSiteSettings.description ?? 'Any business. Your own AI team. VyapaarSetu connects supply and demand for owners without connections, knowledge or people.'
+const description = 'Any business. Your own AI team. VyapaarSetu connects supply and demand for owners without connections, knowledge or people. Simulated suppliers and matches today; no real orders.'
 const favicon = makeSiteSettings.icons?.icon ?? '/favicon.svg'
-const socialImage = makeSiteSettings.openGraph?.image
+const socialImage = makeSiteSettings.openGraph?.image ?? '/team.webp'
 const googleAnalyticsId = sanitizeHtmlAttribute(makeSiteSettings.analytics?.googleAnalyticsId)
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://vyapaarsetu-ai.vercel.app'),
+  alternates: { canonical: '/' },
   title,
   description,
-  robots: makeSiteSettings.robots?.index === false ? { follow: false, index: false } : undefined,
+  robots: { index: true, follow: true },
   icons: favicon ? { icon: favicon } : undefined,
   openGraph: {
+    type: 'website',
+    siteName: 'VyapaarSetu',
+    url: '/',
     title,
     description,
-    images: socialImage ? [socialImage] : undefined,
+    images: [{ url: socialImage, alt: 'The six VyapaarSetu AI agents' }],
   },
-  twitter: socialImage
-    ? {
-        card: 'summary_large_image',
-        images: [socialImage],
-      }
-    : undefined,
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+    images: [socialImage],
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const language = sanitizeHtmlAttribute(makeSiteSettings.language) || 'en'
-  const addBypassLinks = makeSiteSettings.accessibility?.addBypassLinks === true
-  const customScripts = makeSiteSettings.customScripts
+    const customScripts = makeSiteSettings.customScripts
 
   return (
     <html lang={language} suppressHydrationWarning>
@@ -49,11 +52,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen antialiased">
         <BodyCustomCode html={customScripts?.bodyStart} />
-        {addBypassLinks && (
-          <a className="figma-bypass-link" href="#root">
-            Skip to content
-          </a>
-        )}
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
         <div id="root" tabIndex={-1}>
           {children}
         </div>

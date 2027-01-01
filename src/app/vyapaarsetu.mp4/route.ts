@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   const headers = new Headers();
   for (const h of ["content-type", "content-length", "content-range", "accept-ranges"])
     { const v = upstream.headers.get(h); if (v) headers.set(h, v); }
-  if (!headers.has("content-type")) headers.set("content-type", "video/mp4");
+  headers.set("content-type", "video/mp4");
   headers.set("cache-control", "public, max-age=86400");
   return new Response(upstream.body, { status: upstream.status, headers });
 }

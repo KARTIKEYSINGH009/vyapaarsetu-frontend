@@ -22,11 +22,11 @@ function answer(q: string, i: number, item: Item) {
   const guide: [RegExp, string][] = [
     [
       /approv|declin|reject|decid|buy it|real order|payment|place order/i,
-      'Only you can decide. Approve records the simulated deal in History. Decline ends the request. Neither option spends money or contacts a supplier. Close the review to decide later.',
+      'Only you can decide. Approve records your decision on the simulated deal. Decline ends it. Neither option places a real order, spends money, or contacts anyone.',
     ],
     [
       /priv|share|identity|my data/i,
-      'Pooling groups quantities, not identities. Other buyers do not see your order details. This guided chat stays on this page.',
+      'Pooling groups compatible supply or demand, not identities. It is illustrated with simulated demand today; there are no live matches until real people join. This guided chat stays on this page.',
     ],
     [
       /delivery date|how long|when|timeline|arriv/i,
@@ -34,7 +34,7 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /pool|together|bulk|separate/i,
-      `Pooling combines matching requests to unlock volume pricing. Your ${n} units still ship separately with a separate invoice. Compared with JarWala, the pooled offer saves ${money((standard - unit) * n)}.`,
+      `Pooling combines compatible supply or demand for scale, with separate invoices and identities. In this simulated example it saves ${money((standard - unit) * n)} against buying alone. No live matches exist until real people join.`,
     ],
     [
       /fee|hidden|freight|tax|gst|delivery|shipping|shree|guard|risk/i,
@@ -54,17 +54,41 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /pricing|subscription|plan/i,
-      'Proposed pricing is a subscription for your six agents, with a success fee only where VyapaarSetu creates measurable value. No fees are charged in this simulation.',
+      'Proposed plans are Starter ₹0, Growth ₹299/month and Scale ₹999/month, with no billing today. A 1.5–3% success fee applies only on measurable value created, confirmed before any charge.',
     ],
     [
       /start|request|voice|sign up|how does|how to/i,
-      'Tell VyapaarSetu about your business once: what you offer, who you serve, where you work and what you need. Your team then works on it. The judge demo needs no account.',
+      'Start with Personal setup on this page: no account needed. Tell VyapaarSetu about your business once, what you offer, who you serve, where you work and what you need, and your team starts from that knowledge.',
+    ],
+    [
+      /customer|client|sell|buyer|lead|market|promot/i,
+      'Sourcing can look for the demand side of your business: who needs what you offer, where they are, and what they care about. Tell us your offer, your ideal customer and your city in Personal setup, and the team builds a plan. Matches are simulated until real people join, and nothing is sent without your approval.',
+    ],
+    [
+      /draft|message|follow.?up|write|whatsapp|email/i,
+      'Negotiator drafts messages, counters and follow-ups in your words. Share who it is for and what outcome you want, and you approve the exact text before anything is sent. Nothing is auto-sent.',
+    ],
+    [
+      /margin|profit/i,
+      'Benchmark calculates margin only from numbers you give: selling price minus full cost, including delivery and tax where they apply. Share those two numbers and the maths is shown exactly, never guessed.',
+    ],
+    [
+      /supplier|vendor|source|buy|need|stock|material/i,
+      'Tell the team what you need, how much, your maximum full cost and where you work. Sourcing compares options, Guard blocks hidden charges, and Benchmark shows the full maths. Suppliers here are simulated and labelled; no real order is placed.',
+    ],
+    [
+      /language|hindi|voice|speak|marathi|tamil|telugu|bengali/i,
+      'Voice works on your device with TinyASR packs for Hindi, Marathi, Tamil, Telugu and Bengali, so audio does not leave your phone. Interface copy is Hindi and English today.',
+    ],
+    [
+      /data|privacy|saved|export|delete/i,
+      'Personal setup keeps your answers in this browser session and saves nothing to our servers. Signed-in workspaces save your business memory, requests and approvals so your team can work; see the Privacy page in the footer.',
     ],
     [/role|what do|who|hello|^hi\b|help/i, agents[i][2]],
   ]
   return (
     guide.find(([re]) => re.test(q))?.[1] ||
-    'I can explain how your team works, but I do not know that detail yet. Try asking about finding customers, pooling, hidden fees, margins or approval.'
+    'I can help with that once I know your business. Tell me what you offer or need, who it is for, and where you work, or open Personal setup on this page and your team will start from your answers. Meanwhile, ask me about customers, suppliers, pooling, pricing, margins or approval.'
   )
 }
 export default function Chat({
@@ -108,14 +132,14 @@ export default function Chat({
       <dialog
         ref={ref}
         className="chat"
-        aria-label="Agent chat"
+        aria-modal="true" aria-labelledby="agent-chat-title"
         onClick={(e) => {
           if (e.target === ref.current) ref.current.close()
         }}
       >
         <div className="flex flex-col h-full p-5 gap-4">
           <div className="flex items-center justify-between">
-            <strong className="text-xl tracking-tight">Ask the team</strong>
+            <strong id="agent-chat-title" className="text-xl tracking-tight">Ask the team</strong>
             <button aria-label="Close chat" onClick={() => ref.current?.close()}>
               <X />
             </button>
@@ -135,8 +159,7 @@ export default function Chat({
             ))}
           </div>
           <div className="text-sm opacity-75 truncate">
-            Guided chat · {item ? item.product : example ? 'Labelled example' : 'Any business · example inside'} ·
-            Simulated
+            Guided chat · {item ? item.product : example ? 'Labelled example' : 'Any business · example inside'} · Simulated suppliers and matches · no real orders
           </div>
           <div
             ref={feed}
@@ -185,8 +208,9 @@ export default function Chat({
               send(text)
             }}
           >
+            <label className="sr-only" htmlFor="agent-chat-input">Your question</label>
             <input
-              aria-label="Your question"
+              id="agent-chat-input"
               value={text}
               maxLength={400}
               onChange={(e) => write(e.target.value)}

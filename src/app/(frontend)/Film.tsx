@@ -19,14 +19,14 @@ export default function Film() {
       <dialog
         className="film"
         ref={modal}
-        aria-label="VyapaarSetu launch film"
+        aria-modal="true" aria-labelledby="film-title"
         onClose={() => movie.current?.pause()}
         onClick={(e) => {
           if (e.target === modal.current) modal.current.close()
         }}
       >
         <div className="flex justify-between items-center p-5">
-          <strong>VyapaarSetu · The film</strong>
+          <strong id="film-title">VyapaarSetu · The film</strong>
           <div className="flex gap-5">
             <a href="/vyapaarsetu.mp4" download aria-label="Download film">
               <Download size={20} />
@@ -42,9 +42,21 @@ export default function Film() {
           className="aspect-video w-full max-h-[75dvh]"
           playsInline
           controls
-          preload="none"
+          preload="metadata"
+          poster="/team.webp"
           aria-label="Six agents pool a 1,000-jar order and save ₹1,100 in a simulation. Instrumental music only."
-        />
+        >
+          <track kind="captions" src="/film-captions.vtt" srcLang="en" label="English captions" />
+        </video>
+        <details className="film-transcript">
+          <summary>Film transcript</summary>
+          <p>
+            Instrumental music only, no spoken words. On screen, the six VyapaarSetu agents work
+            a labelled simulated example: 1,000 food-grade jars, a ₹15.00 ceiling, Guard blocks a
+            ₹15.40 offer with hidden freight, pooling reaches ₹13.90, and the owner approves a
+            ₹1,100 saving. Simulated suppliers; no real order is placed.
+          </p>
+        </details>
       </dialog>
     </>
   )

@@ -194,7 +194,7 @@ export default function Workspace({
         <button aria-label="Chats" className="grid size-10 place-items-center rounded-xl bg-[#191815] text-white"><MessageCircle size={19} /></button>
         <button aria-label="Team" onClick={() => setPanel(true)} className="grid size-10 place-items-center rounded-xl hover:bg-white"><LayoutGrid size={19} /></button>
         <button aria-label="Requests" onClick={() => setPanel(true)} className="grid size-10 place-items-center rounded-xl hover:bg-white"><ListChecks size={19} /></button>
-        <a href="/judge-demo" aria-label="Judge demo" className="grid size-10 place-items-center rounded-xl hover:bg-white"><Globe size={19} /></a>
+        <a href="/judge-demo" aria-label="Personal setup" className="grid size-10 place-items-center rounded-xl hover:bg-white"><Globe size={19} /></a>
         <div className="mt-auto flex flex-col items-center gap-2">
           <span className="grid size-10 place-items-center rounded-full bg-[#ffd6bc] font-bold uppercase" title={name}>{name[0]}</span>
         </div>
