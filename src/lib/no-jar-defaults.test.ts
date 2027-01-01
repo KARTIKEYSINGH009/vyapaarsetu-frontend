@@ -44,17 +44,21 @@ test("exact ZIP UI carries the Business Bridge aim without old defaults", () => 
   assert.match(text, /Checks the maths/);
 });
 
-test("hero uses animated Business Bridge visual instead of ship image", () => {
+test("hero uses exact animated BridgeHero instead of ship image", () => {
   const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
+  const bridge = readFileSync("src/app/(frontend)/BridgeHero.tsx", "utf8");
   const css = readFileSync("src/app/(frontend)/styles.css", "utf8");
-  assert.match(home, /BusinessBridgeVisual/);
-  assert.match(home, /SUPPLY/);
-  assert.match(home, /DEMAND/);
-  assert.match(home, /Suppliers/);
-  assert.match(home, /Customers/);
-  assert.match(home, /Partners/);
-  assert.match(home, /Your agent team/);
-  assert.match(home, /animateMotion/);
+  const bridgeCss = readFileSync("src/app/(frontend)/BridgeHero.module.css", "utf8");
+  assert.match(home, /import BridgeHero/);
+  assert.match(home, /<BridgeHero assetBasePath="\/agents" \/>/);
+  assert.match(bridge, /Supply/);
+  assert.match(bridge, /Demand/);
+  assert.match(bridge, /Makers &amp; sellers/);
+  assert.match(bridge, /Customers &amp; partners/);
+  for (const name of ["Echo", "Pico", "Kito", "Moss", "Aster", "Tally"]) assert.match(bridge, new RegExp(name));
+  assert.match(bridge, /eyelid/);
+  assert.match(bridgeCss, /feltBlink/);
+  assert.match(bridgeCss, /groupHoverWave/);
+  assert.match(bridgeCss, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(css, /voyage\.webp/);
-  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.bridge-pulse/);
 });

@@ -1560,144 +1560,13 @@ dialog.film {
   position: relative;
   z-index: 2;
 }
-.bridge-visual {
+.bridge-hero-slot {
   position: absolute;
   z-index: 1;
-  top: 112px;
-  right: 0.5%;
-  bottom: 18px;
-  width: min(49vw, 800px);
-  pointer-events: none;
-}
-.bridge-visual svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.bridge-orbit {
-  fill: none;
-  stroke: rgba(255, 240, 220, 0.13);
-  stroke-width: 1.5;
-  stroke-dasharray: 3 12;
-  transform-origin: 380px 322px;
-  animation: bridge-spin 46s linear infinite;
-}
-.bridge-orbit-inner {
-  animation-direction: reverse;
-  animation-duration: 34s;
-}
-.bridge-path {
-  fill: none;
-  stroke: rgba(255, 184, 126, 0.58);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 7 11;
-  animation: bridge-flow 2.8s linear infinite;
-}
-.bridge-pulse {
-  fill: #ffb15c;
-  filter: drop-shadow(0 0 7px rgba(255, 133, 83, 0.95));
-}
-.bridge-cable,
-.bridge-deck,
-.bridge-hanger,
-.bridge-tower {
-  fill: none;
-  stroke-linecap: round;
-}
-.bridge-cable {
-  stroke: rgba(255, 240, 220, 0.42);
-  stroke-width: 2;
-}
-.bridge-deck {
-  stroke: #f4d8b8;
-  stroke-width: 5;
-}
-.bridge-hanger,
-.bridge-tower {
-  stroke: rgba(255, 240, 220, 0.34);
-  stroke-width: 2;
-}
-.bridge-side {
-  fill: #ffbd8f;
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.24em;
-}
-.bridge-node > circle:first-child {
-  fill: #132d2b;
-  stroke: rgba(255, 240, 220, 0.38);
-  stroke-width: 1.5;
-  animation: bridge-node-pulse 3.6s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.bridge-node rect {
-  fill: #0d2222;
-  stroke: rgba(255, 240, 220, 0.3);
-}
-.bridge-node text,
-.bridge-endpoint text {
-  fill: #fff6e8;
-  font-size: 16px;
-  font-weight: 620;
-  letter-spacing: -0.01em;
-}
-.bridge-endpoint circle {
-  fill: #ff8553;
-  stroke: #fff6e8;
-  stroke-width: 2;
-}
-.bridge-endpoint text {
-  fill: rgba(255, 246, 232, 0.78);
-  font-size: 15px;
-}
-.bridge-team {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  width: min(34%, 270px);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  translate: -50% -50%;
-  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.34));
-}
-.bridge-agent {
-  display: block;
-  flex: none;
-}
-.bridge-agent-side {
-  width: 34%;
-  margin-bottom: 2%;
-}
-.bridge-agent-main {
-  width: 43%;
-  margin-inline: -7%;
-  z-index: 1;
-}
-.bridge-team-label {
-  position: absolute;
-  left: 50%;
-  top: calc(52% + 92px);
-  translate: -50% 0;
-  padding: 7px 14px;
-  border: 1px solid rgba(255, 240, 220, 0.34);
-  border-radius: 999px;
-  background: #0d2222;
-  color: #fff6e8;
-  font-size: 14px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-@keyframes bridge-flow {
-  to { stroke-dashoffset: -36; }
-}
-@keyframes bridge-spin {
-  to { transform: rotate(360deg); }
-}
-@keyframes bridge-node-pulse {
-  50% { transform: scale(1.08); }
+  top: 50%;
+  right: 2.5%;
+  width: min(53vw, 840px);
+  translate: 0 -42%;
 }
 .dawn header {
   padding: 0 6%;
@@ -1831,41 +1700,39 @@ dialog.film {
   .dawn header {
     height: 76px;
   }
-  .bridge-visual {
-    top: 82px;
-    right: -24%;
-    bottom: auto;
-    width: 96vw;
-    height: 62svh;
-    opacity: 0.58;
+  .dawn {
+    display: flex;
+    flex-direction: column;
+  }
+  .dawn header { order: 0; }
+  .dawn .hero { order: 1; }
+  .bridge-hero-slot {
+    position: relative;
+    order: 2;
+    top: auto;
+    right: auto;
+    width: min(94vw, 760px);
+    margin: 8px auto 42px;
+    translate: none;
   }
   .dawn .intro {
-    padding-top: 13vh;
+    padding-top: 7vh;
+    padding-bottom: 44px;
   }
   .intro h1 {
     font-size: 11vw;
   }
   .dawn .intro p {
-    max-width: 52%;
+    max-width: 34em;
   }
 }
 @media (max-width: 600px) {
-  .bridge-visual {
-    top: 64px;
-    right: -58%;
-    width: 138vw;
-    height: 58svh;
-    opacity: 0.42;
-  }
-  .bridge-team-label,
-  .bridge-side,
-  .bridge-node rect,
-  .bridge-node text,
-  .bridge-endpoint text {
-    display: none;
+  .bridge-hero-slot {
+    width: calc(100vw - 24px);
+    margin-bottom: 28px;
   }
   .dawn .intro {
-    padding-top: 26vh;
+    padding-top: 7vh;
   }
   .dawn .intro h1 {
     font-size: 13.3vw;

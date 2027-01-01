@@ -5,6 +5,7 @@ import Chat from './Chat'
 import Theme from './Theme'
 import Film from './Film'
 import Mascot from './Mascot'
+import BridgeHero from './BridgeHero'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Menu, Play, Plus, X } from 'lucide-react'
 
@@ -262,75 +263,6 @@ function Demo({ close }: { close: () => void }) {
     </dialog>
   )
 }
-function BusinessBridgeVisual() {
-  const paths = [
-    'M126 142 C240 142 282 226 380 306',
-    'M116 286 C228 286 286 302 380 322',
-    'M634 142 C520 142 478 226 380 306',
-    'M644 286 C532 286 474 302 380 322',
-    'M380 322 C448 386 540 420 646 438',
-    'M380 322 C312 386 220 420 114 438',
-  ]
-  const nodes = [
-    [126, 142, 'Suppliers', '#ffb15c'],
-    [116, 286, 'Makers & sellers', '#8fd0b2'],
-    [634, 142, 'Customers', '#ff8553'],
-    [644, 286, 'Partners', '#f4d58a'],
-  ] as const
-  return (
-    <div className="bridge-visual" aria-hidden="true">
-      <svg viewBox="0 0 760 620" preserveAspectRatio="xMidYMid meet">
-        <defs>
-          <radialGradient id="bridgeGlow" cx="50%" cy="48%" r="52%">
-            <stop offset="0%" stopColor="#ff8553" stopOpacity=".2" />
-            <stop offset="58%" stopColor="#ff8553" stopOpacity=".06" />
-            <stop offset="100%" stopColor="#ff8553" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <circle cx="380" cy="322" r="252" fill="url(#bridgeGlow)" />
-        <circle className="bridge-orbit" cx="380" cy="322" r="218" />
-        <circle className="bridge-orbit bridge-orbit-inner" cx="380" cy="322" r="154" />
-        {paths.map((d, i) => (
-          <g key={d}>
-            <path className="bridge-path" d={d} style={{ animationDelay: `${i * -1.15}s` }} />
-            <circle className="bridge-pulse" r="5">
-              <animateMotion dur={`${5.2 + i * 0.45}s`} begin={`${i * -0.9}s`} repeatCount="indefinite" path={d} />
-            </circle>
-          </g>
-        ))}
-        <path className="bridge-cable" d="M92 474 Q380 382 668 474" />
-        <path className="bridge-deck" d="M72 486 Q380 402 688 486" />
-        {[150, 225, 300, 460, 535, 610].map((x) => (
-          <path key={x} className="bridge-hanger" d={`M${x} ${x < 380 ? 452 - (x - 150) * 0.12 : 416 + (x - 460) * 0.12} V${x < 380 ? 466 - (x - 150) * 0.1 : 438 + (x - 460) * 0.1}`} />
-        ))}
-        <path className="bridge-tower" d="M258 226 V452 M502 226 V452" />
-        <path className="bridge-cable" d="M92 474 Q258 330 380 430 Q502 330 668 474" />
-        <text className="bridge-side" x="126" y="76" textAnchor="middle">SUPPLY</text>
-        <text className="bridge-side" x="634" y="76" textAnchor="middle">DEMAND</text>
-        {nodes.map(([x, y, label, color]) => (
-          <g key={label} className="bridge-node">
-            <circle cx={x} cy={y} r="34" />
-            <circle cx={x} cy={y} r="7" fill={color} />
-            <rect x={x - 78} y={y + 46} width="156" height="34" rx="17" />
-            <text x={x} y={y + 68} textAnchor="middle">{label}</text>
-          </g>
-        ))}
-        <g className="bridge-endpoint">
-          <circle cx="114" cy="438" r="8" />
-          <circle cx="646" cy="438" r="8" />
-          <text x="114" y="528" textAnchor="middle">What you offer</text>
-          <text x="646" y="528" textAnchor="middle">What they need</text>
-        </g>
-      </svg>
-      <div className="bridge-team">
-        <span className="bridge-agent bridge-agent-side"><Mascot index={0} /></span>
-        <span className="bridge-agent bridge-agent-main"><Mascot index={2} /></span>
-        <span className="bridge-agent bridge-agent-side"><Mascot index={3} /></span>
-      </div>
-      <div className="bridge-team-label">Your agent team</div>
-    </div>
-  )
-}
 export default function App() {
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -367,7 +299,7 @@ export default function App() {
       </div>
       <div className="dawn">
         <Header />
-        <BusinessBridgeVisual />
+        <div className="bridge-hero-slot"><BridgeHero assetBasePath="/agents" /></div>
         <section className="hero">
           <div className="intro">
             <h1>
