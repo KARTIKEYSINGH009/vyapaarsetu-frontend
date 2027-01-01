@@ -4,7 +4,6 @@ import { agents } from './agents'
 import Chat from './Chat'
 import Theme from './Theme'
 import LanguageToggle, { useLanguage, type LanguageCode } from './Language'
-import Film from './Film'
 import Mascot from './Mascot'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Menu, Play, Plus, X } from 'lucide-react'
@@ -282,7 +281,7 @@ export default function App() {
         })
         .from('.splash span', { opacity: 0, x: 25, duration: 0.34 }, 0.3)
         .to('.splash', { yPercent: -101, duration: 0.52, ease: 'power3.inOut' }, 0.88)
-        .from('.intro>*', { y: 22, opacity: 0, stagger: 0.08, duration: 0.5 }, 1.1)
+        .from('.exact-hero-copy>*', { y: 22, opacity: 0, stagger: 0.08, duration: 0.5 }, 1.1)
     })
     return () => ctx.revert()
   }, [])
@@ -301,28 +300,33 @@ export default function App() {
       <div className="splash" aria-hidden="true" inert>
         <Brand />
       </div>
-      <div className="dawn">
+      <div className="exact-hero">
         <Header language={language} choose={chooseLanguage} />
-        <section className="hero">
-          <div className="intro">
+        <section className="exact-hero-grid" aria-labelledby="exact-hero-heading">
+          <div className="exact-hero-copy">
             {language === 'hi' ? (
               <>
-                <h1>कोई भी व्यवसाय.<br />आपकी अपनी<br /><em>टीम.</em></h1>
-                <p>VyapaarSetu का अर्थ है Business Bridge. आपकी निजी AI एजेंट टीम आपूर्ति और मांग को जोड़ती है, ग्राहक, आपूर्तिकर्ता और साझेदार खोजती है, और आपकी स्वीकृति से लगभग सारा व्यवसाय कार्य करती है।</p>
+                <h1 id="exact-hero-heading">एक बार पूछिए.<br /><em>बस स्वीकृति दीजिए.</em></h1>
+                <p>आपकी व्यवसाय टीम आपूर्तिकर्ताओं को संभालती है और एक स्पष्ट प्रस्ताव लेकर आती है।</p>
               </>
             ) : (
               <>
-                <h1>Any business.<br />Your own<br /><em>team.</em></h1>
-                <p>VyapaarSetu means Business Bridge. Your personal AI agent team connects supply and demand, finds customers, suppliers and partners, and does almost all the business work with your approval.</p>
+                <h1 id="exact-hero-heading">Ask once.<br /><em>Just approve.</em></h1>
+                <p>Your business team handles suppliers and brings back one clear offer.</p>
               </>
             )}
-            <div className="actions">
-              <a className="btn orange" href="/preview">
-                {language === 'hi' ? 'वर्कस्पेस आज़माएँ' : 'Try the workspace'} <ArrowUpRight size={18} />
-              </a>
-              <Film />
-            </div>
+            <a className="exact-hero-cta" href="/signup">
+              {language === 'hi' ? 'शुरू करें' : 'Get started'}
+            </a>
           </div>
+          <img
+            className="exact-hero-scene"
+            src="/hero-ask-once.webp"
+            alt="Echo, Pico, Kito, Moss, Aster and Tally gathered around a request notebook, quote and sealed envelopes"
+            width={1240}
+            height={1080}
+            fetchPriority="high"
+          />
         </section>
       </div>
       <main>

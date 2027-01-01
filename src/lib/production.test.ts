@@ -11,7 +11,7 @@ test('production assets have complete encoded parts and manifest entries', () =>
   for (const target of [
     'public/body0.webp', 'public/body1.webp', 'public/body2.webp', 'public/body3.webp',
     'public/body4.webp', 'public/body5.webp', 'public/team.webp', 'public/voyage.webp',
-    'public/founder.webp', 'public/vyapaarsetu.mp4', 'src/data/postal.json',
+    'public/founder.webp', 'public/hero-ask-once.webp', 'public/vyapaarsetu.mp4', 'src/data/postal.json',
   ]) {
     assert.ok(manifest[target]?.sha256, target)
     assert.ok(existsSync(`${target}.b64.part001`), target)

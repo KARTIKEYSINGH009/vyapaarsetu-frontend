@@ -4,7 +4,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 const assets = [
   'public/alps.webp', 'public/body0.webp', 'public/body1.webp', 'public/body2.webp',
   'public/body3.webp', 'public/body4.webp', 'public/body5.webp', 'public/favicon.png',
-  'public/favicon.svg', 'public/founder.webp', 'public/team.webp', 'public/voyage.webp',
+  'public/favicon.svg', 'public/founder.webp', 'public/team.webp', 'public/voyage.webp', 'public/hero-ask-once.webp',
   'public/vyapaarsetu.mp4', 'src/data/postal.json',
 ];
 const manifest = {};

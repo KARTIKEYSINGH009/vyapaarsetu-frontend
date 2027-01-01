@@ -44,14 +44,15 @@ test("exact ZIP UI carries the Business Bridge aim without old defaults", () => 
   assert.match(text, /Checks the maths/);
 });
 
-test("hero is the original exact ZIP image composition, no bridge scene", () => {
+test("hero is the exact Gemini Ask once image composition", () => {
   const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
   const css = readFileSync("src/app/(frontend)/styles.css", "utf8");
-  // Bridge visualization removed at Kartikey's word; fallback is the
-  // original exact ZIP hero image (voyage.webp dawn) with new-aim copy.
-  assert.doesNotMatch(home, /BridgeStory|bridge-hero/);
-  assert.doesNotMatch(css, /bridge-hero/);
-  assert.match(css, /url\('\/voyage\.webp'\) center center\/cover/);
-  assert.match(home, /Any business\./);
-  assert.match(home, /VyapaarSetu means Business Bridge/);
+  // Kartikey 2 Jan 2027: exact Gemini image hero. Scene crop carries the
+  // exact agents/notebook/envelopes; headline and CTA are live HTML.
+  assert.doesNotMatch(home, /BridgeStory|bridge-hero|StudioLedgeHero/);
+  assert.match(home, /Ask once\./);
+  assert.match(home, /Just approve\./);
+  assert.match(home, /Your business team handles suppliers and brings back one clear offer\./);
+  assert.match(home, /hero-ask-once\.webp/);
+  assert.match(css, /\.exact-hero \{/);
 });
