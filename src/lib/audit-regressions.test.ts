@@ -42,8 +42,8 @@ test('exact Figma UI is the frontend, sticked separate blinking agents', () => {
   assert.match(css, /@keyframes blink/)
   assert.match(css, /data-active/)
   const config = readFileSync('next.config.ts', 'utf8')
-  assert.match(config, /figma-app\/index\.html/)
-  assert.match(config, /judge-demo.*onboarding/)
+  assert.doesNotMatch(config, /figma-app/)
+  assert.match(config, /judge-demo.*preview/)
   for (const f of ['Landing.tsx','Onboarding.tsx','Workspace.tsx','Pages.tsx']) {
     assert.ok(readFileSync(`figma-ui/src/app/${f}`, 'utf8').length > 0, f)
   }

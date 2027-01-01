@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 const ResetSchema = z.object({
   token: z.string().trim().min(16).max(200),
-  newPassword: z.string().min(10, "Password must be at least 10 characters.").max(128),
+  newPassword: z.string().min(8, "Password must be at least 8 characters.").max(128),
 });
 
 export async function POST(request: Request) {

@@ -23,3 +23,23 @@ test("landing steps and pricing carry no canonical jar numbers", () => {
   const home = readFileSync("figma-ui/src/app/Landing.tsx", "utf8");
   assert.doesNotMatch(home, /1,000 jars|₹13\.90|₹1,100|₹15\.00/);
 });
+
+test("exact ZIP UI carries the Business Bridge aim without old defaults", () => {
+  const files = [
+    "src/app/(frontend)/Home.tsx",
+    "src/app/(frontend)/Board.tsx",
+    "src/app/(frontend)/Chat.tsx",
+    "src/app/(frontend)/Account.tsx",
+    "src/app/(frontend)/Onboarding.tsx",
+    "src/app/(frontend)/preview/page.tsx",
+    "src/app/(frontend)/agents.ts",
+  ];
+  const text = files.map((file) => readFileSync(file, "utf8")).join("\n");
+  assert.doesNotMatch(text, /Maya|food-grade jars|1,000 jars|₹3,200|Buying requests|buying workspace|Big buying|className="[^"]*underline/i);
+  assert.match(text, /Business Bridge/);
+  assert.match(text, /Finds customers and suppliers/);
+  assert.match(text, /Drafts and follows up/);
+  assert.match(text, /Connects both sides/);
+  assert.match(text, /Blocks hidden costs/);
+  assert.match(text, /Checks the maths/);
+});

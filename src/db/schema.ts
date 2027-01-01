@@ -152,6 +152,7 @@ export const purchases = pgTable("purchases", {
   quantity: integer("quantity").notNull(),
   paise: integer("paise").notNull(),
   status: text("status").notNull().default("Review"),
+  ledger: jsonb("ledger").$type<Record<string, unknown>>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("purchases_owner_created_idx").on(t.ownerUserId, t.createdAt)]);

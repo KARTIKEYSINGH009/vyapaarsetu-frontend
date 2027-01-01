@@ -152,9 +152,11 @@ const DDL: string[] = [
     quantity integer NOT NULL,
     paise integer NOT NULL,
     status text NOT NULL DEFAULT 'Review',
+    ledger jsonb,
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
+  `ALTER TABLE purchases ADD COLUMN IF NOT EXISTS ledger jsonb`,
   `CREATE INDEX IF NOT EXISTS purchases_owner_created_idx ON purchases (owner_user_id, created_at)`,
   `CREATE INDEX IF NOT EXISTS negotiation_messages_run_idx ON negotiation_messages (run_id)`,
   `CREATE INDEX IF NOT EXISTS negotiation_messages_created_idx ON negotiation_messages (created_at)`,

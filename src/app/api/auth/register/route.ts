@@ -44,7 +44,7 @@ const RegisterSchema = z.object({
   email: z.string().trim().email().max(160).transform((e) => e.toLowerCase()),
   password: z
     .string()
-    .min(10, "Password must be at least 10 characters.")
+    .min(8, "Password must be at least 8 characters.")
     .max(128),
   businessName: z.string().trim().min(2).max(100),
   city: z.string().trim().min(2).max(60).optional(),

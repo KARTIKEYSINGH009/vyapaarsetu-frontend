@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "npm run build:figma && next build",
+    "build": "node scripts/decode-assets.mjs && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "node --import ./test-loader.mjs --test src/lib/money.test.ts src/lib/guard.test.ts src/lib/negotiation.test.ts src/lib/batch1.test.ts src/lib/agent-flow.test.ts src/lib/agent-v2.test.ts src/lib/judge-knowledge.test.ts src/lib/intents.test.ts src/lib/task-routing.test.ts src/lib/no-jar-defaults.test.ts src/lib/bridge-matches.test.ts src/lib/audit-regressions.test.ts src/lib/figma-adapter.test.ts",
@@ -13,32 +13,35 @@
     "build:figma": "node scripts/build-figma.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/caveat": "^6.0.2",
     "@fontsource-variable/dm-sans": "^5.3.1",
     "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
     "@fontsource/instrument-serif": "^5.3.1",
     "@neondatabase/serverless": "^1.2.2",
     "drizzle-orm": "^0.45.4",
+    "gsap": "^3.15.1",
+    "html-react-parser": "^5.2.17",
     "lucide-react": "^1.96.0",
     "next": "16.4.6",
+    "next-auth": "^5.0.0-beta.32",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "zod": "^4.6.7",
     "react-router": "^7.18.8",
     "tinyasr-web": "^0.5.2",
-    "@fontsource-variable/caveat": "^6.0.2"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
+    "@tailwindcss/vite": "^4.0.0",
     "@types/node": "24.12.3",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "^6.0.0",
     "oxfmt": "^0.73.0",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.0.0",
     "typescript": "6.0.3",
-    "vite": "^8.1.7",
-    "@vitejs/plugin-react": "^6.0.0",
-    "@tailwindcss/vite": "^4.0.0"
+    "vite": "^8.1.7"
   },
   "engines": {
     "node": ">=22.18"
