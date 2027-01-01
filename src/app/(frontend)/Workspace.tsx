@@ -66,7 +66,7 @@ function brain(q: string, agent: number, ctx: {
 }
 
 export default function Workspace({
-  name, initial, sample = false, judgeMode = false, onDecide, knowledge = {}, intents = [], moneyNote, matchesNote, matches = [],
+  name, initial, sample = false, judgeMode = false, onDecide, knowledge = {}, intents = [], moneyNote, matchesNote, matches = [], lang = 'en',
 }: {
   name: string
   initial: WorkspaceItem[]
@@ -78,6 +78,7 @@ export default function Workspace({
   moneyNote?: string
   matchesNote?: string
   matches?: BridgeMatch[]
+  lang?: string
 }) {
   const firstName = name.split(' ')[0]
   const [rows, setRows] = useState(initial)
@@ -89,8 +90,8 @@ export default function Workspace({
   const [text, setText] = useState('')
   const [search, setSearch] = useState('')
   const [sidebar, setSidebar] = useState(false)
-  const [panel, setPanel] = useState(false)
-  const [panelTab, setPanelTab] = useState<'suppliers' | 'customers' | 'approvals' | 'records' | 'browser' | 'services'>('suppliers')
+  const [panel, setPanel] = useState(() => initial.some((r) => r.status === 'Review'))
+  const [panelTab, setPanelTab] = useState<'suppliers' | 'customers' | 'approvals' | 'records' | 'browser' | 'services'>(() => initial.some((r) => r.status === 'Review') ? 'approvals' : 'suppliers')
   const [liveMatches, setLiveMatches] = useState<BridgeMatch[]>(matches)
   const [bridgeNote, setBridgeNote] = useState('')
   const [voice, setVoice] = useState(false)
@@ -128,7 +129,7 @@ export default function Workspace({
     }).catch(() => {})
   }, [sample, judgeMode])
 
-  useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: 'smooth' }) }, [active?.turns.length, agent])
+  useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }, [active?.turns.length, agent])
 
   useEffect(() => {
     if (!panel || sample || judgeMode) return
@@ -218,7 +219,7 @@ export default function Workspace({
   async function decide(item: WorkspaceItem, status: 'Approved' | 'Declined') {
     setBusy(true); setError('')
     try {
-      if (!sample && !judgeMode) await request({ action: 'decide', id: item.id, status })
+      if (!sample && !judgeMode && !item.id.startsWith('draft-') && item.id !== 'browser-plan') await request({ action: 'decide', id: item.id, status })
       setRows((rs) => rs.map((r) => (r.id === item.id ? { ...r, status } : r)))
       onDecide?.(status)
     } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.') } finally { setBusy(false) }
@@ -229,7 +230,7 @@ export default function Workspace({
     const Recognition = w.SpeechRecognition || w.webkitSpeechRecognition
     if (!Recognition) { setError('Voice is unavailable in this browser. Type instead.'); return }
     const input = new Recognition(); input.lang = tag
-    input.onresult = (e: any) => setText(e.results[0][0].transcript.slice(0, 500))
+    input.onresult = (e: any) => setText((prev) => (prev.trim() ? `${prev.trim()} ${e.results[0][0].transcript}` : e.results[0][0].transcript).slice(0, 2000))
     input.onerror = () => setError('Browser voice could not start. Type instead.')
     try { input.start() } catch { setError('Browser voice could not start. Type instead.') }
   }
@@ -255,9 +256,9 @@ export default function Workspace({
           ['Services', Wrench, () => openPanel('services')],
         ] as const).map(([label, Icon, action]) => (
           <button key={label} onClick={action} title={label} aria-label={label}
-            className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-[10px] font-semibold leading-none ${((label === 'Matches' && panel && (panelTab === 'customers' || panelTab === 'suppliers')) || (label === 'Approvals' && panel && panelTab === 'approvals') || (label === 'Browser' && panel && panelTab === 'browser') || (label === 'Services' && panel && panelTab === 'services') || (label === 'Workspace' && !panel)) ? 'bg-white text-[#191815] shadow-sm' : 'text-stone-500 hover:bg-white hover:text-[#191815]'}`}>
+            className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-[11px] font-semibold leading-none ${((label === 'Matches' && panel && (panelTab === 'customers' || panelTab === 'suppliers')) || (label === 'Approvals' && panel && panelTab === 'approvals') || (label === 'Browser' && panel && panelTab === 'browser') || (label === 'Services' && panel && panelTab === 'services') || (label === 'Workspace' && !panel)) ? 'bg-white text-[#191815] shadow-sm' : 'text-stone-500 hover:bg-white hover:text-[#191815]'}`}>
             <Icon size={18} />{label}
-            {label === 'Approvals' && pending.length > 0 && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-[#23403a] text-[9px] text-white">{pending.length}</span>}
+            {label === 'Approvals' && pending.length > 0 && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-[#c93412] text-[9px] text-white">{pending.length}</span>}
           </button>
         ))}
         <div className="mt-auto"><span className="grid size-9 place-items-center rounded-full bg-[#ece6d9] text-sm font-semibold uppercase" title={name}>{name[0]}</span></div>
@@ -271,7 +272,7 @@ export default function Workspace({
         </div>
         <div className="space-y-1 px-3 pt-2">
           <button onClick={newChat} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-semibold hover:bg-white"><SquarePen size={18} /> New chat</button>
-          <button onClick={() => send('I have a new business request')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-semibold hover:bg-white"><Plus size={18} /> New request</button>
+          <button onClick={() => send('Help me with a new business request')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-semibold hover:bg-white"><Plus size={18} /> Ask your team</button>
         </div>
 
         <div className="px-5 pb-2 pt-6 text-sm text-stone-500">Your team</div>
@@ -290,7 +291,7 @@ export default function Workspace({
           {([['customers','Matches'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['browser','Agent browser'],['services','Services'],['records','Records']] as const).map(([id,label]) => (
             <button key={id} onClick={() => { setPanelTab(id); setPanel(true); setSidebar(false) }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white">{label}</button>
           ))}
-          <a href="/judge-demo" className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white" onClick={() => { try{localStorage.removeItem('vs-demo');sessionStorage.clear()}catch{} }}>Start over · new business</a>
+          <a href="/judge-demo" className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white" onClick={() => { try{localStorage.removeItem('vs-demo');sessionStorage.removeItem('vs-demo')}catch{} }}>Start over · new business</a>
         </nav>
         <div className="px-4 pt-5">
           <label className="flex items-center gap-2 rounded-full bg-[#efe9dd] px-4 py-2.5 text-stone-500">
@@ -356,7 +357,7 @@ export default function Workspace({
           <button aria-label="Toggle activity panel" title="Needs your yes and business details"
             onClick={() => setPanel(!panel)} className="relative flex h-10 items-center gap-2 rounded-xl px-3 font-medium text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815]">
             <PanelRight size={19} /><span className="hidden sm:inline">Details</span>
-            {pending.length > 0 && <span className="ml-1 grid size-5 shrink-0 place-items-center rounded-full bg-[#23403a] text-[11px] font-semibold text-white">{pending.length}</span>}
+            {pending.length > 0 && <span className="ml-1 grid size-5 shrink-0 place-items-center rounded-full bg-[#c93412] text-[11px] font-semibold text-white">{pending.length}</span>}
           </button>
         </header>
 
@@ -379,7 +380,7 @@ export default function Workspace({
             )}
             {active.turns.map((turn, n) => (
               <div key={n} className="flex flex-col gap-3">
-                <div className="ml-auto max-w-[85%] rounded-[22px] rounded-br-md bg-[#23403a] px-5 py-3.5 text-[17px] leading-relaxed text-white sm:max-w-[70%]">{turn.q}</div>
+                <div className="ml-auto max-w-[85%] rounded-[22px] rounded-br-md bg-[#c93412] px-5 py-3.5 text-[17px] leading-relaxed text-white sm:max-w-[70%]">{turn.q}</div>
                 <div className="flex max-w-[92%] items-start gap-3 sm:max-w-[82%]">
                   <span className="mt-1 w-9 shrink-0"><Mascot index={turn.i} /></span>
                   <div className="rounded-[22px] rounded-tl-md bg-[#f3efe6] px-5 py-4">
@@ -400,7 +401,7 @@ export default function Workspace({
             {error && <p role="alert" className="pb-2 text-center text-sm font-medium text-red-700">{error}</p>}
             {voice && (
               <div className="mb-3 rounded-3xl border border-[#191815]/10 bg-white p-4 shadow-sm">
-                <TinyAsrVoice lang="en" onTranscript={(t) => setText(t)} onFallback={browserVoice} />
+                <TinyAsrVoice lang={lang} onTranscript={(t) => setText((prev) => prev.trim() ? `${prev.trim()} ${t}` : t)} onFallback={browserVoice} />
               </div>
             )}
             <form className="rounded-[28px] border border-[#191815]/15 bg-white p-3 shadow-[0_18px_50px_-24px_rgba(25,24,21,0.45)]"
@@ -420,9 +421,9 @@ export default function Workspace({
                   <button type="button" aria-label="Speak with TinyASR on-device voice" aria-pressed={voice}
                     title="TinyASR on-device voice"
                     onClick={() => setVoice(!voice)}
-                    className={`grid size-10 place-items-center rounded-full ${voice ? 'bg-[#23403a] text-white' : 'text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815]'}`}><Mic size={18} /></button>
+                    className={`grid size-10 place-items-center rounded-full ${voice ? 'bg-[#c93412] text-white' : 'text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815]'}`}><Mic size={18} /></button>
                   <button disabled={!text.trim()} aria-label="Send message"
-                    className="grid size-11 place-items-center rounded-full bg-[#23403a] text-white transition disabled:opacity-35"><ArrowUp size={19} /></button>
+                    className="grid size-11 place-items-center rounded-full bg-[#c93412] text-white transition disabled:opacity-35"><ArrowUp size={19} /></button>
                 </div>
               </div>
             </form>
@@ -438,7 +439,7 @@ export default function Workspace({
             <button aria-label="Close panel" onClick={() => setPanel(false)} className="grid size-9 place-items-center rounded-xl hover:bg-white"><X size={18} /></button>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 px-5 pt-3" role="tablist" aria-label="Business panel">
+          <div className="grid grid-cols-3 gap-1.5 px-5 pt-3" role="tablist" aria-label="Business panel">
             {([['suppliers','Suppliers'],['customers','Customers'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['browser','Browser'],['services','Services'],['records','Records']] as const).map(([id,label]) => (
               <button key={id} role="tab" aria-selected={panelTab === id} onClick={() => setPanelTab(id)}
                 className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${panelTab === id ? 'bg-[#191815] text-[#f9f6f1]' : 'bg-white text-stone-600 hover:text-[#191815]'}`}>{label}</button>
@@ -451,13 +452,13 @@ export default function Workspace({
             <p className="mt-1 text-sm leading-relaxed text-stone-500">Business Bridge matches, seeded/simulated until real owners join both sides. Suggested only; nothing is contacted without your yes.</p>
             {liveMatches.filter((m) => panelTab === 'suppliers' ? m.side === 'supply' : m.side === 'demand').map((m) => (
               <div key={m.id} className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#191815]/10">
-                <p className="font-bold">{m.counterparty} <span className="font-medium text-stone-500">· {m.trade} · score {m.score}</span></p>
+                <p className="font-bold">{m.counterparty} <span className="font-medium text-stone-500">· {m.trade} · {m.score >= 80 ? 'strong match' : m.score >= 60 ? 'good match' : 'possible match'}</span></p>
                 <p className="mt-1 text-sm leading-relaxed text-stone-600">{panelTab === 'suppliers' ? m.supplierView : m.customerView}</p>
                 <p className="mt-2 text-[13px] leading-relaxed text-stone-500">{m.reasons.join(' · ')}</p>
                 <p className="mt-2 text-[13px] font-medium">{m.nextStep}</p>
                 <div className="mt-3 flex gap-2">
-                  <button className="btn black !h-9 !text-sm" onClick={() => { setPanelTab('approvals'); setRows((rs) => rs.some((r) => r.id === `draft-${m.id}`) ? rs : [{ id: `draft-${m.id}`, product: `Draft to ${m.counterparty}`, paise: m.unitPaise ?? 0, offerPaise: m.unitPaise ?? undefined, quantity: 1, status: 'Review' }, ...rs]) }}>Draft message</button>
-                  <button className="btn outlineBtn !h-9 !text-sm" onClick={() => { setPanel(false); send(`Ask Kito about ${m.counterparty}`) }}>Ask Kito</button>
+                  <button className="btn black !h-9 !px-4 !text-sm" onClick={() => { setPanelTab('approvals'); setRows((rs) => rs.some((r) => r.id === `draft-${m.id}`) ? rs : [{ id: `draft-${m.id}`, product: `Draft to ${m.counterparty}`, paise: m.unitPaise ?? 0, offerPaise: m.unitPaise ?? undefined, quantity: 1, status: 'Review' }, ...rs]) }}>Draft message</button>
+                  <button className="btn outlineBtn !h-9 !px-4 !text-sm" onClick={() => { setPanel(false); send(`Ask Kito about ${m.counterparty}`) }}>Ask Kito</button>
                 </div>
               </div>
             ))}
@@ -480,12 +481,12 @@ export default function Workspace({
               : pending.map((item) => (
                 <div key={item.id} className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#191815]/10">
                   <p className="font-bold">{item.product}</p>
-                  <p className="mt-1 text-sm text-stone-600">{offer(item as any) === null ? `${item.quantity.toLocaleString('en-IN')} units · max ${money(item.paise)} each · no seeded or live quote yet` : `${item.quantity.toLocaleString('en-IN')} units · best safe seeded ${money(offer(item as any) as number)} each · total ${money((offer(item as any) as number) * item.quantity)} · you save ${money(saving(item as any))}`}</p>
+                  <p className="mt-1 text-sm text-stone-600">{item.paise === 0 ? 'Draft or plan only. Approving records your yes; nothing is sent, visited, bought or paid automatically.' : offer(item as any) === null ? `${item.quantity.toLocaleString('en-IN')} units · max ${money(item.paise)} each · no seeded or live quote yet` : `${item.quantity.toLocaleString('en-IN')} units · best safe seeded ${money(offer(item as any) as number)} each · total ${money((offer(item as any) as number) * item.quantity)} · you save ${money(saving(item as any))}`}</p>
                   <p className="mt-1 text-[12px] font-bold uppercase tracking-wide text-stone-400">Simulated offer · no real order</p>
                   {offer(item as any) !== null && <p className="mt-2 text-sm leading-relaxed text-stone-600">Tally: {money(offer(item as any) as number)} × {item.quantity.toLocaleString('en-IN')} = {money((offer(item as any) as number) * item.quantity)}. Your ceiling {money(item.paise)} × {item.quantity.toLocaleString('en-IN')} = {money(item.paise * item.quantity)}. Saving {money(saving(item as any))}. If approved: record is created, nothing sent or paid automatically. If rejected: nothing happens.</p>}
                   {offer(item as any) !== null && (offer(item as any) as number) > item.paise && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">Aster blocked: this offer crosses your ceiling. It cannot be approved as safe.</p>}
                   <div className="mt-3 flex gap-2">
-                    <button disabled={busy || offer(item as any) === null || ((offer(item as any) as number) > item.paise && item.paise > 0)} onClick={() => decide(item, 'Approved')} className="btn black !h-10 flex-1 !text-sm">Yes, approve</button>
+                    <button disabled={busy || (item.paise > 0 && offer(item as any) === null) || ((offer(item as any) as number) > item.paise && item.paise > 0)} onClick={() => decide(item, 'Approved')} className="btn black !h-10 flex-1 !text-sm">Yes, approve</button>
                     <button disabled={busy} onClick={() => decide(item, 'Declined')} className="btn outlineBtn !h-10 flex-1 !text-sm">Decline</button>
                   </div>
                 </div>
@@ -513,8 +514,8 @@ export default function Workspace({
                   <div><dt className="font-semibold">External action</dt><dd className="text-stone-600">Blocked until you approve. Nothing is sent, submitted, bought or paid automatically.</dd></div>
                 </dl>
                 <div className="mt-3 flex gap-2">
-                  <button className="btn black !h-9 flex-1 !text-sm" onClick={() => { setPanelTab('approvals'); setRows((rs) => rs.some((r) => r.id === 'browser-plan') ? rs : [{ id: 'browser-plan', product: `Browser research: ${browserDraft.slice(0, 60)}`, paise: 0, quantity: 1, status: 'Review' }, ...rs]) }}>Send to approvals</button>
-                  <button className="btn outlineBtn !h-9 flex-1 !text-sm" onClick={() => setBrowserDraft('')}>Discard</button>
+                  <button className="btn black !h-9 flex-1 !px-4 !text-sm" onClick={() => { setPanelTab('approvals'); setRows((rs) => rs.some((r) => r.id === 'browser-plan') ? rs : [{ id: 'browser-plan', product: `Browser research: ${browserDraft.slice(0, 60)}`, paise: 0, quantity: 1, status: 'Review' }, ...rs]) }}>Send to approvals</button>
+                  <button className="btn outlineBtn !h-9 flex-1 !px-4 !text-sm" onClick={() => setBrowserDraft('')}>Discard</button>
                 </div>
               </div>
             )}

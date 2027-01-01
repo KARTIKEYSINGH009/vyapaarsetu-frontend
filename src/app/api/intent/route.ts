@@ -19,7 +19,6 @@ export async function POST(request: Request) {
     await ensureInitialised();
     const parsed = Body.safeParse(await safeReadJson(request, 8 * 1024));
     if (!parsed.success) throw new AppError(400, "VALIDATION_ERROR", "Invalid intent body.");
-    const intent = await createIntent(parsed.data);
-    return NextResponse.json({ simulated: true, intent }, { status: 201, headers: { ...NO_STORE, "x-request-id": requestId } });
+    return NextResponse.json({error:"Legacy simulated procurement mutations are retired. Use bridge listings and approvals.",code:"LEGACY_RETIRED"},{status:410,headers:{...NO_STORE,"x-request-id":requestId}}); // const intent = await createIntent(parsed.data);
   } catch (err) { return errorResponse(err, requestId); }
 }

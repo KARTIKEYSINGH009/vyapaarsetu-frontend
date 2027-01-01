@@ -8,7 +8,7 @@ import type { Lang } from './agent-ui'
 // browser (Cache API), so later visits work offline. Audio never leaves the device.
 // If anything fails, the caller falls back to browser speech recognition.
 const BASE = 'https://raw.githubusercontent.com/KARTIKEYSINGH009/tinyasr/main'
-const CACHE = 'vyapaarsetu-tinyasr-v1'
+const CACHE = 'vyapaarsetu-tinyasr-v2'
 
 export type VoiceLang = 'en' | 'hi' | 'mr' | 'gu' | 'ta' | 'te' | 'bn'
 export const VOICE_PACKS: Record<VoiceLang, { label: string; file: string; code: string; mb: number; tag: string }> = {
@@ -95,7 +95,7 @@ type Phase = 'idle' | 'downloading' | 'loading' | 'listening' | 'finishing' | 'e
 export default function TinyAsrVoice({
   lang, onTranscript, onFallback,
 }: {
-  lang: Lang
+  lang: string
   onTranscript: (text: string) => void
   onFallback: (tag: string) => void
 }) {
@@ -113,11 +113,13 @@ export default function TinyAsrVoice({
   const pack = VOICE_PACKS[voiceLang]
   const hi = lang === 'hi'
 
-  useEffect(() => () => {
+  useEffect(()=>{ if(phase==='idle') setVoiceLang(lang==='hi'?'hi':lang==='en'?'en':voiceLang) },[lang])
+  function stopMic() {
     mic.current?.stream.getTracks().forEach((t) => t.stop())
     mic.current?.ctx.close().catch(() => {})
-    worker.current?.terminate()
-  }, [])
+    mic.current = null
+  }
+  useEffect(() => () => { stopMic(); worker.current?.terminate() }, [])
 
   function ensureWorker(): Promise<Worker> {
     if (worker.current && ready.current) return Promise.resolve(worker.current)
@@ -138,7 +140,7 @@ export default function TinyAsrVoice({
           const m = ev.data
           if (m.type === 'ready') { ready.current = true; settled = true; resolve(w) }
           else if (m.type === 'error') {
-            setPhase('error'); setNote(m.text)
+            stopMic(); setPhase('error'); setNote('On-device voice could not start.')
             // Init errors must reject ensureWorker instead of hanging forever.
             if (!settled) { settled = true; w.terminate(); if (worker.current === w) worker.current = null; ready.current = false; reject(new Error(m.text || 'worker failed')) }
           }
@@ -183,8 +185,11 @@ export default function TinyAsrVoice({
   }
 
   async function start() {
-    setNote(''); words.current = []
+    if(phase!=='idle'&&phase!=='error')return; setPhase('loading'); setNote(''); words.current = []
     try {
+      // Ask microphone permission before the large pack download.
+      const probe = await navigator.mediaDevices.getUserMedia({ audio: true })
+      probe.getTracks().forEach((t) => t.stop())
       const w = await ensureWorker()
       await ensureModel(w)
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -206,19 +211,27 @@ registerProcessor("vyapaar-p",P)`
       src.connect(node)
       if (ctx.state === 'suspended') await ctx.resume()
       mic.current = { stream, ctx }
-      w.postMessage({ type: 'start', file: pack.file, code: pack.code })
+      await new Promise<void>((resolve, reject) => {
+        const prev = w.onmessage
+        const timer = setTimeout(() => { w.onmessage = prev; reject(new Error('voice start timed out')) }, 10000)
+        w.onmessage = (ev) => {
+          if (ev.data.type === 'started') { clearTimeout(timer); w.onmessage = prev; resolve() }
+          else if (ev.data.type === 'error') { clearTimeout(timer); w.onmessage = prev; reject(new Error(ev.data.text)) }
+          else prev?.call(w, ev)
+        }
+        w.postMessage({ type: 'start', file: pack.file, code: pack.code })
+      })
       setPhase('listening')
     } catch (e) {
+      stopMic()
       setPhase('error')
-      setNote(e instanceof Error ? e.message : 'Voice failed')
+      setNote(hi?'माइक या भाषा पैक शुरू नहीं हुआ। फिर कोशिश करें।':'Microphone or language pack could not start. Try again.')
     }
   }
 
   function stop() {
     setPhase('finishing')
-    mic.current?.stream.getTracks().forEach((t) => t.stop())
-    mic.current?.ctx.close().catch(() => {})
-    mic.current = null
+    stopMic()
     worker.current?.postMessage({ type: 'stop' })
     setTimeout(() => setPhase((p) => (p === 'finishing' ? 'idle' : p)), 4000)
   }

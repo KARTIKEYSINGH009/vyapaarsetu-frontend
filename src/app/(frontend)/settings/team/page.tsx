@@ -1,0 +1,1 @@
+import type {Metadata} from 'next';import AuthAction from '../../AuthAction';export const metadata:Metadata={title:'Team invite · VyapaarSetu',robots:{index:false}};export default function Page(){return <AuthAction kind="invite"/>}

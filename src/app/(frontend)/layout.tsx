@@ -9,7 +9,7 @@ const defaultTitle = 'VyapaarSetu — Your personal AI team for any business'
 const title = makeSiteSettings.title ?? defaultTitle
 const description = 'Any business. Your own AI team. VyapaarSetu connects supply and demand for owners without connections, knowledge or people. Simulated suppliers and matches today; no real orders.'
 const favicon = makeSiteSettings.icons?.icon ?? '/favicon.svg'
-const socialImage = makeSiteSettings.openGraph?.image ?? '/team.webp'
+const socialImage = makeSiteSettings.openGraph?.image ?? '/team-v2.webp'
 const googleAnalyticsId = sanitizeHtmlAttribute(makeSiteSettings.analytics?.googleAnalyticsId)
 
 export const metadata: Metadata = {

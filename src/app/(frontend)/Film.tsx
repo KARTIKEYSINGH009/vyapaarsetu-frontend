@@ -43,7 +43,7 @@ export default function Film() {
           playsInline
           controls
           preload="metadata"
-          poster="/team.webp"
+          poster="/team-v2.webp"
           aria-label="Six agents pool a 1,000-jar order and save ₹1,100 in a simulation. Instrumental music only."
         >
           <track kind="captions" src="/film-captions.vtt" srcLang="en" label="English captions" />

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, asc, desc, eq, inArray, isNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, lte, or } from "drizzle-orm";
 import { backgroundJobs, bridgeMatches, getDb, listingsNeeds, listingsOffers } from "@/db";
 import { jobIdempotencyKey, matchListings, nextJobDelaySeconds, type BridgeListing, type ListingMatch } from "./bridge-matches";
 
@@ -48,18 +48,25 @@ async function persistMatches(matches: ListingMatch[]) {
 }
 
 export async function runMatchForListing(workspaceId: string, listingId: string): Promise<ListingMatch[]> {
-  const { needs, offers } = await visibleListings(workspaceId);
-  const source = [...needs, ...offers].find((l) => l.id === listingId);
+  const db=getDb();
+  const [needRows,offerRows]=await Promise.all([
+    db.select().from(listingsNeeds).where(eq(listingsNeeds.status,"open")).orderBy(desc(listingsNeeds.createdAt)).limit(500),
+    db.select().from(listingsOffers).where(eq(listingsOffers.status,"open")).orderBy(desc(listingsOffers.createdAt)).limit(500)]);
+  const needs=needRows.map(needToListing), offers=offerRows.map(offerToListing);
+  const source = [...needs, ...offers].find((l) => l.id === listingId && (l.workspaceId===workspaceId || l.workspaceId===null));
   if (!source) throw new Error("Listing not found in this workspace or seeded catalog.");
-  const candidates = source.side === "demand" ? offers : needs;
+  const rawCandidates = source.side === "demand" ? offers : needs;
+  const candidates = rawCandidates.map(c=>c.workspaceId && c.workspaceId!==workspaceId ? {...c,ownerName:"Business owner"} : c);
   const matches = matchListings(source, candidates);
+  // Delete stale matches for this source before inserting current set.
+  await db.delete(bridgeMatches).where(source.side==="demand" ? eq(bridgeMatches.needListingId,listingId) : eq(bridgeMatches.offerListingId,listingId));
   await persistMatches(matches);
   return matches;
 }
 
 export async function enqueueMatchJob(workspaceId: string, listingId: string) {
   const db = getDb();
-  const key = jobIdempotencyKey("match_sweep", workspaceId, listingId);
+  const epoch = new Date().toISOString().slice(0,13); const key = jobIdempotencyKey("match_sweep", workspaceId, `${listingId}:${epoch}`);
   const [inserted] = await db.insert(backgroundJobs).values({
     id: `job-${crypto.randomUUID()}`, workspaceId, jobType: "match_sweep", idempotencyKey: key,
     payload: { listingId }, status: "queued", attempts: 0, maxAttempts: 3, runAfter: new Date(),
@@ -80,7 +87,7 @@ export async function runJobById(workspaceId: string, jobId: string) {
     .set({ status: "running", updatedAt: new Date() })
     .where(and(
       eq(backgroundJobs.id, jobId), eq(backgroundJobs.workspaceId, workspaceId),
-      inArray(backgroundJobs.status, ["queued", "failed"]), lte(backgroundJobs.runAfter, new Date()),
+      or(and(inArray(backgroundJobs.status, ["queued", "failed"]), lte(backgroundJobs.runAfter, new Date())), and(eq(backgroundJobs.status,"running"), lt(backgroundJobs.updatedAt, new Date(Date.now()-5*60*1000)))),
     )).returning();
   if (!claimed) {
     const [existing] = await db.select().from(backgroundJobs)
@@ -112,7 +119,10 @@ export async function enqueueAndRunMatch(workspaceId: string, listingId: string)
   const { job, enqueued } = await enqueueMatchJob(workspaceId, listingId);
   if (!job) throw new Error("Could not enqueue match job.");
   if (job.status === "succeeded") {
-    return { job, enqueued, matches: await persistedMatchesForListing(workspaceId, listingId), ran: false };
+    const db=getDb();
+    const [reset]=await db.update(backgroundJobs).set({status:"queued",attempts:0,runAfter:new Date(),updatedAt:new Date()}).where(eq(backgroundJobs.id,job.id)).returning();
+    const result = await runJobById(workspaceId, reset.id);
+    return { ...result, enqueued };
   }
   const result = await runJobById(workspaceId, job.id);
   return { ...result, enqueued };
@@ -128,7 +138,7 @@ export async function persistedMatches(workspaceId: string) {
   const { needs, offers } = await visibleListings(workspaceId);
   const needById = new Map(needs.map((l) => [l.id, l]));
   const offerById = new Map(offers.map((l) => [l.id, l]));
-  const rows = await db.select().from(bridgeMatches).orderBy(desc(bridgeMatches.score)).limit(200);
+  const needIds=needs.map(l=>l.id), offerIds=offers.map(l=>l.id); const rows = needIds.length&&offerIds.length ? await db.select().from(bridgeMatches).where(and(inArray(bridgeMatches.needListingId,needIds),inArray(bridgeMatches.offerListingId,offerIds))).orderBy(desc(bridgeMatches.score)).limit(200) : [];
   return rows
     .filter((r) => needById.has(r.needListingId) && offerById.has(r.offerListingId))
     .filter((r) => needById.get(r.needListingId)?.workspaceId === workspaceId || offerById.get(r.offerListingId)?.workspaceId === workspaceId || (needById.get(r.needListingId)?.simulated && offerById.get(r.offerListingId)?.simulated))

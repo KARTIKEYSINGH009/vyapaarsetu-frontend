@@ -170,7 +170,7 @@ export function runSpecialists(memory: StoryMemory) {
   const saving = savingVsCeiling(ceilingPaise, best.landedPaise, quantity);
   const totalPaise = orderTotalPaise(best.landedPaise, quantity);
   const hindiSummary = guard.trap.blocked
-    ? `Pehle wale offer ka total ${formatRupees(guard.trap.landedPaise)} per unit padega, isliye Aster ne rok diya. ${canonical ? "Pool ke saath " : ""}${best.supplier} se ${formatRupees(best.landedPaise)} per unit milega. Kul ${formatWholeRupees(totalPaise)} lagega aur ${formatWholeRupees(saving.totalPaise)} bachega. Kya main order pakka karoon?`
-    : `Pehle wale offer ka total ${formatRupees(guard.trap.landedPaise)} per unit padega, jo aapki ${formatRupees(ceilingPaise)} seema ke andar hai. ${canonical ? "Pool ke saath " : ""}${best.supplier} se ${formatRupees(best.landedPaise)} per unit milega. Kul ${formatWholeRupees(totalPaise)} lagega aur ${formatWholeRupees(saving.totalPaise)} bachega. Kya main order pakka karoon?`;
+    ? `पहले प्रस्ताव का कुल ${formatRupees(guard.trap.landedPaise)} प्रति इकाई पड़ेगा, इसलिए Aster ने रोक दिया। ${canonical ? "साथ मिलकर " : ""}${best.supplier} से ${formatRupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${formatWholeRupees(totalPaise)} लगेगा और ${formatWholeRupees(saving.totalPaise)} बचेगा। क्या मैं यह पक्का करूँ?`
+    : `पहले प्रस्ताव का कुल ${formatRupees(guard.trap.landedPaise)} प्रति इकाई पड़ेगा, जो आपकी ${formatRupees(ceilingPaise)} सीमा के अंदर है। ${canonical ? "साथ मिलकर " : ""}${best.supplier} से ${formatRupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${formatWholeRupees(totalPaise)} लगेगा और ${formatWholeRupees(saving.totalPaise)} बचेगा। क्या मैं यह पक्का करूँ?`;
   return { quotes, trace, pool, guard, best, saving, totalPaise, hindiSummary, simulated: true as const };
 }

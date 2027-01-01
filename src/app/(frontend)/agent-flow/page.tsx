@@ -8,7 +8,7 @@ import TinyAsrVoice from '../tinyasr-voice'
 type Proposal = { id: string; field?: string; label: string; value?: unknown; displayValue: string }
 const STORY = {
   en: 'I run a tailoring shop. I need 500 metres of cotton fabric, under ₹120 a metre including delivery and tax.',
-  hi: 'Meri silai ki dukaan hai. 500 metre cotton kapda chahiye, 120 rupaye per metre se neeche total milakar.',
+  hi: 'मेरी सिलाई की दुकान है। 500 मीटर सूती कपड़ा चाहिए, कुल मिलाकर 120 रुपये प्रति मीटर से नीचे।',
 }
 
 export default function AgentFlow() {
@@ -125,7 +125,7 @@ export default function AgentFlow() {
                 </div>
               ))}
             </dl>
-            {!confirmed && (
+            {!confirmed && (quantityChip || ceilingChip) && (
               <div className="mt-5">
                 <p className="font-semibold">Check the numbers we heard</p>
                 <p className="mt-1 !text-[14px] text-stone-500">Edit either chip before confirming. Corrected numbers are saved as owner-corrected.</p>
@@ -166,7 +166,10 @@ export default function AgentFlow() {
       >
         {!run ? (
           <>
-            <p className="!text-[19px] !text-[#c9c6bf]">{t.runHint}</p>
+            <p className="!text-[19px] !text-[#c9c6bf]">{confirmed && !quantityChip && !ceilingChip ? (lang === 'hi' ? 'आपका काम खरीदारी नहीं है, इसलिए कोई मात्रा या सीमा नहीं मांगी जाएगी। टीम आपके बताए काम से शुरू करेगी: ग्राहक, संदेश, मैच और रिकॉर्ड, हर कदम आपकी हाँ से।' : 'Your work is not buying, so no quantity or ceiling will be demanded. Your team starts from what you told us: customers, drafts, matches and records, every step with your yes.') : t.runHint}</p>
+            {confirmed && !quantityChip && !ceilingChip ? (
+              <a href="/dashboard" className="btn orange mt-6">{lang === 'hi' ? 'वर्कस्पेस खोलिए' : 'Open my workspace'}</a>
+            ) : (
             <button disabled={!confirmed || !!busy} className="btn orange mt-6 disabled:opacity-35"
               onClick={() => act('run', async () => {
                 const d = await api('/api/agent/run', { method: 'POST', body: JSON.stringify({ storyId }) })
@@ -174,6 +177,7 @@ export default function AgentFlow() {
               })}>
               {busy === 'run' ? t.running : t.run}
             </button>
+            )}
           </>
         ) : (
           <>

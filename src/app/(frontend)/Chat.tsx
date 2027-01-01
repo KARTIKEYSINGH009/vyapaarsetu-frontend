@@ -15,10 +15,10 @@ const prompts = [
   'Any hidden fees?',
   'Calculate my margin',
 ]
-function answer(q: string, i: number, item: Item) {
-  const { quantity: n, paise: max, product } = item,
-    unit = offer(item),
-    quotes = seededQuotesFor(product, max),
+function answer(q: string, i: number, item?: Item) {
+  const n = item?.quantity ?? 0, max = item?.paise ?? 0, product = item?.product ?? "your business",
+    unit = item ? offer(item) : null,
+    quotes = item ? seededQuotesFor(product, max) : [],
     blocked = quotes.find((q) => q.blocked)
   const guide: [RegExp, string][] = [
     [
@@ -50,15 +50,15 @@ function answer(q: string, i: number, item: Item) {
       unit === null ? `Echo found no seeded or live quote for ${product} under your limit yet. Nothing was invented; the team keeps looking and can draft outreach for your yes.` : `Echo compares stated seeded options for ${product} on full cost: best safe is ${money(unit)} each${blocked ? `, and ${blocked.supplier} at ${money(blocked.landedPaise)} is blocked by Aster` : ''}.`,
     ],
     [
-      /sav|math|total|budget|cost|price|how much/i,
-      unit === null ? `Your ceiling is ${money(n * max)} for ${n.toLocaleString('en-IN')} units. No seeded or live quote exists yet, so no total or saving is claimed.` : `${n} × ${money(unit)} = ${money(n * unit)}. Your ceiling is ${money(n * max)}, so the difference is ${money(saving(item))} before platform charges.`,
+      /sav|math|total|budget|how much/i,
+      !item ? 'I will not invent a saving. Tell me the item, quantity and your maximum full cost, and Tally will show the exact maths. Seeded examples are labelled simulated.' : unit === null ? `Your ceiling is ${money(n * max)} for ${n.toLocaleString('en-IN')} units. No seeded or live quote exists yet, so no total or saving is claimed.` : `${n} × ${money(unit)} = ${money(n * unit)}. Your ceiling is ${money(n * max)}, so the difference is ${money(saving(item))} before platform charges.`,
     ],
     [
       /pricing|subscription|plan/i,
       'Proposed plans are Starter ₹0, Growth ₹299/month and Scale ₹999/month, with no billing today. A 1.5–3% success fee applies only on measurable value created, confirmed before any charge.',
     ],
     [
-      /start|request|voice|sign up|how does|how to/i,
+      /start|request|sign up|how does|how to/i,
       'Start with Personal setup on this page: no account needed. Tell VyapaarSetu about your business once, what you offer, who you serve, where you work and what you need, and your team starts from that knowledge.',
     ],
     [
@@ -116,7 +116,7 @@ export default function Chat({
     // Route the task to the right specialist, whatever the business is.
     const routed = routeSpecialists(q, agent)[0]
     set(routed)
-    update(boundChatLog([...log, { q, a: answer(q, routed, item || exampleItem), i: routed }]))
+    update(boundChatLog([...log, { q, a: answer(q, routed, item || (example ? exampleItem : undefined)), i: routed }]))
     write('')
   }
   useEffect(() => {

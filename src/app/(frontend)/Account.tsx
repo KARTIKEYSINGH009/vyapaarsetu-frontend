@@ -60,6 +60,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
               />
             </label>
           )}
+          {signup && (<label className="field">Business name<input name="businessName" autoComplete="organization" required maxLength={100} placeholder="Your business" /></label>)}
           <label className="field">
             Email address
             <input
@@ -78,10 +79,10 @@ export default function Account({ signup = false }: { signup?: boolean }) {
               name="password"
               autoComplete={signup ? 'new-password' : 'current-password'}
               type={show ? 'text' : 'password'}
-              minLength={8}
+              minLength={signup ? 10 : 8}
               maxLength={128}
               required
-              placeholder={signup ? 'At least 8 characters' : 'Your password'}
+              placeholder={signup ? 'At least 10 characters' : 'Your password'}
             />
             <button
               type="button"
@@ -101,6 +102,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
             {busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'} <ArrowRight size={19} />
           </button>
           {signup && <p className="text-center text-sm text-stone-500">By creating an account you agree to our <a className="font-semibold text-[#cd3912]" href="/terms">Terms</a> and <a className="font-semibold text-[#cd3912]" href="/privacy">Privacy</a>. Account is stored server-side in Neon; password is hashed, never in browser storage.</p>}
+          {!signup && <div className="text-right text-sm"><a className="font-semibold text-[#cd3912]" href="/forgot-password">Forgot password?</a></div>}
           <div className="text-center text-sm">
             {signup ? 'Already have an account?' : 'New here?'}{' '}
             <a className="rounded-full bg-[#fa4e23]/10 px-3 py-1 font-semibold text-[#cd3912] hover:bg-[#fa4e23]/20" href={signup ? '/login' : '/signup'}>

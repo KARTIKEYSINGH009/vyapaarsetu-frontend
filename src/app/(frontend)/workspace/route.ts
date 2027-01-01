@@ -6,6 +6,7 @@ import {
   getDb,
   platformAuditLogs,
   purchases,
+  emailVerificationTokens,
   sessions,
   users,
   workspaceMembers,
@@ -23,10 +24,12 @@ import {
   SESSION_COOKIE_NAME,
   setSessionCookies,
 } from "@/lib/auth";
-import { hashPassword, runDummyPasswordCheck, verifyPassword } from "@/lib/crypto";
+import { generateOpaqueToken, hashPassword, runDummyPasswordCheck, sha256Hex, verifyPassword } from "@/lib/crypto";
 import { getServerEnv } from "@/lib/env";
+import { sendVerificationEmail } from "@/lib/mailer";
+import { hasPermission } from "@/lib/rbac";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getClientIpHash, getRequestId, slugifyWorkspaceName } from "@/lib/request-security";
+import { assertSameOrigin, getClientIpHash, getRequestId, safeReadJson, slugifyWorkspaceName } from "@/lib/request-security";
 
 /**
  * Server-side implementation of the exact zip UI workspace actions.
@@ -63,13 +66,15 @@ export async function POST(req: Request) {
     req.headers.get("sec-fetch-site") === "cross-site"
   )
     return fail("Invalid request", 403);
-  const data = await req.json().catch(() => null);
+  try { assertSameOrigin(req); } catch { return fail("Invalid request", 403); }
+  const data:any = await safeReadJson(req, 8*1024).catch(() => null);
   if (!data || typeof data !== "object") return fail("Invalid form");
   const { action, password, quantity, paise, id, status } = data;
   const text = (s: unknown) => (typeof s === "string" ? s.trim() : "");
   const email = text(data.email).toLowerCase();
   const name = text(data.name);
   const product = text(data.product);
+  const businessName = text(data.businessName) || name;
   const requestId = getRequestId(req);
   const ipHash = getClientIpHash(req);
   try {
@@ -79,10 +84,10 @@ export async function POST(req: Request) {
         !/^\S+@\S+\.\S+$/.test(email) ||
         email.length > 254 ||
         typeof password !== "string" ||
-        password.length < 8 ||
+        password.length < (action === "signup" ? 10 : 8) ||
         password.length > 128
       )
-        return fail("Use a valid email and a password of 8–128 characters.");
+        return fail(action === "signup" ? "Use a valid email and a password of 10–128 characters." : "Use a valid email and your password.");
       await enforceRateLimit({
         bucketKey: `workspace:${action}:ip:${ipHash}`,
         limit: action === "signup" ? 8 : 20,
@@ -101,8 +106,9 @@ export async function POST(req: Request) {
         const env = getServerEnv();
         const userId = `usr-${crypto.randomUUID()}`;
         const workspaceId = `ws-${crypto.randomUUID()}`;
-        const slug = `${slugifyWorkspaceName(name)}-${crypto.randomBytes(3).toString("hex")}`;
+        const slug = `${slugifyWorkspaceName(businessName)}-${crypto.randomBytes(3).toString("hex")}`;
         const passwordHash = await hashPassword(password);
+        const verifyToken = generateOpaqueToken(32);
         const { rawToken, row: sessionRow } = buildNewSessionRow({
           userId,
           activeWorkspaceId: workspaceId,
@@ -131,7 +137,7 @@ export async function POST(req: Request) {
             preferredLocale: "en",
             isPlatformAdmin: env.adminEmailSet.has(email),
           }),
-          db.insert(workspaces).values({ id: workspaceId, name, slug }),
+          db.insert(workspaces).values({ id: workspaceId, name: businessName, slug }),
           db.insert(workspaceMembers).values({
             id: `wm-${crypto.randomUUID()}`,
             workspaceId,
@@ -148,10 +154,13 @@ export async function POST(req: Request) {
             locale: "en",
             ipHash,
           }),
-          db.insert(sessions).values(sessionRow),
+          db.insert(emailVerificationTokens).values({ id: `evt-${crypto.randomUUID()}`, userId, email, tokenHash: sha256Hex(verifyToken), expiresAt: new Date(Date.now()+24*60*60*1000) }),
+        db.insert(consentRecords).values({ id: `cns-${crypto.randomUUID()}`, userId, workspaceId, purpose: "dpdp_privacy", version: "exact-ui-v1", granted: true, locale: "en", ipHash }),
+        db.insert(sessions).values(sessionRow),
           db.insert(platformAuditLogs).values(auditRow),
         ]);
-        const response = NextResponse.json({ ok: true });
+        const mail = await sendVerificationEmail({to:email, verifyUrl:`${env.resolvedAppUrl}/verify-email?token=${encodeURIComponent(verifyToken)}`, requestId});
+        const response = NextResponse.json({ ok: true, emailVerification: mail });
         setSessionCookies(response, rawToken, workspaceId);
         return response;
       }
@@ -188,6 +197,10 @@ export async function POST(req: Request) {
     const ctx = await getSessionFromRequest(req);
     if (!ctx) return fail("Sign in again to continue.", 401);
     const db = getDb();
+    if (action === "buy" || action === "decide") {
+      await enforceRateLimit({bucketKey:`workspace:${action}:${ctx.user.id}`,limit:60,windowSeconds:3600});
+      if (!hasPermission(ctx.activeWorkspace.role as any, action === "decide" ? "order:approve" as any : "rfq:write" as any)) return fail("You do not have permission for this action.",403);
+    }
     if (action === "buy") {
       if (
         !product ||
@@ -220,10 +233,10 @@ export async function POST(req: Request) {
         !["Approved", "Declined"].includes(status)
       )
         return fail("Invalid decision.");
-      await db
-        .update(purchases)
-        .set({ status, updatedAt: new Date() })
-        .where(and(eq(purchases.id, id), eq(purchases.ownerUserId, ctx.user.id)));
+      const updated = await db.update(purchases).set({ status, updatedAt: new Date() })
+        .where(and(eq(purchases.id, id), eq(purchases.ownerUserId, ctx.user.id), eq(purchases.workspaceId, ctx.activeWorkspace.id), eq(purchases.status, "Review")))
+        .returning({id:purchases.id});
+      if (!updated.length) return fail("This decision was already made or not found.",409);
       return Response.json({ ok: true });
     }
     return fail("Unknown action");

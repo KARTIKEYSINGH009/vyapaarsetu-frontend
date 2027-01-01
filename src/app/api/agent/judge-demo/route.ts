@@ -7,7 +7,7 @@ import { computeGrowthOutcomes } from "@/lib/growth-outcomes";
 export const runtime = "nodejs"; export const dynamic = "force-dynamic";
 /** Public read-only personal-setup example (tailor, cotton fabric). No auth, no DB, no persistence, no approval rights. */
 export async function GET() {
-  const story = "Meri silai ki dukaan hai. 500 metre cotton kapda chahiye, 120 rupaye per metre se neeche total milakar.";
+  const story = "मेरी सिलाई की दुकान है। 500 मीटर सूती कपड़ा चाहिए, कुल मिलाकर 120 रुपये प्रति मीटर से नीचे।";
   const memory = extractStoryDeterministic(story);
   const result = runSpecialists(memory);
   const draft = buildSupplierDraft({ supplierName: result.best.supplier, isSimulated: true, channel: "whatsapp", purpose: "po_summary", language: "hi", itemName: memory.itemLabel, quantity: memory.quantity, targetUnitPaise: result.best.landedPaise, pooledTotalQty: result.pool.totalUnits });

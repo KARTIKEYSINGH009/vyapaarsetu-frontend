@@ -11,6 +11,6 @@ export async function POST(request: Request) {
   try {
     await guardLegacy(request, "rfq:write", "reject");
     await ensureInitialised();
-    return NextResponse.json(await reject(), { headers: { ...NO_STORE, "x-request-id": requestId } });
+    return NextResponse.json({error:"Legacy simulated procurement mutations are retired. Use bridge listings and approvals.",code:"LEGACY_RETIRED"},{status:410,headers:{...NO_STORE,"x-request-id":requestId}}); // return NextResponse.json(await reject(), { headers: { ...NO_STORE, "x-request-id": requestId } });
   } catch (err) { return errorResponse(err, requestId); }
 }

@@ -1,0 +1,1 @@
+import type {Metadata} from 'next';import AuthAction from '../AuthAction';export const metadata:Metadata={title:'Reset password · VyapaarSetu',robots:{index:false}};export default function Page(){return <AuthAction kind="reset"/>}

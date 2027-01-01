@@ -1,107 +1,19 @@
 'use client'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { agents } from './agents'
-const byName: Record<string, number> = { Echo:0, Pico:1, Kito:2, Moss:3, Aster:4, Tally:5 }
-const shortHint: Record<string,string> = { Kito:'Runs team', Echo:'Finds customers, suppliers', Pico:'Drafts messages', Moss:'Connects both sides', Aster:'Blocks hidden costs', Tally:'Checks maths' }
-type Box = [number, number, number, number];
-type Layer = {
-  name: string;
-  body: Box;
-  eyes: Box;
-  joint?: Box;
-  hit: string;
-  pace: number;
-  blink: number;
-  column: number;
-  row: number;
-};
+const byName: Record<string, number> = { Echo: 0, Pico: 1, Kito: 2, Moss: 3, Aster: 4, Tally: 5 }
+const shortHint: Record<string, string> = { Kito: 'Runs team', Echo: 'Finds customers, suppliers', Pico: 'Drafts messages', Moss: 'Connects both sides', Aster: 'Blocks hidden costs', Tally: 'Checks maths' }
+type Layer = { name: string; left: number; top: number; width: number; z: number; pace: number; column: number; row: number }
+// Clean isolated agents-v2 assets only. No crew cutouts, eyelid sprites or detail overlays.
 const layers: Layer[] = [
-  {
-    name: "Echo",
-    body: [40, 102, 522, 606],
-    eyes: [217, 251, 405, 356],
-    hit: "2% 62%, 10% 30%, 27% 8%, 54% 2%, 89% 18%, 94% 80%, 46% 94%, 17% 91%",
-    pace: 6.4,
-    blink: 5.7,
-    column: 20,
-    row: 0,
-  },
-  {
-    name: "Tally",
-    body: [798, 110, 1244, 804],
-    eyes: [916, 268, 1099, 363],
-    joint: [840, 110, 995, 231],
-    hit: "2% 53%, 13% 3%, 36% 0%, 95% 12%, 99% 61%, 89% 98%, 58% 93%, 4% 66%",
-    pace: 7.3,
-    blink: 7.1,
-    column: 81,
-    row: 0,
-  },
-  {
-    name: "Kito",
-    body: [420, 0, 870, 634],
-    eyes: [552, 229, 748, 313],
-    joint: [615, 0, 807, 131],
-    hit: "2% 51%, 10% 32%, 22% 20%, 45% 12%, 50% 0%, 81% 1%, 82% 19%, 97% 36%, 96% 78%, 28% 94%, 9% 81%",
-    pace: 5.9,
-    blink: 6.6,
-    column: 50,
-    row: 0,
-  },
-  {
-    name: "Pico",
-    body: [88, 438, 494, 882],
-    eyes: [238, 551, 426, 636],
-    hit: "2% 29%, 8% 25%, 15% 33%, 30% 18%, 60% 2%, 84% 20%, 96% 47%, 88% 91%, 34% 98%, 2% 63%",
-    pace: 6.8,
-    blink: 5.3,
-    column: 21,
-    row: 1,
-  },
-  {
-    name: "Aster",
-    body: [715, 428, 1174, 894],
-    eyes: [858, 573, 922, 635],
-    joint: [942, 701, 1122, 864],
-    hit: "7% 25%, 34% 20%, 54% 2%, 64% 8%, 73% 28%, 97% 40%, 80% 71%, 88% 87%, 59% 97%, 8% 88%",
-    pace: 5.5,
-    blink: 8.3,
-    column: 77,
-    row: 1,
-  },
-  {
-    name: "Moss",
-    body: [431, 383, 814, 899],
-    eyes: [522, 594, 717, 682],
-    joint: [431, 385, 664, 535],
-    hit: "2% 20%, 15% 12%, 35% 14%, 42% 3%, 55% 2%, 56% 15%, 43% 23%, 77% 30%, 96% 50%, 93% 77%, 79% 97%, 20% 97%, 3% 72%, 9% 44%, 28% 29%, 6% 26%",
-    pace: 7.7,
-    blink: 6.1,
-    column: 49,
-    row: 1,
-  },
-];
-const stage: Box = [0, 0, 1280, 960];
-function position([x, y, r, b]: Box, [left, top, right, bottom] = stage): CSSProperties {
-  return {
-    left: `${(100 * (x - left)) / (right - left)}%`,
-    top: `${(100 * (y - top)) / (bottom - top)}%`,
-    width: `${(100 * (r - x)) / (right - left)}%`,
-    height: `${(100 * (b - y)) / (bottom - top)}%`,
-  };
-}
-function detail(box: Box, body: Box): CSSProperties {
-  const [x, y, r, b] = box,
-    w = r - x,
-    h = b - y;
-  return {
-    ...position(box, body),
-    backgroundSize: `${128000 / w}% ${96000 / h}%`,
-    backgroundPosition: `${(100 * x) / (1280 - w)}% ${(100 * y) / (960 - h)}%`,
-  };
-}
-
-export default function HeroTeam({ onSelect }: { onSelect?: (i:number)=>void }) {
+  { name: 'Echo', left: 0, top: 7, width: 37, z: 1, pace: 6.4, column: 18, row: 0 },
+  { name: 'Tally', left: 63, top: 7, width: 37, z: 1, pace: 7.3, column: 82, row: 0 },
+  { name: 'Kito', left: 31.5, top: 0, width: 37, z: 2, pace: 5.9, column: 50, row: 0 },
+  { name: 'Pico', left: 5, top: 43, width: 35, z: 3, pace: 6.8, column: 22, row: 1 },
+  { name: 'Aster', left: 60, top: 43, width: 35, z: 3, pace: 5.5, column: 78, row: 1 },
+  { name: 'Moss', left: 32.5, top: 43, width: 35, z: 4, pace: 7.7, column: 50, row: 1 },
+]
+export default function HeroTeam({ onSelect }: { onSelect?: (i: number) => void }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const touch = useRef(false)
   const [active, setActive] = useState<Layer>()
@@ -115,29 +27,27 @@ export default function HeroTeam({ onSelect }: { onSelect?: (i:number)=>void }) 
   }, [pinned])
   return (
     <div className="heroArt" ref={stageRef} role="group" aria-label="Meet your six agents"
-      onPointerLeave={(e)=>{ if(e.pointerType==='mouse'&&!pinned) close() }}
-      onBlur={(e)=>{ if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close() }}
-      onKeyDown={(e)=>{ if(e.key==='Escape') close() }}>
-      {layers.map((layer,i)=>{ const {name,body,eyes,joint,hit,pace,blink}=layer; const current=active?.name===name
-        const style={...position(body),'--order':i,'--pace':`${pace}s`,'--blink':`${blink}s`,'--phase':`${-i*1.41}s`} as CSSProperties
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !pinned) close() }}
+      onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) close() }}
+      onKeyDown={(e) => { if (e.key === 'Escape') close() }}>
+      {layers.map((layer, i) => {
+        const current = active?.name === layer.name
+        const style = { left: `${layer.left}%`, top: `${layer.top}%`, width: `${layer.width}%`, aspectRatio: '1', zIndex: layer.z, '--order': i, '--pace': `${layer.pace}s`, '--phase': `${-i * 1.41}s` } as CSSProperties
         return (
-          <div className={`crewMember ${name}`} key={name} style={style} data-active={current}>
+          <div className={`crewMember ${layer.name}`} key={layer.name} style={style} data-active={current}>
             <div className="crewLift" aria-hidden="true"><div className="crewIdle">
-              <img src={`/crew/${name}.webp`} alt="" draggable={false} fetchPriority="high" width={body[2]-body[0]} height={body[3]-body[1]} />
-              <span className="eyelids" style={detail(eyes,body)} />
-              {joint && <span className="joint" style={detail(joint,body)} />}
+              <img src={`/agents-v2/${layer.name}.webp`} alt="" draggable={false} fetchPriority="high" width={512} height={512} />
             </div></div>
-            <a className="crewHit" href="#agents" aria-label={`Meet ${name}, ${agents[byName[name]][1]}`} style={{clipPath:`polygon(${hit})`}}
-              onPointerEnter={(e)=>{ if(e.pointerType==='mouse'){setActive(layer);pin(false)} }}
-              onPointerLeave={(e)=>{ if(e.pointerType==='mouse'&&!pinned) close() }}
-              onPointerDown={(e)=>{ touch.current=e.pointerType!=='mouse' }}
-              onFocus={(e)=>{ if(e.currentTarget.matches(':focus-visible')) setActive(layer) }}
-              onClick={(e)=>{ onSelect?.(byName[name]); if(e.detail!==0&&touch.current&&!(current&&pinned)){e.preventDefault();setActive(layer);pin(true)} else close() }} />
-          </div>)})}
-      {active && (
-        <div key={active.name} className="crewHint" data-pinned={pinned} style={{'--anchor':`${active.column}%`,bottom:active.row?'52%':'88%'} as CSSProperties}>
-          <strong>{active.name}</strong> · {shortHint[active.name]}
-        </div>)}
+            <a className="crewHit" href="#agents" aria-label={`Meet ${layer.name}, ${agents[byName[layer.name]][1]}`}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') { setActive(layer); pin(false) } }}
+              onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !pinned) close() }}
+              onPointerDown={(e) => { touch.current = e.pointerType !== 'mouse' }}
+              onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setActive(layer) }}
+              onClick={(e) => { onSelect?.(byName[layer.name]); if (e.detail !== 0 && touch.current && !(current && pinned)) { e.preventDefault(); setActive(layer); pin(true) } else close() }} />
+          </div>
+        )
+      })}
+      {active && <div key={active.name} className="crewHint" data-pinned={pinned} style={{ '--anchor': `${active.column}%`, bottom: active.row ? '52%' : '88%' } as CSSProperties}><strong>{active.name}</strong> · {shortHint[active.name]}</div>}
     </div>
   )
 }

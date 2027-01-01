@@ -142,7 +142,7 @@ export default function JudgeDemo() {
             <button type="button" className="font-semibold text-[#cd3912]" onClick={resetDemo}>Start over</button>
           </div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#191815]/10">
-            <div className="h-full rounded-full bg-[#fa4e23] transition-all duration-[250ms]" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+            <div className="h-full rounded-full bg-[#fa4e23] transition-all duration-[250ms]" style={{ width: `${step < 7 ? ((step + 1) / 7) * 100 : 100}%` }} />
           </div>
         </div>
         )}
@@ -285,8 +285,8 @@ export default function JudgeDemo() {
 
           {step === 6 && (
             <div>
-              <h2 className="!text-[clamp(38px,5vw,68px)]">{hi ? 'यह जानकारी सही है?' : 'Is this knowledge right?'}</h2>
-              <dl className="mt-8">
+              <h2 className="!text-[clamp(34px,4vw,52px)]">{hi ? 'यह जानकारी सही है?' : 'Is this knowledge right?'}</h2>
+              <dl className="mt-5 grid gap-x-10 md:grid-cols-2">
                 {[
                   ['Owner', ownerName], ['Role', k.businessType], ['Aim', k.aim], ['Focus', k.focus], ['Business', k.business],
                   ...(k.businessType === 'Marketplace'
@@ -296,16 +296,16 @@ export default function JudgeDemo() {
                       : isProcurementRole(k.businessType)
                         ? [['Products', k.products], ['Customers', k.customers], ['Item needed', k.item], ['Quantity', quantity ? quantity.toLocaleString('en-IN') : ''], ['Maximum price', ceiling ? `${rupees(ceiling)} each, delivery and tax included` : '']]
                         : [['Service', k.products], ['Customers', k.customers], ['Current need / goal', k.item], ['Goal target', k.goalTarget]]),
-                  ['Location', k.location], ['Language', k.language],
+                  ['Location', k.location], ['Language', ({en:'English',hi:'हिन्दी',mr:'मराठी',gu:'ગુજરાતી',ta:'தமிழ்',te:'తెలుగు',bn:'বাংলা'} as Record<string,string>)[k.language] || k.language],
                 ].map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-8 py-3">
+                  <div key={label} className="flex justify-between gap-5 py-2 text-[15px]">
                     <dt className="text-stone-500">{label}</dt>
                     <dd className="text-right font-semibold">{value ? <>{value} <span className="ml-2 rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">You told us</span></> : <span className="text-[#cd3912]">Not told yet</span>}</dd>
                   </div>
                 ))}
               </dl>
               {missing.length > 0 && <p className="mt-5 rounded-[16px] bg-[#fa4e23]/10 px-4 py-3 font-semibold text-[#cd3912]">Still needed: {missing.join(', ')}. Go back and fill it — nothing has been guessed.</p>}
-              <p className="mt-5 !text-[16px] text-stone-500">{hi ? `टीम तभी काम करेगी जब ${ownerName} पक्का करेंगे।` : `The team works only after ${ownerName} confirms.`}</p>
+              <p className="mt-3 !text-[15px] text-stone-500">{hi ? `टीम तभी काम करेगी जब ${ownerName} पक्का करेंगे।` : `The team works only after ${ownerName} confirms.`}</p>
             </div>
           )}
 
@@ -356,7 +356,7 @@ export default function JudgeDemo() {
               <Workspace key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode
                 onDecide={(status) => setDecided(status === 'Approved' ? 'approved' : 'declined')}
                 knowledge={{ business: k.business, role: k.businessType, aim: k.aim, focus: k.focus, customers: k.customers, location: k.location, offer: k.businessType === 'Marketplace' ? k.category : k.products, need: k.item }}
-                intents={deriveIntents(k)} matches={bridgeMatches(k, ownerName.trim() || 'You')} matchesNote={SEEDED_MATCHES_NOTE}
+                intents={deriveIntents(k)} lang={lang} matches={bridgeMatches(k, ownerName.trim() || 'You')} matchesNote={SEEDED_MATCHES_NOTE}
                 moneyNote={procurement && best ? `Best safe seeded price ${rupees(best.landedPaise)}, total ${whole(totalPaise)}, saving ${whole(savingPaise)}. Simulated example.` : procurement ? 'No seeded or live quote yet, so no price, total or saving is claimed.' : k.businessType === 'Marketplace' ? `Fee model: ${k.feeModel}. No live transactions yet.` : k.businessType === 'Seller' ? `Target margin ${k.margin}, protected by Aster.` : 'No payments move without your yes. Records build as work completes.'}
                 initial={procurement && best ? [{ id: 'judge-deal', product: k.item, paise: ceiling, offerPaise: best.landedPaise, quantity, status: 'Review' }] : []} />
             </div>

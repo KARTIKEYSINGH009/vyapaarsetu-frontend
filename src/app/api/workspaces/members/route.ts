@@ -9,6 +9,7 @@ import { requireWorkspaceContext } from "@/lib/auth";
 import { generateOpaqueToken, sha256Hex } from "@/lib/crypto";
 import { getServerEnv } from "@/lib/env";
 import { AppError, errorResponse } from "@/lib/errors";
+import { sendInviteEmail } from "@/lib/mailer";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   assertSameOrigin,
@@ -146,12 +147,14 @@ export async function POST(request: Request) {
     });
 
     const inviteUrl = `${getServerEnv().resolvedAppUrl}/settings/team?invite=${encodeURIComponent(rawInviteToken)}`;
+    const mail=await sendInviteEmail({to:email,inviteUrl,requestId});
     return NextResponse.json(
       {
+        emailDelivery:mail,
         invite: { id: inviteId, email, role, expiresAt: expiresAt.toISOString() },
         inviteUrl,
         deliveryNote:
-          "Email delivery connects in Batch 3. Share this single-use link directly with the invited user (requires a verified email to accept).",
+          mail.sent?"Invite email sent.":"Email not sent yet. Share this single-use link directly (requires a verified email to accept).",
         requestId,
       },
       { status: 201, headers: { "x-request-id": requestId } }

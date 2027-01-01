@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const startedAt = Date.now();
   try {
     const db = getDb();
-    void ensureInitialised().catch(() => {}); // warm schema without blocking health
+    await Promise.race([ensureInitialised(), new Promise((_,rej)=>setTimeout(()=>rej(new Error("init timeout")),4000))]);
     await db.execute(sql`select 1 as ok`);
     return NextResponse.json(
       {
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
         db: "connected",
         latencyMs: Date.now() - startedAt,
         timestamp: new Date().toISOString(),
-        requestId,
+        requestId, version: process.env.VERCEL_GIT_COMMIT_SHA ?? "local", emailConfigured: Boolean(process.env.BREVO_API_KEY && process.env.MAIL_FROM), llmConfigured: Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY),
       },
       { status: 200, headers: { "x-request-id": requestId, "Cache-Control": "no-store" } }
     );

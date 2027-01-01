@@ -1,4 +1,5 @@
 'use client'
+import { useEffect } from 'react'
 import { Check, ShieldCheck, Volume2, X } from 'lucide-react'
 import { Brand } from './Home'
 import Mascot from './Mascot'
@@ -132,7 +133,7 @@ export const COPY = {
     signIn: 'साइन इन',
     dashboard: 'डैशबोर्ड',
     judgeDemo: 'पर्सनल सेटअप',
-    summary: (_best: string) => '',
+    summary: (best: string, v?: { savingPaise?: number; totalPaise?: number; unitPaise?: number }) => `${best} सबसे अच्छा विकल्प है। कुल ${whole(v?.totalPaise ?? 0)}, प्रति इकाई ${rupees(v?.unitPaise ?? 0)}, बचत ${whole(v?.savingPaise ?? 0)}। यह simulated उदाहरण है; आपकी मंज़ूरी के बिना कुछ नहीं भेजा जाएगा।`,
   },
 } as const
 
@@ -159,6 +160,7 @@ export function Shell({
 }: {
   lang: Lang; setLang: (l: Lang) => void; right?: React.ReactNode; children: React.ReactNode; bare?: boolean
 }) {
+  useEffect(() => { document.documentElement.lang = lang === 'hi' ? 'hi' : 'en' }, [lang])
   const cls = lang === 'hi' ? "[font-family:'Noto_Sans_Devanagari_Variable','DM_Sans_Variable',sans-serif] [&_em]:[font-family:'Noto_Sans_Devanagari_Variable',sans-serif] [&_em]:not-italic [&_h1]:tracking-normal [&_h2]:tracking-normal" : ''
   // bare: the child brings its own header (exact Board dashboard) — no outer
   // VyapaarSetu header/footer or width wrapper, so headers never duplicate.
@@ -167,16 +169,16 @@ export function Shell({
     <main id="main" lang={lang === 'hi' ? 'hi' : 'en'} className={cls}>
       <header>
         <Brand />
-        <span className="flex items-center gap-5">
+        <div className="flex items-center gap-5">
           {right}
           <Theme />
           <LangToggle lang={lang} setLang={setLang} />
-        </span>
+        </div>
       </header>
       <div className="mx-auto w-[88%] max-w-[1240px]">{children}</div>
       <footer className="mt-10">
         <Brand />
-        <a href="#top" onClick={(e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }) }}>Back to top ↑</a>
+        <a href="#top" onClick={(e) => { e.preventDefault(); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }}>Back to top ↑</a>
       </footer>
     </main>
   )
