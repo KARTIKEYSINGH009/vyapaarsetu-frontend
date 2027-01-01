@@ -304,7 +304,7 @@ export default function App() {
       </div>
       <div className="exact-hero">
         <Header language={language} choose={chooseLanguage} />
-        <TableHero showHeader={false} primaryCtaHref="/signup" secondaryCtaHref="#how" />
+        <TableHero showHeader={false} showFooter={false} primaryCtaHref="/signup" secondaryCtaHref="#how" />
       </div>
       <main>
         <section id="how" className="dark">

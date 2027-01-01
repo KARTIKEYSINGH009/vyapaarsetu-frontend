@@ -1,5 +1,4 @@
-/* Solid-color warm tokens — zero gradients, zero blur/glass, zero grids */
-.wrapper {
+.root {
   --bg: #f9f6f1;
   --surface: #fdfaf5;
   --ink: #191815;
@@ -11,41 +10,39 @@
   --border: #e2dad0;
   --eyebrow-bg: #f2ece2;
   --eyebrow-border: #d8cebf;
-
-  /* Table wood tokens (light oak) */
-  --wood-top: #e3c8a4;
-  --wood-top-edge: #ecd7ba;
-  --wood-front: #c29e70;
-  --wood-leg: #b48f60;
-  --wood-grain: #b89162;
-  --wood-shadow: rgba(45, 30, 14, 0.16);
-
-  /* Prop tokens */
-  --paper: #fdfaf4;
-  --paper-edge: #d2c4b0;
-  --paper-line: #c9bca8;
-  --paper-ink: #2b241d;
-  --calc-body: #6a5844;
-  --calc-screen: #c9cfba;
-  --calc-key: #e8ded0;
-  --clip-board: #b99364;
-  --clip-metal: #4d4740;
-  --stamp-wood: #9e6e42;
-  --stamp-ink: #c9491f;
+  --shadow-tint: rgba(46, 30, 14, 0.22);
 
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans, 'DM Sans', 'Noto Sans Devanagari', system-ui, sans-serif);
-  min-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-x: clip;
   transition: background-color 180ms ease, color 180ms ease;
 }
 
-/* Warm dark tokens — respects prefers-color-scheme, data-hero-theme, data-mode, and data-theme */
-.wrapper[data-hero-theme='dark'],
-:global([data-mode='dark']) .wrapper,
-:global([data-mode='night']) .wrapper,
-:global([data-theme='dark']) .wrapper {
+@media (prefers-color-scheme: dark) {
+  .root:not([data-hero-theme='light']) {
+    --bg: #1b1714;
+    --surface: #26201b;
+    --ink: #f5efe6;
+    --ink-muted: #d8cec0;
+    --ink-subtle: #b4a795;
+    --accent: #e05a33;
+    --accent-hover: #f06c45;
+    --accent-ink: #1b1714;
+    --border: #383028;
+    --eyebrow-bg: #29221c;
+    --eyebrow-border: #433930;
+    --shadow-tint: rgba(0, 0, 0, 0.48);
+  }
+}
+
+.root[data-hero-theme='dark'],
+:global([data-mode='dark']) .root,
+:global([data-mode='night']) .root,
+:global([data-theme='dark']) .root {
   --bg: #1b1714;
   --surface: #26201b;
   --ink: #f5efe6;
@@ -57,25 +54,7 @@
   --border: #383028;
   --eyebrow-bg: #29221c;
   --eyebrow-border: #433930;
-
-  --wood-top: #755638;
-  --wood-top-edge: #8a6744;
-  --wood-front: #593e25;
-  --wood-leg: #4a331d;
-  --wood-grain: #4d351f;
-  --wood-shadow: rgba(0, 0, 0, 0.44);
-
-  --paper: #ebe2d5;
-  --paper-edge: #b9aa96;
-  --paper-line: #b8a790;
-  --paper-ink: #1e1914;
-  --calc-body: #4b3d30;
-  --calc-screen: #9fb094;
-  --calc-key: #d8ccbb;
-  --clip-board: #8c663e;
-  --clip-metal: #2d2924;
-  --stamp-wood: #7a502c;
-  --stamp-ink: #c14119;
+  --shadow-tint: rgba(0, 0, 0, 0.48);
 }
 
 .srOnly {
@@ -90,7 +69,6 @@
   border: 0;
 }
 
-/* Header */
 .header {
   border-bottom: 1px solid var(--border);
   background-color: var(--bg);
@@ -112,14 +90,12 @@
   gap: 0.5rem;
   font-size: 1.08rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
   color: var(--ink);
   text-decoration: none;
 }
 
 .brandMark {
   display: inline-flex;
-  color: var(--ink);
 }
 
 .nav {
@@ -152,38 +128,34 @@
   font-weight: 600;
 }
 
-.nav .navCta:hover,
-.nav .navCta:focus-visible {
-  background-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-/* Hero grid */
 .hero {
-  padding: clamp(2.25rem, 5.2vw, 4.5rem) clamp(1rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4.25rem);
-}
-
-.heroInner {
-  max-width: 1320px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
-  gap: clamp(2rem, 3.5vw, 3.5rem);
+  flex: 1;
+  padding: clamp(2rem, 4.8vw, 4rem) clamp(1rem, 4vw, 3rem) clamp(2rem, 4.5vw, 3.5rem);
+  display: flex;
   align-items: center;
 }
 
-/* Left copy column */
+.heroInner {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 0.37fr) minmax(0, 0.63fr);
+  gap: clamp(1.75rem, 3.2vw, 3.25rem);
+  align-items: center;
+}
+
 .copyCol {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.2rem;
+  gap: 1.15rem;
   max-width: 31rem;
 }
 
 .eyebrow {
   margin: 0;
-  padding: 0.38rem 0.8rem;
+  padding: 0.36rem 0.78rem;
   border-radius: 999px;
   background-color: var(--eyebrow-bg);
   border: 1px solid var(--eyebrow-border);
@@ -201,7 +173,7 @@
 }
 
 .headlineTop {
-  font-size: clamp(2.7rem, 5vw, 4.65rem);
+  font-size: clamp(2.6rem, 5vw, 4.6rem);
   font-weight: 700;
   line-height: 0.98;
   letter-spacing: -0.035em;
@@ -212,15 +184,14 @@
   font-family: var(--font-serif, 'Instrument Serif', Georgia, serif);
   font-style: italic;
   font-weight: 400;
-  font-size: clamp(2.95rem, 5.5vw, 5.15rem);
+  font-size: clamp(2.85rem, 5.5vw, 5.1rem);
   line-height: 0.96;
-  letter-spacing: -0.015em;
   color: var(--accent);
 }
 
 .subhead {
   margin: 0;
-  font-size: clamp(1rem, 1.2vw, 1.125rem);
+  font-size: clamp(0.98rem, 1.2vw, 1.12rem);
   line-height: 1.56;
   color: var(--ink-muted);
 }
@@ -236,14 +207,14 @@
 .primaryBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.45rem;
   min-height: 48px;
   padding: 0 1.45rem;
   border-radius: 999px;
   border: none;
   background-color: var(--accent);
   color: var(--accent-ink);
-  font-size: 0.96rem;
+  font-size: 0.95rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -261,519 +232,102 @@
 .secondaryBtn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   min-height: 44px;
-  padding: 0 0.2rem;
+  padding: 0 0.15rem;
   border: none;
+  border-bottom: none;
   background: transparent;
   color: var(--ink);
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  border-bottom: none;
   transition: color 140ms ease, border-color 140ms ease;
 }
 
 .secondaryBtn:hover,
 .secondaryBtn:focus-visible {
   color: var(--accent);
-  color: var(--accent);
+  border-bottom-color: transparent;
   outline: 2px solid var(--accent);
   outline-offset: 4px;
   border-radius: 4px;
 }
 
-.trustBlock {
+.honestNote {
   width: 100%;
-  margin-top: 0.65rem;
-  padding-top: 1rem;
+  margin-top: 0.5rem;
+  padding-top: 0.95rem;
   border-top: 1px solid var(--border);
 }
 
-.trustLine {
+.honestNote p {
   margin: 0;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   color: var(--ink-subtle);
 }
 
-/* Right column — wooden table scene */
+/* Diorama Stage */
 .sceneCol {
   width: 100%;
-  position: relative;
 }
 
-.sceneStage {
+.stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 11.4;
-  max-width: 760px;
+  max-width: 920px;
+  aspect-ratio: 960 / 720;
   margin: 0 auto;
+  touch-action: pan-y;
 }
 
-/* Perspective wooden table rig */
-.tableRig {
+.floorShadow {
   position: absolute;
-  left: 14%;
-  right: 11%;
-  bottom: 17%;
-  height: 46%;
-  z-index: 4;
-  perspective: 900px;
-}
-
-.tableFloorShadow {
-  position: absolute;
-  left: -8%;
-  right: -5%;
-  bottom: -16%;
-  height: 28%;
-  border-radius: 50%;
-  background-color: var(--wood-shadow);
-  filter: blur(14px);
-  z-index: 0;
-}
-
-.leg {
-  position: absolute;
-  bottom: -14%;
-  width: 6.2%;
-  height: 22%;
-  background-color: var(--wood-leg);
-  border-radius: 0 0 4px 4px;
-  border: 1px solid rgba(0, 0, 0, 0.14);
-  z-index: 1;
-}
-
-.legLeft {
-  left: 5%;
-}
-
-.legRight {
-  right: 5%;
-}
-
-.tableTopWrap {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-}
-
-.tableTop {
-  position: relative;
-  flex: 1;
-  width: 100%;
-  background-color: var(--wood-top);
-  border-top: 2px solid var(--wood-top-edge);
-  border-left: 1px solid rgba(0, 0, 0, 0.08);
-  border-right: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 6px 6px 0 0;
-  transform: perspective(680px) rotateX(28deg);
-  transform-origin: center bottom;
-  box-shadow: inset 0 12px 24px rgba(255, 255, 255, 0.14);
-  overflow: visible;
-}
-
-.woodGrainSvg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 6px 6px 0 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.grainPaths {
-  stroke: var(--wood-grain);
-  opacity: 0.55;
-}
-
-.tableFrontEdge {
-  position: relative;
-  width: 100%;
-  height: 9%;
-  min-height: 12px;
-  background-color: var(--wood-front);
-  border-radius: 0 0 4px 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  border-bottom: 1.5px solid rgba(0, 0, 0, 0.22);
-}
-
-/* ====== SEMANTIC HTML/CSS/SVG TABLE PROPS ====== */
-
-/* 1. Calculator */
-.propCalculator {
-  position: absolute;
-  top: 7%;
   left: 12%;
-  width: 12%;
-  aspect-ratio: 3 / 3.9;
-  background-color: var(--calc-body);
-  border-radius: 5px;
-  transform: rotate(-11deg);
-  box-shadow: -3px 5px 8px rgba(0, 0, 0, 0.24);
-  display: flex;
-  flex-direction: column;
-  gap: 8%;
-  padding: 1.6%;
-}
-
-.calcScreen {
-  width: 100%;
-  height: 24%;
-  background-color: var(--calc-screen);
-  border-radius: 2px;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-}
-
-.calcKeys {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10%;
-}
-
-.calcKey {
-  background-color: var(--calc-key);
-  border-radius: 1.5px;
-}
-
-.calcKeyAccent {
-  background-color: var(--accent);
-}
-
-/* 2. Small spiral notepad */
-.propSpiralPad {
-  position: absolute;
-  top: 12%;
-  left: 27%;
-  width: 10%;
-  aspect-ratio: 1 / 1.2;
-  background-color: var(--paper);
-  border: 1px solid var(--paper-edge);
-  border-radius: 2px;
-  transform: rotate(-6deg);
-  box-shadow: -2px 4px 6px rgba(0, 0, 0, 0.18);
-  padding: 2.2% 1.6% 1.4%;
-  display: flex;
-  flex-direction: column;
-  gap: 10%;
-}
-
-.spiralRings {
-  position: absolute;
-  top: -4px;
-  left: 12%;
-  right: 12%;
-  display: flex;
-  justify-content: space-between;
-}
-
-.spiralRings span {
-  width: 4px;
-  height: 8px;
-  border-radius: 2px;
-  background-color: var(--clip-metal);
-}
-
-.padLines {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 10%;
-}
-
-.padLines span {
-  height: 1.5px;
-  background-color: var(--paper-line);
-  border-radius: 1px;
-}
-
-/* 3. Open ruled notebook (back-center in front of Pico) */
-.propNotebook {
-  position: absolute;
-  top: 8%;
-  left: 41%;
-  width: 27%;
-  height: 29%;
-  background-color: var(--paper);
-  border: 1.5px solid var(--paper-edge);
-  border-radius: 3px;
-  display: flex;
-  box-shadow: -2px 6px 10px rgba(0, 0, 0, 0.2);
-}
-
-.nbPage {
-  flex: 1;
-  padding: 9% 8%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.nbPage span {
-  display: block;
-  height: 1.5px;
-  background-color: var(--paper-line);
-  border-radius: 1px;
-}
-
-.nbSpine {
-  width: 2px;
-  background-color: var(--paper-edge);
-}
-
-/* 4. Loose quote/order paper stack (back-right near Aster) */
-.propLoosePapers {
-  position: absolute;
-  top: 9%;
-  right: 6%;
-  width: 19%;
-  height: 28%;
-}
-
-.looseSheetBack,
-.looseSheetFront {
-  position: absolute;
-  width: 78%;
-  height: 82%;
-  background-color: var(--paper);
-  border: 1px solid var(--paper-edge);
-  border-radius: 2px;
-  padding: 12% 10%;
-  display: flex;
-  flex-direction: column;
-  gap: 16%;
-  box-shadow: -2px 4px 8px rgba(0, 0, 0, 0.16);
-}
-
-.looseSheetBack {
-  top: 0;
-  left: 0;
-  transform: rotate(-16deg);
-}
-
-.looseSheetFront {
-  bottom: 0;
-  right: 0;
-  transform: rotate(6deg);
-}
-
-.looseSheetBack span,
-.looseSheetFront span {
-  height: 2px;
-  background-color: var(--paper-line);
-  border-radius: 1px;
-}
-
-/* 5. Open SUPPLIER DIRECTORY booklet (front-left) */
-.propDirectory {
-  position: absolute;
-  left: -4%;
-  bottom: 4%;
-  width: 34%;
-  height: 46%;
-  background-color: var(--paper);
-  border: 1.5px solid var(--paper-edge);
-  border-radius: 4px;
-  transform: rotate(-22deg);
-  display: flex;
-  box-shadow: -4px 8px 14px rgba(0, 0, 0, 0.22);
-  color: var(--paper-ink);
-}
-
-.dirPage {
-  flex: 1;
-  padding: 8% 7%;
-  display: flex;
-  flex-direction: column;
-  gap: 6%;
-}
-
-.dirSpine {
-  width: 2px;
-  background-color: var(--paper-edge);
-}
-
-.dirHeading {
-  font-size: clamp(0.42rem, 0.65vw, 0.56rem);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1;
-}
-
-.dirSub {
-  font-size: clamp(0.38rem, 0.56vw, 0.48rem);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1;
-  color: var(--accent);
-}
-
-.dirMiniGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  margin-top: 6%;
-}
-
-.dirMiniGrid span {
-  aspect-ratio: 1 / 0.85;
-  border-radius: 2px;
-  background-color: #d7c7b2;
-  border: 1px solid #b8a389;
-}
-
-.dirListLines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: auto;
-}
-
-.dirListLines span {
-  height: 2px;
-  background-color: var(--paper-line);
-}
-
-/* 6. Clipboard + ONE CLEAR YES + bold APPROVED stamp */
-.propClipboard {
-  position: absolute;
   right: 8%;
-  bottom: 5%;
-  width: 31%;
-  height: 54%;
-  background-color: var(--clip-board);
-  border-radius: 5px;
-  border: 1.5px solid rgba(0, 0, 0, 0.16);
-  transform: rotate(18deg);
-  padding: 7% 6% 6%;
-  box-shadow: 4px 10px 16px rgba(0, 0, 0, 0.24);
-  transition: transform 200ms ease;
-}
-
-.propClipboard:hover {
-  transform: rotate(15deg) translateY(-2px);
-}
-
-.clipMetal {
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 44%;
-  height: 12px;
-  border-radius: 3px;
-  background-color: var(--clip-metal);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-.clipPaper {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background-color: var(--paper);
-  border-radius: 2px;
-  padding: 10% 8%;
-  color: var(--paper-ink);
-  display: flex;
-  flex-direction: column;
-  gap: 9%;
-}
-
-.clipTitle {
-  font-size: clamp(0.4rem, 0.62vw, 0.54rem);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-align: center;
-  border-bottom: 1px solid var(--paper-line);
-  padding-bottom: 5%;
-}
-
-.clipRow {
-  display: flex;
-  align-items: center;
-  gap: 6%;
-}
-
-.clipCheck {
-  font-size: clamp(0.48rem, 0.65vw, 0.6rem);
-  font-weight: 800;
-  color: var(--stamp-ink);
-  line-height: 1;
-}
-
-.clipBar,
-.clipBarShort {
-  height: 2px;
-  background-color: var(--paper-line);
-  border-radius: 1px;
-}
-
-.clipBar {
-  flex: 1;
-}
-
-.clipBarShort {
-  width: 58%;
-}
-
-.approvedStamp {
-  margin-top: auto;
-  align-self: center;
-  border: 2px solid var(--stamp-ink);
-  color: var(--stamp-ink);
-  padding: 3px 6px;
-  border-radius: 3px;
-  font-size: clamp(0.42rem, 0.62vw, 0.56rem);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  transform: rotate(-10deg);
-  white-space: nowrap;
-}
-
-/* 7. Wooden rubber stamp tool beside clipboard */
-.propStampTool {
-  position: absolute;
-  right: 1%;
-  bottom: 29%;
-  width: 10%;
-  height: 24%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  bottom: 10%;
+  height: 17%;
+  border-radius: 50%;
+  background-color: var(--shadow-tint);
+  filter: blur(22px);
+  z-index: 1;
   pointer-events: none;
 }
 
-.stampKnob {
-  width: 52%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background-color: var(--stamp-wood);
-  box-shadow: inset -2px -2px 4px rgba(0, 0, 0, 0.28);
+.tableImg {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  filter: brightness(1.13) saturate(0.82) drop-shadow(10px 16px 18px var(--shadow-tint));
+  transition: transform 140ms ease-out;
 }
 
-.stampStem {
-  width: 24%;
-  height: 24%;
-  background-color: var(--stamp-wood);
+.propLayer {
+  position: absolute;
+  pointer-events: auto;
+  transition: transform 180ms ease-out;
 }
 
-.stampBase {
+.propLayer:hover {
+  filter: brightness(1.03);
+}
+
+.propImg {
   width: 100%;
-  height: 26%;
-  background-color: var(--stamp-wood);
-  border-radius: 3px;
-  border-bottom: 3px solid var(--stamp-ink);
-  box-shadow: 2px 4px 6px rgba(0, 0, 0, 0.28);
+  height: auto;
+  display: block;
+  user-select: none;
+  filter: brightness(1.04) saturate(0.94) drop-shadow(5px 8px 9px rgba(42, 26, 12, 0.30));
+  transition: transform 180ms ease;
 }
 
-/* ====== SIX EXACT FELT AVATARS SEATED AROUND THE TABLE ====== */
+.propLayer:hover .propImg {
+  transform: translateY(-3px) scale(1.03);
+}
+
+/* Six exact felt agent layers */
 .agent {
   position: absolute;
   padding: 0;
@@ -781,58 +335,45 @@
   border: none;
   background: transparent;
   cursor: pointer;
-  transform-origin: 50% 90%;
-  animation: breathe 6.2s ease-in-out infinite;
-  animation-delay: var(--breathe-delay, 0s);
-  transition: transform 180ms ease;
+  transform: translate(-50%, -50%) translate3d(var(--px, 0px), var(--py, 0px), 0);
+  transition: transform 180ms ease-out;
 }
 
 .agent:hover,
 .agent:focus-visible,
 .agentActive {
-  transform: translateY(-6px) rotate(var(--hover-tilt, 0deg)) scale(1.04);
-  z-index: 20 !important;
+  transform: translate(-50%, -50%) translate3d(var(--px, 0px), calc(var(--py, 0px) - 7px), 0) rotate(var(--hover-tilt, 0deg)) scale(1.045);
   outline: none;
 }
 
-.agent:focus-visible .bodyWrap {
+.agent:focus-visible .agentInner {
   outline: 2.5px solid var(--accent);
   outline-offset: 4px;
   border-radius: 16px;
 }
 
-.wrapper[data-paused='true'] .agent,
-.wrapper[data-paused='true'] .eyeGroup {
-  animation-play-state: paused;
-}
-
-.agentShadow {
-  position: absolute;
-  left: 16%;
-  right: 16%;
-  bottom: -2%;
-  height: 11%;
-  border-radius: 50%;
-  background-color: var(--wood-shadow);
-  filter: blur(6px);
-  pointer-events: none;
-}
-
-.bodyWrap {
+.agentInner {
   position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
-  margin-bottom: calc(var(--foot-pad, 4%) * -1);
+  animation: idleBob 5.8s ease-in-out infinite;
+  animation-delay: var(--breathe-delay, 0s);
 }
 
-.bodyImg {
+.root[data-paused='true'] .agentInner,
+.root[data-paused='true'] .eyeGroup {
+  animation-play-state: paused;
+}
+
+.agentImg {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
   user-select: none;
   pointer-events: none;
+  filter: drop-shadow(8px 10px 10px var(--shadow-tint));
 }
 
 .faceSvg {
@@ -851,10 +392,10 @@
   animation-delay: var(--blink-delay, 3s);
 }
 
-.agentNameBadge {
+.nameBadge {
   position: absolute;
   left: 50%;
-  bottom: -14px;
+  bottom: -10px;
   transform: translateX(-50%);
   padding: 2px 8px;
   border-radius: 999px;
@@ -869,65 +410,21 @@
   transition: opacity 150ms ease;
 }
 
-.agent:hover .agentNameBadge,
-.agent:focus-visible .agentNameBadge,
-.agentActive .agentNameBadge {
+.agent:hover .nameBadge,
+.agent:focus-visible .nameBadge,
+.agentActive .nameBadge {
   opacity: 1;
 }
 
-/* Exact seating around the table matching the reference screenshot */
-.seat_kito {
-  top: 12%;
-  left: 27%;
-  width: 22%;
-  z-index: 2;
-}
-
-.seat_pico {
-  top: 16%;
-  left: 46%;
-  width: 21%;
-  z-index: 2;
-}
-
-.seat_aster {
-  top: 18%;
-  right: 8%;
-  width: 21.5%;
-  z-index: 2;
-}
-
-.seat_echo {
-  top: 29%;
-  left: 8%;
-  width: 21.5%;
-  z-index: 3;
-}
-
-.seat_moss {
-  bottom: 9%;
-  left: 1%;
-  width: 21.5%;
-  z-index: 7;
-}
-
-.seat_tally {
-  bottom: 13%;
-  right: -1%;
-  width: 21.5%;
-  z-index: 7;
-}
-
-/* Live role tooltip below the table */
-.roleToast {
+.roleBar {
   position: absolute;
   left: 50%;
   bottom: 0;
   transform: translateX(-50%);
-  z-index: 15;
-  min-height: 32px;
-  max-width: 94%;
-  padding: 0.35rem 0.9rem;
+  z-index: 26;
+  max-width: 96%;
+  min-height: 30px;
+  padding: 0.32rem 0.85rem;
   border-radius: 999px;
   background-color: var(--surface);
   border: 1px solid var(--border);
@@ -941,25 +438,44 @@
   text-overflow: ellipsis;
 }
 
-.toastName {
+.roleName {
   color: var(--accent);
   font-weight: 700;
 }
 
-.toastRole {
+.roleTitle {
   color: var(--ink);
   font-weight: 600;
 }
 
-.toastDetail {
-  color: var(--ink-muted);
-}
-
-.toastHint {
+.roleHint {
   color: var(--ink-subtle);
 }
 
-@keyframes breathe {
+.footer {
+  border-top: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.footerInner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 4vw, 3rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-size: 0.84rem;
+  color: var(--ink-subtle);
+}
+
+.footerBrand {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+@keyframes idleBob {
   0%, 100% {
     transform: translateY(0);
   }
@@ -977,122 +493,60 @@
   }
 }
 
-/* Tablet (641px - 980px) */
 @media (max-width: 980px) {
   .heroInner {
     grid-template-columns: 1fr;
-    gap: 2.5rem;
+    gap: 2rem;
   }
 
   .copyCol {
     max-width: 40rem;
   }
-
-  .sceneStage {
-    max-width: 660px;
-  }
 }
 
-/* Mobile (<= 640px, verified at 360px & 320px) */
 @media (max-width: 640px) {
   .nav a:not(.navCta) {
     display: none;
   }
 
   .hero {
-    padding: 1.75rem 1rem 2.25rem;
+    padding: 1.5rem 0.9rem 2rem;
   }
 
   .headlineTop {
-    font-size: 2.5rem;
+    font-size: 2.35rem;
   }
 
   .headlineAccent {
-    font-size: 2.75rem;
+    font-size: 2.6rem;
   }
 
-  .sceneStage {
-    aspect-ratio: 1 / 0.92;
-  }
-
-  .tableRig {
-    left: 11%;
-    right: 11%;
-    bottom: 20%;
-    height: 44%;
-  }
-
-  .seat_kito {
-    top: 10%;
-    left: 24%;
-    width: 24%;
-  }
-
-  .seat_pico {
-    top: 13%;
-    left: 44%;
-    width: 23%;
-  }
-
-  .seat_aster {
-    top: 16%;
-    right: 5%;
-    width: 23%;
-  }
-
-  .seat_echo {
-    top: 28%;
-    left: 3%;
-    width: 23%;
-  }
-
-  .seat_moss {
-    bottom: 13%;
-    left: -2%;
-    width: 24%;
-  }
-
-  .seat_tally {
-    bottom: 14%;
-    right: -2%;
-    width: 24%;
-  }
-
-  .propDirectory {
-    width: 39%;
-    left: -6%;
-  }
-
-  .propClipboard {
-    width: 36%;
-    right: 4%;
-  }
-
-  .roleToast {
-    font-size: 0.7rem;
-    padding: 0.3rem 0.65rem;
+  .roleBar {
+    font-size: 0.68rem;
+    padding: 0.28rem 0.6rem;
     white-space: normal;
     text-align: center;
     border-radius: 10px;
   }
 
-  .toastDetail {
+  .roleDetail {
     display: none;
   }
 }
 
-/* Reduced motion: completely static calm scene */
 @media (prefers-reduced-motion: reduce) {
-  .agent,
+  .agentInner,
   .eyeGroup {
     animation: none;
   }
 
-  .primaryBtn,
-  .secondaryBtn,
+  .tableImg,
+  .propLayer,
+  .propImg,
   .agent,
-  .propClipboard,
-  .agentNameBadge {
+  .nameBadge,
+  .primaryBtn,
+  .secondaryBtn {
     transition: none;
   }
 }

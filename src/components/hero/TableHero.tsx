@@ -2,12 +2,16 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import styles from './TableHero.module.css';
-import { TABLE_AGENTS, type TableAgent } from './tableAgents';
+import {
+  AGENT_LAYERS,
+  PROP_LAYERS,
+  TABLE_LAYER,
+  type AgentLayerConfig,
+} from './sceneConfig';
 
 export interface TableHeroProps {
-  /** Show top hairline navigation bar (set false if your layout renders its own header) */
   showHeader?: boolean;
-  /** Controlled theme override; omits to follow system prefers-color-scheme & [data-mode]/[data-theme] */
+  showFooter?: boolean;
   theme?: 'light' | 'dark';
   primaryCtaHref?: string;
   secondaryCtaHref?: string;
@@ -15,12 +19,12 @@ export interface TableHeroProps {
   onSecondaryCta?: () => void;
 }
 
-function GlossyFace({
+function GlossyEyes({
   faceCenterX,
   faceCenterY,
   mouthStyle,
   blinkDelaySec,
-}: Pick<TableAgent, 'faceCenterX' | 'faceCenterY' | 'mouthStyle' | 'blinkDelaySec'>) {
+}: Pick<AgentLayerConfig, 'faceCenterX' | 'faceCenterY' | 'mouthStyle' | 'blinkDelaySec'>) {
   return (
     <svg
       className={styles.faceSvg}
@@ -63,161 +67,25 @@ function GlossyFace({
   );
 }
 
-/** Procedural wooden table with SVG grain, edge thickness, two front legs, and semantic props */
-function WorkingTable() {
-  return (
-    <div className={styles.tableRig} aria-hidden="true">
-      {/* Ground ambient shadow beneath the table */}
-      <div className={styles.tableFloorShadow} />
-
-      {/* Front wooden legs */}
-      <div className={`${styles.leg} ${styles.legLeft}`} />
-      <div className={`${styles.leg} ${styles.legRight}`} />
-
-      {/* Perspective wooden tabletop */}
-      <div className={styles.tableTopWrap}>
-        <div className={styles.tableTop}>
-          {/* Procedural SVG wood grain — zero raster image */}
-          <svg
-            className={styles.woodGrainSvg}
-            viewBox="0 0 640 360"
-            preserveAspectRatio="none"
-            focusable="false"
-          >
-            <g className={styles.grainPaths} fill="none" strokeLinecap="round">
-              <path d="M0 32 C140 24, 300 40, 480 28 C550 24, 600 30, 640 26" strokeWidth="1.4" />
-              <path d="M0 68 C190 78, 360 56, 640 70" strokeWidth="1.2" />
-              <path d="M0 104 C120 96, 260 112, 420 100 C520 92, 590 106, 640 98" strokeWidth="1.6" />
-              <path d="M0 144 C160 156, 350 132, 520 148 C580 152, 615 144, 640 142" strokeWidth="1.1" />
-              <path d="M0 184 C140 176, 310 194, 490 180 C560 174, 610 186, 640 182" strokeWidth="1.5" />
-              <path d="M0 226 C180 236, 360 214, 640 228" strokeWidth="1.2" />
-              <path d="M0 268 C130 258, 290 278, 470 264 C545 258, 600 266, 640 262" strokeWidth="1.5" />
-              <path d="M0 310 C170 320, 380 298, 640 312" strokeWidth="1.1" />
-              <ellipse cx="215" cy="186" rx="22" ry="5" strokeWidth="1" opacity="0.55" />
-              <ellipse cx="472" cy="102" rx="18" ry="4" strokeWidth="1" opacity="0.45" />
-            </g>
-          </svg>
-
-          {/* PROP 1: Calculator (back-left near Kito) */}
-          <div className={styles.propCalculator}>
-            <div className={styles.calcScreen} />
-            <div className={styles.calcKeys}>
-              {Array.from({ length: 12 }).map((_, i) => (
-                <span
-                  key={i}
-                  className={`${styles.calcKey} ${i === 11 ? styles.calcKeyAccent : ''}`}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* PROP 2: Small spiral notepad (next to calculator) */}
-          <div className={styles.propSpiralPad}>
-            <div className={styles.spiralRings}>
-              <span /><span /><span /><span />
-            </div>
-            <div className={styles.padLines}>
-              <span /><span /><span />
-            </div>
-          </div>
-
-          {/* PROP 3: Open ruled notebook (back-center in front of Pico) */}
-          <div className={styles.propNotebook}>
-            <div className={styles.nbPage}>
-              <span /><span /><span /><span /><span />
-            </div>
-            <div className={styles.nbSpine} />
-            <div className={styles.nbPage}>
-              <span /><span /><span /><span /><span />
-            </div>
-          </div>
-
-          {/* PROP 4: Loose quote/order paper stack (back-right near Aster) */}
-          <div className={styles.propLoosePapers}>
-            <div className={styles.looseSheetBack}>
-              <span /><span /><span />
-            </div>
-            <div className={styles.looseSheetFront}>
-              <span /><span /><span />
-            </div>
-          </div>
-
-          {/* PROP 5: Open BUSINESS DIRECTORY booklet (front-left near Echo & Moss) */}
-          <div className={styles.propDirectory}>
-            <div className={styles.dirPage}>
-              <div className={styles.dirHeading}>BUSINESS</div>
-              <div className={styles.dirSub}>DIRECTORY</div>
-              <div className={styles.dirMiniGrid}>
-                <span /><span /><span /><span />
-              </div>
-            </div>
-            <div className={styles.dirSpine} />
-            <div className={styles.dirPage}>
-              <div className={styles.dirMiniGrid}>
-                <span /><span /><span /><span />
-              </div>
-              <div className={styles.dirListLines}>
-                <span /><span /><span />
-              </div>
-            </div>
-          </div>
-
-          {/* PROP 6: Wooden clipboard with ONE CLEAR YES checklist + bold APPROVED stamp */}
-          <div className={styles.propClipboard}>
-            <div className={styles.clipMetal} />
-            <div className={styles.clipPaper}>
-              <div className={styles.clipTitle}>ONE CLEAR YES</div>
-              <div className={styles.clipRow}>
-                <span className={styles.clipCheck}>✓</span>
-                <span className={styles.clipBar} />
-              </div>
-              <div className={styles.clipRow}>
-                <span className={styles.clipCheck}>✓</span>
-                <span className={styles.clipBar} />
-              </div>
-              <div className={styles.clipRow}>
-                <span className={styles.clipCheck}>✓</span>
-                <span className={styles.clipBarShort} />
-              </div>
-              <div className={styles.approvedStamp}>APPROVED ✓</div>
-            </div>
-          </div>
-
-          {/* PROP 7: Small wooden rubber stamp beside clipboard & Tally */}
-          <div className={styles.propStampTool}>
-            <div className={styles.stampKnob} />
-            <div className={styles.stampStem} />
-            <div className={styles.stampBase} />
-          </div>
-        </div>
-
-        {/* Wooden front edge thickness */}
-        <div className={styles.tableFrontEdge} />
-      </div>
-    </div>
-  );
-}
-
 export function TableHero({
   showHeader = true,
+  showFooter = true,
   theme,
-  primaryCtaHref = '/signup',
-  secondaryCtaHref = '#how',
+  primaryCtaHref = '#start',
+  secondaryCtaHref = '#how-it-works',
   onPrimaryCta,
   onSecondaryCta,
 }: TableHeroProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const [activeId, setActiveId] = useState<TableAgent['id'] | null>(null);
+  const [activeId, setActiveId] = useState<AgentLayerConfig['id'] | null>(null);
   const [isPaused, setIsPaused] = useState(false);
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
 
-  // Pause idle blink/breathe when scrolled off-screen or tab is hidden
   useEffect(() => {
     const el = sectionRef.current;
     if (!el || typeof window === 'undefined') return;
-
     let visible = true;
     const sync = () => setIsPaused(!visible || document.hidden);
-
     const observer =
       'IntersectionObserver' in window
         ? new IntersectionObserver(
@@ -228,7 +96,6 @@ export function TableHero({
             { threshold: 0.05 }
           )
         : null;
-
     observer?.observe(el);
     document.addEventListener('visibilitychange', sync);
     return () => {
@@ -237,11 +104,22 @@ export function TableHero({
     };
   }, []);
 
-  const activeAgent = TABLE_AGENTS.find((a) => a.id === activeId) ?? null;
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+    setParallax({ x: nx * 10, y: ny * 7 });
+  };
+
+  const resetParallax = () => setParallax({ x: 0, y: 0 });
+  const activeAgent = AGENT_LAYERS.find((a) => a.id === activeId) ?? null;
 
   return (
     <div
-      className={styles.wrapper}
+      className={styles.root}
       data-hero-theme={theme ?? undefined}
       data-paused={isPaused ? 'true' : 'false'}
     >
@@ -258,7 +136,6 @@ export function TableHero({
               </span>
               <strong>VyapaarSetu</strong>
             </a>
-
             <nav className={styles.nav} aria-label="Primary navigation">
               <a href={secondaryCtaHref}>How it works</a>
               <a href="#agents">Meet the agents</a>
@@ -270,36 +147,25 @@ export function TableHero({
         </header>
       )}
 
-      <div>
-        <section
-          ref={sectionRef}
-          className={styles.hero}
-          aria-labelledby="vs-table-hero-title"
-        >
+      <main>
+        <section ref={sectionRef} className={styles.hero} aria-labelledby="vs-photo-hero-title">
           <div className={styles.heroInner}>
-            {/* Left column — real selectable typography */}
             <div className={styles.copyCol}>
               <p className={styles.eyebrow}>
                 PERSONAL AI AGENT FOR ANY BUSINESS
               </p>
-
-              <h1 id="vs-table-hero-title" className={styles.headline}>
+              <h1 id="vs-photo-hero-title" className={styles.headline}>
                 <span className={styles.headlineTop}>Ask once.</span>
                 <em className={styles.headlineAccent}>Just approve.</em>
               </h1>
-
               <p className={styles.subhead}>
-                Your team finds customers and suppliers, checks the maths,
-                and brings back one clear yes.
+                Your team finds customers and suppliers, checks the maths, and
+                brings back one clear yes.
               </p>
 
               <div className={styles.ctaRow}>
                 {onPrimaryCta ? (
-                  <button
-                    type="button"
-                    className={styles.primaryBtn}
-                    onClick={onPrimaryCta}
-                  >
+                  <button type="button" className={styles.primaryBtn} onClick={onPrimaryCta}>
                     <span>Get started</span>
                     <span aria-hidden="true">→</span>
                   </button>
@@ -311,11 +177,7 @@ export function TableHero({
                 )}
 
                 {onSecondaryCta ? (
-                  <button
-                    type="button"
-                    className={styles.secondaryBtn}
-                    onClick={onSecondaryCta}
-                  >
+                  <button type="button" className={styles.secondaryBtn} onClick={onSecondaryCta}>
                     <span>See how it works</span>
                     <span aria-hidden="true">→</span>
                   </button>
@@ -327,74 +189,134 @@ export function TableHero({
                 )}
               </div>
 
-              <div className={styles.trustBlock}>
-                <p className={styles.trustLine}>
-                  VyapaarSetu · six specialists working both sides of your business.
-                </p>
+              <div className={styles.honestNote}>
+                <p>VyapaarSetu · six specialists working both sides of your business.</p>
               </div>
             </div>
 
-            {/* Right column — live HTML/CSS/SVG wooden table + exact body0–body5.webp cutouts */}
             <div className={styles.sceneCol}>
               <p className={styles.srOnly}>
-                Six VyapaarSetu felt specialists gathered around one wooden
-                working table with a business directory, calculator, notebooks,
-                loose quote papers, and a checklist clipboard stamped Approved.
-                They find customers and suppliers, verify terms and
-                maths, and present one offer for your approval.
+                Photographic miniature diorama of six VyapaarSetu felt agents
+                gathered around an oak working table with a business directory,
+                calculator, ruled notebook, twine-tied envelopes, loose quote
+                sheets, magnifying glass, stoneware mug, clipboard stamped
+                Approved, and turned-wood rubber stamp.
               </p>
 
-              <div className={styles.sceneStage}>
-                {/* Back row avatars behind table edge */}
-                {TABLE_AGENTS.filter((a) =>
-                  a.id === 'kito' || a.id === 'pico' || a.id === 'aster'
-                ).map((agent) => (
-                  <AgentFigure
-                    key={agent.id}
-                    agent={agent}
-                    isSelected={activeId === agent.id}
-                    onSelect={setActiveId}
-                  />
-                ))}
+              <div
+                className={styles.stage}
+                onPointerMove={handlePointerMove}
+                onPointerLeave={resetParallax}
+              >
+                {/* Soft directional floor shadow under the oak table */}
+                <div className={styles.floorShadow} aria-hidden="true" />
 
-                {/* Echo mid-left behind/beside directory */}
-                {TABLE_AGENTS.filter((a) => a.id === 'echo').map((agent) => (
-                  <AgentFigure
-                    key={agent.id}
-                    agent={agent}
-                    isSelected={activeId === agent.id}
-                    onSelect={setActiveId}
-                  />
-                ))}
+                {/* Photographic oak table layer */}
+                <img
+                  src={TABLE_LAYER.src}
+                  alt=""
+                  width={870}
+                  height={448}
+                  className={styles.tableImg}
+                  style={{
+                    left: `${TABLE_LAYER.cx}%`,
+                    top: `${TABLE_LAYER.cy}%`,
+                    width: `${TABLE_LAYER.widthPct}%`,
+                    zIndex: TABLE_LAYER.zIndex,
+                    transform: `translate(-50%, -50%) translate3d(${parallax.x * TABLE_LAYER.parallaxDepth}px, ${parallax.y * TABLE_LAYER.parallaxDepth}px, 0)`,
+                  }}
+                  decoding="async"
+                  loading="eager"
+                  fetchPriority="high"
+                  aria-hidden="true"
+                />
 
-                {/* The wooden table & all semantic HTML/CSS/SVG props */}
-                <WorkingTable />
-
-                {/* Foreground avatars overlapping table sides/corners */}
-                {TABLE_AGENTS.filter((a) => a.id === 'moss' || a.id === 'tally').map(
-                  (agent) => (
-                    <AgentFigure
-                      key={agent.id}
-                      agent={agent}
-                      isSelected={activeId === agent.id}
-                      onSelect={setActiveId}
+                {/* Individual photographic prop layers on the oak tabletop */}
+                {PROP_LAYERS.map((prop) => (
+                  <div
+                    key={prop.id}
+                    className={styles.propLayer}
+                    style={{
+                      left: `${prop.cx}%`,
+                      top: `${prop.cy}%`,
+                      width: `${prop.widthPct}%`,
+                      zIndex: prop.zIndex,
+                      transform: `translate(-50%, -50%) translate3d(${parallax.x * prop.parallaxDepth}px, ${parallax.y * prop.parallaxDepth}px, 0) rotate(${prop.rotateDeg}deg)`,
+                    }}
+                    title={prop.label}
+                    aria-hidden="true"
+                  >
+                    <img
+                      src={prop.src}
+                      alt=""
+                      className={styles.propImg}
+                      decoding="async"
+                      loading="eager"
                     />
-                  )
-                )}
+                  </div>
+                ))}
 
-                {/* Accessible live tooltip showing hovered/focused/tapped teammate */}
-                <div
-                  className={`${styles.roleToast} ${activeAgent ? styles.roleToastVisible : ''}`}
-                  aria-live="polite"
-                >
+                {/* Exact six felt agent layers with true table occlusion */}
+                {AGENT_LAYERS.map((agent) => {
+                  const isSelected = activeId === agent.id;
+                  return (
+                    <button
+                      key={agent.id}
+                      type="button"
+                      className={`${styles.agent} ${isSelected ? styles.agentActive : ''}`}
+                      style={
+                        {
+                          left: `${agent.cx}%`,
+                          top: `${agent.cy}%`,
+                          width: `${agent.widthPct}%`,
+                          zIndex: isSelected ? 24 : agent.zIndex,
+                          '--px': `${parallax.x * agent.parallaxDepth}px`,
+                          '--py': `${parallax.y * agent.parallaxDepth}px`,
+                          '--hover-tilt': `${agent.hoverTiltDeg}deg`,
+                          '--breathe-delay': `${agent.breatheDelaySec}s`,
+                        } as React.CSSProperties
+                      }
+                      onMouseEnter={() => setActiveId(agent.id)}
+                      onMouseLeave={() => setActiveId((prev) => (prev === agent.id ? null : prev))}
+                      onFocus={() => setActiveId(agent.id)}
+                      onBlur={() => setActiveId((prev) => (prev === agent.id ? null : prev))}
+                      onClick={() => setActiveId((prev) => (prev === agent.id ? null : agent.id))}
+                      aria-label={`${agent.name} · ${agent.role}. ${agent.detail}`}
+                      aria-pressed={isSelected}
+                    >
+                      <span className={styles.agentInner}>
+                        <img
+                          src={agent.src}
+                          alt=""
+                          width={512}
+                          height={512}
+                          className={styles.agentImg}
+                          decoding="async"
+                          loading="eager"
+                          fetchPriority="high"
+                        />
+                        <GlossyEyes
+                          faceCenterX={agent.faceCenterX}
+                          faceCenterY={agent.faceCenterY}
+                          mouthStyle={agent.mouthStyle}
+                          blinkDelaySec={agent.blinkDelaySec}
+                        />
+                      </span>
+                      <span className={styles.nameBadge}>{agent.name}</span>
+                    </button>
+                  );
+                })}
+
+                {/* Calm bottom role caption bar */}
+                <div className={styles.roleBar} aria-live="polite">
                   {activeAgent ? (
                     <>
-                      <strong className={styles.toastName}>{activeAgent.name}</strong>
-                      <span className={styles.toastRole}>{activeAgent.role}</span>
-                      <span className={styles.toastDetail}>{activeAgent.detail}</span>
+                      <strong className={styles.roleName}>{activeAgent.name}</strong>
+                      <span className={styles.roleTitle}>{activeAgent.role}</span>
+                      <span className={styles.roleDetail}>{activeAgent.detail}</span>
                     </>
                   ) : (
-                    <span className={styles.toastHint}>
+                    <span className={styles.roleHint}>
                       Hover or tap any teammate to see their role.
                     </span>
                   )}
@@ -403,60 +325,19 @@ export function TableHero({
             </div>
           </div>
         </section>
-      </div>
-    </div>
-  );
-}
+      </main>
 
-function AgentFigure({
-  agent,
-  isSelected,
-  onSelect,
-}: {
-  agent: TableAgent;
-  isSelected: boolean;
-  onSelect: React.Dispatch<React.SetStateAction<TableAgent['id'] | null>>;
-}) {
-  return (
-    <button
-      type="button"
-      className={`${styles.agent} ${styles[`seat_${agent.seatClass}`]} ${isSelected ? styles.agentActive : ''}`}
-      style={
-        {
-          '--foot-pad': `${agent.bottomPadPct}%`,
-          '--breathe-delay': `${agent.breatheDelaySec}s`,
-          '--hover-tilt': `${agent.hoverTiltDeg}deg`,
-        } as React.CSSProperties
-      }
-      onMouseEnter={() => onSelect(agent.id)}
-      onMouseLeave={() => onSelect((prev) => (prev === agent.id ? null : prev))}
-      onFocus={() => onSelect(agent.id)}
-      onBlur={() => onSelect((prev) => (prev === agent.id ? null : prev))}
-      onClick={() => onSelect((prev) => (prev === agent.id ? null : agent.id))}
-      aria-label={`${agent.name} — ${agent.role}. ${agent.detail}`}
-      aria-pressed={isSelected}
-    >
-      <span className={styles.agentShadow} aria-hidden="true" />
-      <span className={styles.bodyWrap}>
-        <img
-          src={agent.bodySrc}
-          alt=""
-          width={512}
-          height={512}
-          className={styles.bodyImg}
-          decoding="async"
-          loading="eager"
-          fetchPriority="high"
-        />
-        <GlossyFace
-          faceCenterX={agent.faceCenterX}
-          faceCenterY={agent.faceCenterY}
-          mouthStyle={agent.mouthStyle}
-          blinkDelaySec={agent.blinkDelaySec}
-        />
-      </span>
-      <span className={styles.agentNameBadge}>{agent.name}</span>
-    </button>
+      {showFooter && (
+        <footer className={styles.footer}>
+          <div className={styles.footerInner}>
+            <span className={styles.footerBrand}>VyapaarSetu</span>
+            <span className={styles.footerMeta}>
+              Personal AI business team · Built for suppliers and customers
+            </span>
+          </div>
+        </footer>
+      )}
+    </div>
   );
 }
 

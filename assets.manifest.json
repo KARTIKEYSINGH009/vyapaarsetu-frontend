@@ -47,6 +47,46 @@
     "sha256": "78a5b549e9fe52f54055f13c477913244e45bde7394a7f0e18d506f2db13035d",
     "bytes": 504030
   },
+  "public/assets/table-empty.webp": {
+    "sha256": "19be6b3e34931e62c270b67bbc42a6d73c94b2c6a689487af2fd83965a7ea7b5",
+    "bytes": 31566
+  },
+  "public/assets/prop-calculator.webp": {
+    "sha256": "64c83c0a81e29e39c2cfaae0b37ff11ef7d4c36062e27aa35ea13ddbbe8504bf",
+    "bytes": 18346
+  },
+  "public/assets/prop-clipboard.webp": {
+    "sha256": "1f8411220b1ad0abe9edf9a098b1dc647927d9cce504fae80748b2ea25a2dbfb",
+    "bytes": 23982
+  },
+  "public/assets/prop-directory.webp": {
+    "sha256": "d80f36e05b0ea7e0e1bf531b20226f7d92cb9fb8ca69f8ecde5a21045972cba6",
+    "bytes": 23378
+  },
+  "public/assets/prop-envelopes.webp": {
+    "sha256": "bdd0f3268c50b532dbf8c049e64f2a1937f4ddbb40eb11d8c8a3a5124c33cb06",
+    "bytes": 18766
+  },
+  "public/assets/prop-magnifier.webp": {
+    "sha256": "d4d1e809dd295d5d8a662b507210f83570ac6919432384ee6f2bf2033390d0d5",
+    "bytes": 14606
+  },
+  "public/assets/prop-mug.webp": {
+    "sha256": "ac73eef2f8ddb00fea3b4e33a7f4d54d47a9567c1d2f4fafbbb035da702cf4d1",
+    "bytes": 8914
+  },
+  "public/assets/prop-notebook.webp": {
+    "sha256": "1a4c19174f65e06144c15ee37fd4d2e484fe63f5eb75a9fa0c16b0c7440ee3a5",
+    "bytes": 20822
+  },
+  "public/assets/prop-papers.webp": {
+    "sha256": "97cb40f389cf1b674909c035a5a1c702318a30f35f596283073344100431f29c",
+    "bytes": 7542
+  },
+  "public/assets/prop-stamp.webp": {
+    "sha256": "a2f79b99055ed8aed4b2813a43b8484534f871dccd2234786da2d4352c0615c6",
+    "bytes": 14332
+  },
   "public/vyapaarsetu.mp4": {
     "sha256": "50e77d89cdfc9d71a360b0ae84ba7bcd5f88c2cb934cb663e5384e10afd19ac7",
     "bytes": 8821494

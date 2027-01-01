@@ -44,19 +44,21 @@ test("exact ZIP UI carries the Business Bridge aim without old defaults", () => 
   assert.match(text, /Checks the maths/);
 });
 
-test("hero is the exact table composition Kartikey approved", () => {
+test("hero is the photographic table composition Kartikey approved", () => {
   const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
   const hero = readFileSync("src/components/hero/TableHero.tsx", "utf8");
-  const agents = readFileSync("src/components/hero/tableAgents.ts", "utf8");
+  const agents = readFileSync("src/components/hero/sceneConfig.ts", "utf8");
   // Kartikey 2 Jan 2027: table hero exactly, VyapaarSetu branding,
   // no agents.co, no fake trusted logos, both-sides copy.
-  assert.match(home, /TableHero showHeader=\{false\} primaryCtaHref="\/signup"/);
+  assert.match(home, /TableHero showHeader=\{false\} showFooter=\{false\} primaryCtaHref="\/signup"/);
   assert.match(hero, /Ask once\./);
   assert.match(hero, /Just approve\./);
   assert.match(hero, /customers and suppliers/);
-  assert.match(hero, /BUSINESS/);
-  assert.match(hero, /ONE CLEAR YES/);
-  assert.match(hero, /APPROVED/);
+  assert.match(hero, /PERSONAL AI AGENT FOR ANY BUSINESS/);
+  assert.match(agents, /table-empty\.webp/);
+  assert.match(agents, /prop-directory\.webp/);
+  assert.match(agents, /prop-clipboard\.webp/);
+  assert.match(agents, /prop-stamp\.webp/);
   assert.doesNotMatch(hero, /agents\.co|Trusted by|Book a de/);
   assert.match(agents, /body0\.webp/);
   assert.match(agents, /body5\.webp/);
