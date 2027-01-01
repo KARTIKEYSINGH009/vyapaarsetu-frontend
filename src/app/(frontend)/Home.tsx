@@ -5,7 +5,6 @@ import Chat from './Chat'
 import Theme from './Theme'
 import Film from './Film'
 import Mascot from './Mascot'
-import BridgeStory from '@/components/hero/BridgeStory'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Menu, Play, Plus, X } from 'lucide-react'
 
@@ -299,7 +298,6 @@ export default function App() {
       </div>
       <div className="dawn">
         <Header />
-        <div className="bridge-hero-slot"><BridgeStory /></div>
         <section className="hero">
           <div className="intro">
             <h1>

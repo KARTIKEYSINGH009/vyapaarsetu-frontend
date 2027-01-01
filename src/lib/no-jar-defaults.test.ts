@@ -44,28 +44,14 @@ test("exact ZIP UI carries the Business Bridge aim without old defaults", () => 
   assert.match(text, /Checks the maths/);
 });
 
-test("hero uses exact Gemini BridgeStory with body0-body5 avatars", () => {
+test("hero is the original exact ZIP image composition, no bridge scene", () => {
   const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
-  const bridge = readFileSync("src/components/hero/BridgeStory.tsx", "utf8");
-  const agents = readFileSync("src/components/hero/bridgeAgents.ts", "utf8");
   const css = readFileSync("src/app/(frontend)/styles.css", "utf8");
-  const bridgeCss = readFileSync("src/components/hero/BridgeStory.module.css", "utf8");
-  assert.match(home, /import BridgeStory from '@\/components\/hero\/BridgeStory'/);
-  assert.match(home, /<BridgeStory \/>/);
-  for (let i = 0; i < 6; i++) assert.match(agents, new RegExp(`/body${i}\\.webp`));
-  for (const name of ["Echo", "Pico", "Kito", "Moss", "Aster", "Tally"]) assert.match(agents, new RegExp(name));
-  assert.match(bridge, /Suppliers/);
-  assert.match(bridge, /Customers/);
-  assert.match(agents, /Owner need/);
-  assert.match(agents, /Goods & pay/);
-  assert.match(bridge, /data-eye/);
-  assert.match(bridgeCss, /background: transparent/);
-  assert.doesNotMatch(bridgeCss, /linear-gradient|radial-gradient|voyage\.webp/);
-  // Real bridge structure, not a single line: deck planks, rails, posts,
-  // cables, piers and banks, with the Goods received label fixed.
-  for (const part of ["data-bridge-plank", "data-bridge-post", 'data-bridge-build="deck"',
-    'data-bridge-build="rails"', 'data-bridge-build="cables"', 'data-bridge-build="piers"',
-    "Goods received"]) assert.match(bridge, new RegExp(part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  assert.doesNotMatch(bridge, /Stoles received|archMain/);
-  assert.doesNotMatch(css, /voyage\.webp/);
+  // Bridge visualization removed at Kartikey's word; fallback is the
+  // original exact ZIP hero image (voyage.webp dawn) with new-aim copy.
+  assert.doesNotMatch(home, /BridgeStory|bridge-hero/);
+  assert.doesNotMatch(css, /bridge-hero/);
+  assert.match(css, /url\('\/voyage\.webp'\) center center\/cover/);
+  assert.match(home, /Any business\./);
+  assert.match(home, /VyapaarSetu means Business Bridge/);
 });
