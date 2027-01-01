@@ -22,7 +22,7 @@ export default function Legal({
       <main id="main" className="wrap legal">
         <small>VyapaarSetu</small>
         <h2>{title}</h2>
-        <p>{intro}</p>
+        <p>{intro}</p><p className="text-sm text-stone-500">Last updated 1 January 2027 · TEAM SON · Contact via the Contact page or public repository.</p>
         {sections.map(([heading, body]) => (
           <section key={heading}>
             <h3>{heading}</h3>

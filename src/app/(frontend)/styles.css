@@ -1172,3 +1172,58 @@ body{background:var(--paper);color:var(--ink)}
 [data-mode='night'] .roster button[aria-pressed='true']{color:#ff9573}
 [data-mode='night'] .buddy{filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
 @media (max-width:700px){.theme{width:36px;height:36px}.parade{max-width:520px}}
+
+/* Figma agents + calm animation (1 Jan 2027) */
+.buddy-figma{background:#f3ead9;border-radius:28%;overflow:visible}
+.buddy-figma img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none;filter:drop-shadow(0 8px 10px rgba(46,27,10,.18))}
+[data-mode='night'] .buddy-figma{background:#262019}
+@keyframes vs-idle{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-5px) rotate(1.2deg)}}
+.buddy{animation:vs-idle 3.6s ease-in-out infinite}
+.parade a{transition:transform .35s ease}
+.parade a:is(:hover,:focus-visible){transform:translateY(-10px) scale(1.05)}
+.parade .tag{white-space:nowrap}
+.parade a .job{display:block;font-size:12px;font-weight:500;opacity:.75}
+@keyframes vs-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.hero .intro,.hero .parade{animation:vs-rise .7s ease-out both}
+.hero .parade{animation-delay:.12s}
+section{animation:vs-rise .6s ease-out both}
+button,.btn{transition:transform .2s ease,background-color .2s ease,color .2s ease}
+button:active,.btn:active{transform:scale(.98)}
+*{scrollbar-width:thin;scrollbar-color:rgba(25,24,21,.28) transparent}
+*::-webkit-scrollbar{width:6px;height:6px}
+*::-webkit-scrollbar-thumb{background:rgba(25,24,21,.25);border-radius:99px}
+a,button,summary{text-decoration:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.buddy{animation:none}}
+/* Figma v11 HeroTeam */
+.heroArt{position:relative;width:min(980px,94vw);margin:10px auto 0;aspect-ratio:4/3;isolation:isolate;container-type:inline-size}
+.heroArt::before{content:"";position:absolute;bottom:10%;left:11%;width:78%;height:5%;border-radius:50%;box-shadow:0 1.4cqw 2.7cqw 1cqw rgb(60 31 13/24%)}
+.crewMember,.crewHit,.crewLift,.crewIdle,.crewIdle span{position:absolute}
+.crewMember{pointer-events:none}.crewHit,.crewLift,.crewIdle{inset:0}
+.crewIdle img{width:100%;height:100%;max-width:none;user-select:none}
+.crewIdle span{background-image:url("/crew/details.webp");background-repeat:no-repeat}
+.crewHit{pointer-events:auto;-webkit-tap-highlight-color:transparent;text-decoration:none!important}
+.eyelids{opacity:0}
+.crewHint{position:absolute;z-index:3;pointer-events:none;width:min(240px,68%);left:clamp(min(120px,34%),var(--anchor),max(100% - 120px,66%));translate:-50% 0;background:#fffdf8;color:#191815;border:1px solid rgba(25,24,21,.12);box-shadow:0 18px 50px -20px rgba(25,24,21,.45);border-radius:18px;padding:12px 15px;font-size:14px;line-height:1.4;text-align:left}
+[data-mode='night'] .crewHint{background:#211d18;color:#faf6ef}
+.crewHint small{display:block;font-size:13px;margin-top:3px;line-height:1.4;opacity:.75}
+.crewHint[data-pinned="true"]{pointer-events:auto}
+.crewHint a{display:inline-flex;gap:6px;padding:8px 0 4px;font-weight:700;color:#cd3912;text-decoration:none!important}
+@media (prefers-reduced-motion:no-preference){
+.crewMember{animation:joinTeam .53s cubic-bezier(.22,.68,.28,1) calc(60ms*var(--order)) backwards}
+.crewLift{transition:transform .28s ease-out;transform-origin:50% 80%}
+.crewMember[data-active="true"] .crewLift{transform:translateY(-1.25cqw) scale(1.018)}
+.crewIdle{animation:crewIdle var(--pace) ease-in-out var(--phase) infinite;transform-origin:50% 88%}
+.eyelids{animation:crewBlink var(--blink) linear var(--phase) infinite}
+.Moss .joint{transform-origin:68% 94%;animation:sprout 5.6s ease-in-out -2.5s infinite}
+.Tally .joint{transform-origin:64% 78%;animation:earWig 8.6s ease-in-out -3s infinite}
+.Aster .joint{transform-origin:46% 12%;animation:scarfSway 6.2s ease-in-out -1.3s infinite}
+.Kito .joint{transform-origin:51% 85%;animation:pomWig 7.9s ease-in-out -4.2s infinite}
+.crewHint{animation:showHint .18s ease-out}}
+@keyframes joinTeam{from{opacity:0;transform:translateY(3%)}}
+@keyframes crewIdle{0%,100%{transform:none}50%{transform:translateY(-.95%) rotate(.48deg)}}
+@keyframes crewBlink{0%,30%,32.3%,100%{opacity:0}30.8%,31.6%{opacity:1}}
+@keyframes sprout{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(3.2deg)}}
+@keyframes earWig{0%,66%,80%,100%{transform:none}72%{transform:rotate(-4deg) scale(1.04)}}
+@keyframes scarfSway{0%,100%{transform:rotate(.5deg)}50%{transform:rotate(-2.8deg)}}
+@keyframes pomWig{0%,43%,68%,100%{transform:none}54%{transform:rotate(3.5deg)}}
+@keyframes showHint{from{opacity:0;transform:translateY(3px)}}

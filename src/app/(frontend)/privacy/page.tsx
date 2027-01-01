@@ -31,7 +31,7 @@ export default function Privacy() {
         ],
         [
           'Your choices',
-          'You can stop using the prototype at any time. For data questions, reach us through the Contact page.',
+          'You can stop using the prototype at any time and request deletion of your signed-in workspace through the Contact page or public repository. We keep workspace records while your account exists so approvals and audit history remain provable. Your private price ceiling is never shown to the other side of a match. Only the offer or need you approve for sharing is shared.',
         ],
       ]}
     />

@@ -270,6 +270,12 @@ export default function Workspace({
         </div>
         <p className="px-5 pt-2 text-sm text-stone-500">{agents[agent][0]}</p>
 
+        <nav aria-label="Workspace" className="space-y-1 px-3 pt-4">
+          {([['customers','Matches'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['records','Records']] as const).map(([id,label]) => (
+            <button key={id} onClick={() => { setPanelTab(id); setPanel(true); setSidebar(false) }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white">{label}</button>
+          ))}
+          <a href="/judge-demo" className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white" onClick={() => { try{localStorage.removeItem('vs-demo');sessionStorage.clear()}catch{} }}>Start over · new business</a>
+        </nav>
         <div className="px-4 pt-5">
           <label className="flex items-center gap-2 rounded-full bg-[#efe9dd] px-4 py-2.5 text-stone-500">
             <Search size={16} />
@@ -278,7 +284,7 @@ export default function Workspace({
           </label>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-10">
           <div className="px-2 pb-1 pt-6 text-sm text-stone-500">Pinned</div>
           {visibleThreads.filter((t) => t.pinned).map((t) => (
             <button key={t.id} onClick={() => { setActiveId(t.id); setAgent(t.agent); setSidebar(false) }}
@@ -348,7 +354,7 @@ export default function Workspace({
                 <h1 className="!text-[28px] !font-semibold !leading-snug !tracking-tight">Hello, {firstName}.</h1>
                 <p className="mt-3 max-w-[32em] text-[17px] leading-relaxed text-stone-500">
                   {knownMemory.length
-                    ? `Your team knows ${knowledge.business || knowledge.offer}${knowledge.location ? ` in ${knowledge.location}` : ''}. Ask for anything your business needs.`
+                    ? `Your team knows ${knowledge.business || knowledge.offer || 'your business'}${knowledge.location ? ` in ${knowledge.location}` : ''}. ${knowledge.aim ? `Aim: ${knowledge.aim}.` : ''} Ask for anything your business needs.`
                     : 'Tell your team about your business once, then ask for anything it needs. Any business works.'}
                 </p>
                 <div className="mt-6 flex flex-wrap gap-2">
@@ -436,10 +442,14 @@ export default function Workspace({
                 <p className="mt-1 text-sm leading-relaxed text-stone-600">{panelTab === 'suppliers' ? m.supplierView : m.customerView}</p>
                 <p className="mt-2 text-[13px] leading-relaxed text-stone-500">{m.reasons.join(' · ')}</p>
                 <p className="mt-2 text-[13px] font-medium">{m.nextStep}</p>
+                <div className="mt-3 flex gap-2">
+                  <button className="btn black !h-9 !text-sm" onClick={() => { setPanelTab('approvals'); setRows((rs) => rs.some((r) => r.id === `draft-${m.id}`) ? rs : [{ id: `draft-${m.id}`, product: `Draft to ${m.counterparty}`, paise: m.unitPaise ?? 0, offerPaise: m.unitPaise ?? undefined, quantity: 1, status: 'Review' }, ...rs]) }}>Draft message</button>
+                  <button className="btn outlineBtn !h-9 !text-sm" onClick={() => { setPanel(false); send(`Ask Kito about ${m.counterparty}`) }}>Ask Kito</button>
+                </div>
               </div>
             ))}
             {liveMatches.filter((m) => panelTab === 'suppliers' ? m.side === 'supply' : m.side === 'demand').length === 0 && (
-              <p className="mt-3 text-[15px] leading-relaxed text-stone-600">No {panelTab} match yet. The team never invents people.</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-stone-600">No {panelTab} match yet{knowledge.location ? ` around ${knowledge.location}` : ''}. {panelTab === 'suppliers' ? 'Tell Echo exactly what you need, quantity with unit, and your private ceiling. The team never invents people.' : 'Tell Echo what you offer and who it is for. The team never invents people.'}</p>
             )}
             {!sample && !judgeMode && (
               <button disabled={busy} onClick={saveBridgeListing} className="btn black mt-4 !h-10 !text-sm disabled:opacity-35">Save my listing and match</button>
@@ -459,8 +469,10 @@ export default function Workspace({
                   <p className="font-bold">{item.product}</p>
                   <p className="mt-1 text-sm text-stone-600">{offer(item as any) === null ? `${item.quantity.toLocaleString('en-IN')} units · max ${money(item.paise)} each · no seeded or live quote yet` : `${item.quantity.toLocaleString('en-IN')} units · best safe seeded ${money(offer(item as any) as number)} each · total ${money((offer(item as any) as number) * item.quantity)} · you save ${money(saving(item as any))}`}</p>
                   <p className="mt-1 text-[12px] font-bold uppercase tracking-wide text-stone-400">Simulated offer · no real order</p>
+                  {offer(item as any) !== null && <p className="mt-2 text-sm leading-relaxed text-stone-600">Tally: {money(offer(item as any) as number)} × {item.quantity.toLocaleString('en-IN')} = {money((offer(item as any) as number) * item.quantity)}. Your ceiling {money(item.paise)} × {item.quantity.toLocaleString('en-IN')} = {money(item.paise * item.quantity)}. Saving {money(saving(item as any))}. If approved: record is created, nothing sent or paid automatically. If rejected: nothing happens.</p>}
+                  {offer(item as any) !== null && (offer(item as any) as number) > item.paise && <p role="alert" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">Aster blocked: this offer crosses your ceiling. It cannot be approved as safe.</p>}
                   <div className="mt-3 flex gap-2">
-                    <button disabled={busy || offer(item as any) === null} onClick={() => decide(item, 'Approved')} className="btn black !h-10 flex-1 !text-sm">Yes, approve</button>
+                    <button disabled={busy || offer(item as any) === null || ((offer(item as any) as number) > item.paise && item.paise > 0)} onClick={() => decide(item, 'Approved')} className="btn black !h-10 flex-1 !text-sm">Yes, approve</button>
                     <button disabled={busy} onClick={() => decide(item, 'Declined')} className="btn outlineBtn !h-10 flex-1 !text-sm">Decline</button>
                   </div>
                 </div>
@@ -490,6 +502,10 @@ export default function Workspace({
             <p className="mt-2 text-sm text-stone-500">{'Matches live in Suppliers and Customers tabs. ' + (matchesNote || 'No live matches yet. As the Business Bridge, matches appear when both sides join: people who need what you offer, and people who can supply what you need. The team never invents people.')}</p>
           </section>
 
+          <section className="border-t border-[#191815]/10 px-5 py-4">
+            <p className="text-sm font-semibold">Approved work</p>
+            {approved.length ? approved.map((r) => <p key={r.id} className="mt-2 text-[15px]"><span className="font-medium">{r.product}</span> <span className="text-stone-500">· Approved · record created, nothing sent automatically</span></p>) : <p className="mt-2 text-[15px] text-stone-600">Approved work will appear here.</p>}
+          </section>
           <section className="border-t border-[#191815]/10 px-5 py-4">
             <p className="text-sm font-semibold">Money</p>
             <p className="mt-2 text-[15px] leading-relaxed">{moneyNote || (savedPaise > 0 ? `Saved so far ${money(savedPaise)} on approved deals, against your own ceiling.` : 'No completed deals yet, so no savings are claimed. Records build as work completes.')}</p>

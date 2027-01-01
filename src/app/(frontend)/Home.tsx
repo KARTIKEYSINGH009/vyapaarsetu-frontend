@@ -4,6 +4,7 @@ import Chat from './Chat'
 import Theme from './Theme'
 import Film from './Film'
 import Mascot from './Mascot'
+import HeroTeam from './HeroTeam'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -305,14 +306,7 @@ export default function App() {
               <Film />
             </div>
           </div>
-          <div className="parade" aria-label="Echo, Pico, Kito, Moss, Aster and Tally">
-            {agents.map(([name], i) => (
-              <a key={name} href="#agents" aria-label={`${name}, ${agents[i][1]}`} onClick={() => choose(i)}>
-                <Mascot index={i} />
-                <span className="tag">{name}</span>
-              </a>
-            ))}
-          </div>
+          <HeroTeam onSelect={choose} />
         </section>
         <section id="how" className="dark">
           <div className="wrap split">

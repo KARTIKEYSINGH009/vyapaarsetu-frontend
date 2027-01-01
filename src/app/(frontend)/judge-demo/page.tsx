@@ -133,7 +133,7 @@ export default function JudgeDemo() {
         <div aria-label={`Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}`}>
           <div className="flex justify-between text-[13px] font-bold uppercase tracking-[0.14em] text-stone-500">
             <span>{step < 7 ? (hi ? `ऑनबोर्डिंग कदम ${step + 1} / 7` : `Onboarding step ${step + 1} of 7`) : STEPS[step]}</span>
-            <span>{STEPS[step]}</span>
+            <button type="button" className="font-semibold text-[#cd3912]" onClick={() => { setStep(0); setExampleFilled(false); setStory(''); setDecided(null) }}>Start over</button>
           </div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#191815]/10">
             <div className="h-full rounded-full bg-[#fa4e23] transition-all duration-[250ms]" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
@@ -198,7 +198,7 @@ export default function JudgeDemo() {
             <div>
               <h2 className="!text-[clamp(38px,5vw,68px)]">{hi ? 'अपने व्यापार के बारे में थोड़ा बताइए।' : 'Tell us briefly about your business.'}</h2>
               <p className="mt-4 !text-[18px] text-stone-500">{hi ? 'लिखकर या बोलकर। जो साफ़ समझ आएगा वही भरेंगे, अंदाज़ा नहीं।' : 'Typed or spoken. Only what is clear gets filled in — no guessing.'}</p>
-              <textarea autoFocus value={story} onChange={(e) => setStory(e.target.value)} rows={4}
+              <textarea autoFocus value={story} onChange={(e) => setStory(e.target.value)} rows={3}
                 placeholder={hi ? 'उदाहरण: मेरी सिलाई की दुकान है…' : 'Example: I run a tailoring shop. I need 500 metres of cotton fabric…'}
                 className="mt-6 w-full rounded-[24px] border border-[#191815]/25 bg-white p-6 text-[19px] font-semibold leading-relaxed text-[#191815] outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-[#fa4e23]" />
               <div className="mt-5">
@@ -244,9 +244,9 @@ export default function JudgeDemo() {
                   <>
                     <label className={labelCls}>Products you sell (optional)<input value={k.products} onChange={(e) => set({ products: e.target.value })} placeholder="e.g. Stitched clothes" className={inputCls} /></label>
                     <label className={labelCls}>Your customers (optional)<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="e.g. Local families" className={inputCls} /></label>
-                    <label className={labelCls}>Item needed *<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="e.g. Cotton fabric" className={inputCls} /></label>
+                    <label className={labelCls}>Item needed with unit *<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="e.g. Cotton fabric" className={inputCls} /></label>
                     <div className="grid grid-cols-2 gap-4">
-                      <label className={labelCls}>Quantity *<input type="number" min={1} value={k.quantity ?? ''} onChange={(e) => { const v = parseInt(e.target.value, 10); set({ quantity: e.target.value && v > 0 ? v : null }) }} placeholder="e.g. 500" className={inputCls} /></label>
+                      <label className={labelCls}>Quantity number *<input type="number" min={1} value={k.quantity ?? ''} onChange={(e) => { const v = parseInt(e.target.value, 10); set({ quantity: e.target.value && v > 0 ? v : null }) }} placeholder="e.g. 500" aria-label="Quantity number" className={inputCls} /></label>
                       <label className={labelCls}>Max ₹ / unit *<input type="number" min={0} step="0.01" value={k.ceilingPaise ? k.ceilingPaise / 100 : ''} onChange={(e) => { const v = Math.round(parseFloat(e.target.value) * 100); set({ ceilingPaise: e.target.value && v > 0 ? v : null }) }} placeholder="e.g. 120" className={inputCls} /></label>
                     </div>
                   </>
@@ -398,8 +398,8 @@ export default function JudgeDemo() {
         </div>
 
         <div className={onDashboard ? 'mx-auto flex w-[91%] max-w-[1240px] items-center justify-between border-t border-[#191815]/15 py-5' : 'flex items-center justify-between border-t border-[#191815]/15 pt-5'}>
-          <button type="button" disabled={step === 0} onClick={() => { setDir(-1); setStep((s) => Math.max(0, s - 1)) }}
-            className="btn outlineBtn disabled:opacity-30"><ArrowLeft size={17} /> {hi ? 'पीछे' : 'Back'}</button>
+          {step === 0 ? <a href="/" className="btn outlineBtn"><ArrowLeft size={17} /> Back to home</a> : <button type="button" onClick={() => { setDir(-1); setStep((s) => Math.max(0, s - 1)) }}
+            className="btn outlineBtn"><ArrowLeft size={17} /> {hi ? 'पीछे' : 'Back'}</button>}
           {step < STEPS.length - 1 ? (
             <button type="button" disabled={!canNext} onClick={next} className="btn black disabled:opacity-35">
               {step === 6 ? (hi ? 'हाँ, सही है' : 'Yes, that is right') : step === 7 ? (hi ? 'डैशबोर्ड खोलिए' : 'Open my dashboard') : (hi ? 'आगे' : 'Next')} <ArrowRight size={17} />

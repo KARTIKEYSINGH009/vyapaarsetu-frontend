@@ -19,7 +19,7 @@ export default function Contact() {
         ],
         [
           'Code and issues',
-          'The public repository is github.com/KARTIKEYSINGH009/vyapaarsetu-backend. Please raise questions and bug reports there so the whole team can see them.',
+          'The public repository is github.com/KARTIKEYSINGH009/vyapaarsetu-backend. Please raise questions and bug reports there so the whole team can see them. There is no contact-form inbox yet, so we do not pretend a form message was sent.',
         ],
       ]}
     />

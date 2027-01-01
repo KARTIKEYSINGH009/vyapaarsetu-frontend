@@ -17,7 +17,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
           <Theme />
         </div>
         <form
-          className="m-auto w-full max-w-[410px] py-14 space-y-5"
+          className="m-auto w-full max-w-[410px] py-6 space-y-4"
           onSubmit={async (e) => {
             e.preventDefault()
             set(true)
@@ -100,6 +100,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
           <button disabled={busy} className="btn orange w-full">
             {busy ? 'One moment…' : signup ? 'Create account' : 'Sign in'} <ArrowRight size={19} />
           </button>
+          {signup && <p className="text-center text-sm text-stone-500">By creating an account you agree to our <a className="font-semibold text-[#cd3912]" href="/terms">Terms</a> and <a className="font-semibold text-[#cd3912]" href="/privacy">Privacy</a>. Account is stored server-side in Neon; password is hashed, never in browser storage.</p>}
           <div className="text-center text-sm">
             {signup ? 'Already have an account?' : 'New here?'}{' '}
             <a className="rounded-full bg-[#fa4e23]/10 px-3 py-1 font-semibold text-[#cd3912] hover:bg-[#fa4e23]/20" href={signup ? '/login' : '/signup'}>
