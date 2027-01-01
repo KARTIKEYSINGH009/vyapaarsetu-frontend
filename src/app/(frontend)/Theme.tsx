@@ -39,6 +39,7 @@ export default function Theme() {
     <div ref={host} className="theme-host" onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}>
       <button type="button" className="theme" aria-label={`Theme: ${choice}. Choose theme`} aria-haspopup="menu" aria-expanded={open} title="Choose theme" onClick={() => setOpen(!open)}>
         <Current size={19} />
+        <span className="theme-label">{options.find((o) => o.id === choice)?.label}</span>
       </button>
       {open && (
         <div className="theme-menu" role="menu" aria-label="Theme">
