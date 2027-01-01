@@ -18,3 +18,6 @@ public/Tally.webp
 public/bridge.svg
 public/favicon.png
 public/film.vtt
+figma-ui/public/*.webp
+figma-ui/public/*.png
+figma-ui/public/crew/*.webp
