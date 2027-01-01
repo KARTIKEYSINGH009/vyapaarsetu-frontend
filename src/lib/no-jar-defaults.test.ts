@@ -43,3 +43,18 @@ test("exact ZIP UI carries the Business Bridge aim without old defaults", () => 
   assert.match(text, /Blocks hidden costs/);
   assert.match(text, /Checks the maths/);
 });
+
+test("hero uses animated Business Bridge visual instead of ship image", () => {
+  const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
+  const css = readFileSync("src/app/(frontend)/styles.css", "utf8");
+  assert.match(home, /BusinessBridgeVisual/);
+  assert.match(home, /SUPPLY/);
+  assert.match(home, /DEMAND/);
+  assert.match(home, /Suppliers/);
+  assert.match(home, /Customers/);
+  assert.match(home, /Partners/);
+  assert.match(home, /Your agent team/);
+  assert.match(home, /animateMotion/);
+  assert.doesNotMatch(css, /voyage\.webp/);
+  assert.match(css, /prefers-reduced-motion: reduce[\s\S]*\.bridge-pulse/);
+});
