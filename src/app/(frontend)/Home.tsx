@@ -5,6 +5,7 @@ import Chat from './Chat'
 import Theme from './Theme'
 import LanguageToggle, { useLanguage, type LanguageCode } from './Language'
 import Mascot from './Mascot'
+import { StudioLedgeHero } from '../../components/hero/StudioLedgeHero'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Menu, Play, Plus, X } from 'lucide-react'
 
@@ -265,6 +266,7 @@ function Demo({ close }: { close: () => void }) {
     </dialog>
   )
 }
+
 export default function App() {
   const { language, choose: chooseLanguage } = useLanguage()
   useEffect(() => {
@@ -281,7 +283,7 @@ export default function App() {
         })
         .from('.splash span', { opacity: 0, x: 25, duration: 0.34 }, 0.3)
         .to('.splash', { yPercent: -101, duration: 0.52, ease: 'power3.inOut' }, 0.88)
-        .from('.exact-hero-copy>*', { y: 22, opacity: 0, stagger: 0.08, duration: 0.5 }, 1.1)
+        .from('.exact-hero header', { y: -14, opacity: 0, duration: 0.45 }, 1.1)
     })
     return () => ctx.revert()
   }, [])
@@ -302,32 +304,7 @@ export default function App() {
       </div>
       <div className="exact-hero">
         <Header language={language} choose={chooseLanguage} />
-        <section className="exact-hero-grid" aria-labelledby="exact-hero-heading">
-          <div className="exact-hero-copy">
-            {language === 'hi' ? (
-              <>
-                <h1 id="exact-hero-heading">एक बार पूछिए.<br /><em>बस स्वीकृति दीजिए.</em></h1>
-                <p>आपकी व्यवसाय टीम आपूर्तिकर्ताओं को संभालती है और एक स्पष्ट प्रस्ताव लेकर आती है।</p>
-              </>
-            ) : (
-              <>
-                <h1 id="exact-hero-heading">Ask once.<br /><em>Just approve.</em></h1>
-                <p>Your business team handles suppliers and brings back one clear offer.</p>
-              </>
-            )}
-            <a className="exact-hero-cta" href="/signup">
-              {language === 'hi' ? 'शुरू करें' : 'Get started'}
-            </a>
-          </div>
-          <img
-            className="exact-hero-scene"
-            src="/hero-ask-once.webp"
-            alt="Echo, Pico, Kito, Moss, Aster and Tally gathered around a request notebook, quote and sealed envelopes"
-            width={1240}
-            height={1080}
-            fetchPriority="high"
-          />
-        </section>
+        <StudioLedgeHero ctaHref="/signup" />
       </div>
       <main>
         <section id="how" className="dark">

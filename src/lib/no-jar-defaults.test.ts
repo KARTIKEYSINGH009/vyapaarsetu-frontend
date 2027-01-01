@@ -44,15 +44,18 @@ test("exact ZIP UI carries the Business Bridge aim without old defaults", () => 
   assert.match(text, /Checks the maths/);
 });
 
-test("hero is the exact Gemini Ask once image composition", () => {
+test("hero is the exact Gemini Studio Ledge composition", () => {
   const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
-  const css = readFileSync("src/app/(frontend)/styles.css", "utf8");
-  // Kartikey 2 Jan 2027: exact Gemini image hero. Scene crop carries the
-  // exact agents/notebook/envelopes; headline and CTA are live HTML.
-  assert.doesNotMatch(home, /BridgeStory|bridge-hero|StudioLedgeHero/);
-  assert.match(home, /Ask once\./);
-  assert.match(home, /Just approve\./);
-  assert.match(home, /Your business team handles suppliers and brings back one clear offer\./);
-  assert.match(home, /hero-ask-once\.webp/);
-  assert.match(css, /\.exact-hero \{/);
+  const hero = readFileSync("src/components/hero/StudioLedgeHero.tsx", "utf8");
+  const agents = readFileSync("src/components/hero/studioAgents.ts", "utf8");
+  // Kartikey 2 Jan 2027: Studio Ledge screenshot exactly, quality intact.
+  // Only anchor and honest-copy fixes; headline, ledge and names preserved.
+  assert.doesNotMatch(home, /Ask once|hero-ask-once|BridgeStory/);
+  assert.match(home, /StudioLedgeHero ctaHref="\/signup"/);
+  assert.match(hero, /Your personal business team\./);
+  assert.match(hero, /Ready for your yes\./);
+  assert.match(hero, /oakLedge/);
+  assert.match(agents, /body0\.webp/);
+  assert.match(agents, /body5\.webp/);
+  assert.doesNotMatch(agents, /real suppliers/);
 });

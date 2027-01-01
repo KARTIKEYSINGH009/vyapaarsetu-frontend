@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang={language} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#fff7ea" />
-        <link rel="preload" as="image" href="/hero-ask-once.webp" fetchPriority="high" />
+        <link rel="preload" as="image" href="/body2.webp?v=4" fetchPriority="high" />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{const m=localStorage.getItem("vs-mode");document.documentElement.dataset.mode=m==="night"||m==="winter"&&["/preview","/dashboard"].includes(location.pathname)?m:"day"}catch{}`,
