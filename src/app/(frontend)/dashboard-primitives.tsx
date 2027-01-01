@@ -50,7 +50,7 @@ export function VsPillButton({
 const statusTones = {
   waiting: { background: '#fa4e2318', color: accent, label: 'Waiting for you' },
   approved: { background: '#191815', color: paper, label: 'Approved' },
-  blocked: { background: accent, color: '#fff', label: 'Blocked by Guard' },
+  blocked: { background: accent, color: '#fff', label: 'Blocked by Aster' },
   done: { background: 'transparent', color: ink, label: 'Done' },
 } as const
 

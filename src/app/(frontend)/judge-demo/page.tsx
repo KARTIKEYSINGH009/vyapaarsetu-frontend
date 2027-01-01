@@ -5,7 +5,8 @@ import { COPY, Decision, Loading, Quotes, Shell, TEAM, whole, rupees, type Lang 
 import Mascot from '../Mascot'
 import TinyAsrVoice from '../tinyasr-voice'
 import Workspace from '../Workspace'
-import { MATCHES_NOTE, deriveIntents } from '@/lib/intents'
+import { deriveIntents } from '@/lib/intents'
+import { bridgeMatches, SEEDED_MATCHES_NOTE } from '@/lib/bridge-matches'
 import { EMPTY_KNOWLEDGE, ROLE_FOCUS, ROLES, inferRole, isProcurementRole, missingEssentials, missingKnowledge, parseJudgeStory, scaledQuotes, type JudgeKnowledge } from '@/lib/judge-knowledge'
 
 const STEPS = ['Language & name', 'Your role', 'Your aim', 'Your story', 'Location & clarify', 'Your focus', 'Confirm', 'Team at work', 'Dashboard']
@@ -72,9 +73,9 @@ export default function JudgeDemo() {
     setDir(1); setStep((s) => Math.min(STEPS.length - 1, s + 1))
   }
   function fillExample() {
-    setOwnerName('Sunita')
-    setStory(hi ? 'मैं अचार बनाती हूँ। मुझे 1,000 काँच के जार चाहिए, डिलीवरी और टैक्स मिलाकर ₹15 से नीचे।' : 'I make pickles. I need 1,000 glass jars, under ₹15 each including delivery and tax.')
-    setK({ ...EMPTY_KNOWLEDGE, business: 'Pickles', businessType: 'Manufacturer', focus: 'Cheaper raw material', aim: 'Save on buying', products: 'Pickles', customers: 'Local families', item: 'glass jars', quantity: 1000, ceilingPaise: 1500, location: 'Indore', language: lang })
+    setOwnerName('Meera')
+    setStory(hi ? 'मेरी सिलाई की दुकान है। मुझे 500 मीटर कॉटन कपड़ा चाहिए, डिलीवरी और टैक्स मिलाकर ₹120 प्रति मीटर से नीचे।' : 'I run a tailoring shop. I need 500 metres of cotton fabric, under ₹120 a metre including delivery and tax.')
+    setK({ ...EMPTY_KNOWLEDGE, business: 'Tailoring shop', businessType: 'Manufacturer', focus: 'Cheaper raw material', aim: 'Save on buying', products: 'Stitched clothes', customers: 'Local families', item: 'cotton fabric', quantity: 500, ceilingPaise: 12000, location: 'Indore', language: lang })
     setExampleFilled(true)
     setMissing([])
   }
@@ -93,36 +94,36 @@ export default function JudgeDemo() {
     window.speechSynthesis.speak(u)
   }
 
-  // Onboarding never blocks on the demo API: canonical simulated quotes are the fallback.
-  const demoData = data || { quotes: [{ supplier: 'Shree Packaging', landedPaise: 1540, claimedLandedPaise: 1445 }, { supplier: 'JarWala', landedPaise: 1460 }, { supplier: 'PackPro', landedPaise: 1390 }] }
+  // Onboarding never blocks on the demo API: generic simulated quotes are the fallback, scaled to the entered ceiling.
+  const demoData = data || { quotes: [{ supplier: 'Simulated quote with hidden charges', landedPaise: 1540, claimedLandedPaise: 1445 }, { supplier: 'Simulated solo quote', landedPaise: 1460 }, { supplier: 'Simulated pooled quote', landedPaise: 1390 }] }
 
   const procurement = isProcurementRole(k.businessType)
   const quantity = k.quantity ?? 0
   const ceiling = k.ceilingPaise ?? 0
   const quotes = ceiling > 0 ? scaledQuotes<any>(demoData.quotes, ceiling) : []
-  const best = [...quotes].filter((q: any) => !q.blocked).sort((a: any, b: any) => a.landedPaise - b.landedPaise)[0] || { supplier: 'PackPro', landedPaise: 0 }
+  const best = [...quotes].filter((q: any) => !q.blocked).sort((a: any, b: any) => a.landedPaise - b.landedPaise)[0] || { supplier: 'Simulated pooled quote', landedPaise: 0 }
   const totalPaise = best.landedPaise * quantity
   const savingPaise = Math.max(0, (ceiling - best.landedPaise) * quantity)
   const pool = { founderCount: 5, totalUnits: quantity * 5 }
-  const trap = quotes.find((q: any) => q.supplier === 'Shree Packaging') || quotes[0]
+  const trap = quotes.find((q: any) => q.blocked) || quotes[0]
   const summary = hi
-    ? `${ownerName}, Guard ने ${rupees(trap?.landedPaise || 0)} वाला दाम आपकी ${rupees(ceiling)} सीमा से ऊपर होने पर रोका। Pool के साथ ${best.supplier} से ${rupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${whole(totalPaise)}, बचत ${whole(savingPaise)}।`
-    : `${ownerName}, Guard stopped ${trap?.supplier} at ${rupees(trap?.landedPaise || 0)}, above your ${rupees(ceiling)} limit. With the pool, ${best.supplier} gives ${rupees(best.landedPaise)} each. Total ${whole(totalPaise)}, you save ${whole(savingPaise)}.`
+    ? `${ownerName}, Aster ने ${rupees(trap?.landedPaise || 0)} वाला दाम आपकी ${rupees(ceiling)} सीमा से ऊपर होने पर रोका। Pool के साथ ${best.supplier} से ${rupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${whole(totalPaise)}, बचत ${whole(savingPaise)}।`
+    : `${ownerName}, Aster stopped ${trap?.supplier} at ${rupees(trap?.landedPaise || 0)}, above your ${rupees(ceiling)} limit. With the pool, ${best.supplier} gives ${rupees(best.landedPaise)} each. Total ${whole(totalPaise)}, you save ${whole(savingPaise)}.`
   const roleTrace = (agent: string) => ({
-    Lead: `${k.focus} for ${ownerName} in ${k.location}. Gets the work done, asks only for your yes.`,
-    Sourcing: k.businessType === 'Marketplace' ? `Maps ${k.category} buyers and suppliers — the people you do not have yet. No one contacted without your yes.` : `Finds people and opportunities: where ${k.customers || 'your customers'} already look for ${k.products || k.category}.`,
-    Negotiator: k.businessType === 'Marketplace' ? `Drafts outreach around your fee model: ${k.feeModel}, then follows up. Draft only.` : `Drafts messages for ${k.item} and follows up politely. Nothing sent without approval.`,
-    Pooling: k.businessType === 'Marketplace' ? 'Forms the first buyer pool before any supplier is approached.' : 'Groups repeat demand so small orders carry more weight.',
-    Guard: k.businessType === 'Seller' ? `Protects your ${k.margin} target margin — no discount below it without your yes.` : 'Blocks hidden fees and claims that are not proven.',
-    Benchmark: `Explains prices and options simply, keeps records, and checks your aim — ${k.aim.toLowerCase()} — against what you told us.`,
+    Kito: `${k.focus} for ${ownerName} in ${k.location}. Gets the work done, asks only for your yes.`,
+    Echo: k.businessType === 'Marketplace' ? `Maps ${k.category} buyers and suppliers — the people you do not have yet. No one contacted without your yes.` : `Finds people and opportunities: where ${k.customers || 'your customers'} already look for ${k.products || k.category}.`,
+    Pico: k.businessType === 'Marketplace' ? `Drafts outreach around your fee model: ${k.feeModel}, then follows up. Draft only.` : `Drafts messages for ${k.item} and follows up politely. Nothing sent without approval.`,
+    Moss: k.businessType === 'Marketplace' ? 'Forms the first buyer pool before any supplier is approached.' : 'Groups repeat demand so small orders carry more weight.',
+    Aster: k.businessType === 'Seller' ? `Protects your ${k.margin} target margin — no discount below it without your yes.` : 'Blocks hidden fees and claims that are not proven.',
+    Tally: `Explains prices and options simply, keeps records, and checks your aim — ${k.aim.toLowerCase()} — against what you told us.`,
   } as Record<string, string>)[agent] || ''
   const traceDetail = (agent: string) => !procurement ? roleTrace(agent) : ({
-    Lead: `${quantity.toLocaleString('en-IN')} × ${k.item}, ceiling ${rupees(ceiling)}, ${k.location} — confirmed by ${ownerName}.`,
-    Sourcing: `3 simulated model offers for ${k.item}, scaled to your ceiling. No real supplier contacted.`,
-    Negotiator: `Counter draft from your ${rupees(ceiling)} ceiling only. Nothing sent without your approval.`,
-    Pooling: `5 founders, ${(quantity * 5).toLocaleString('en-IN')} units pooled anonymously (simulated).`,
-    Guard: trap?.blocked ? `${trap.supplier} ${rupees(trap.landedPaise)} blocked above your ${rupees(ceiling)} ceiling.` : 'No quote above your ceiling.',
-    Benchmark: `Best safe simulated price ${rupees(best.landedPaise)} from ${best.supplier}; saving ${whole(savingPaise)}.`,
+    Kito: `${quantity.toLocaleString('en-IN')} × ${k.item}, ceiling ${rupees(ceiling)}, ${k.location} — confirmed by ${ownerName}.`,
+    Echo: `3 simulated model offers for ${k.item}, scaled to your ceiling. No real supplier contacted.`,
+    Pico: `Counter draft from your ${rupees(ceiling)} ceiling only. Nothing sent without your approval.`,
+    Moss: `5 founders, ${(quantity * 5).toLocaleString('en-IN')} units pooled anonymously (simulated).`,
+    Aster: trap?.blocked ? `${trap.supplier} ${rupees(trap.landedPaise)} blocked above your ${rupees(ceiling)} ceiling.` : 'No quote above your ceiling.',
+    Tally: `Best safe simulated price ${rupees(best.landedPaise)} from ${best.supplier}; saving ${whole(savingPaise)}.`,
   } as Record<string, string>)[agent] || ''
 
   const inputCls = 'mt-2 w-full rounded-full border border-[#191815]/25 bg-white px-6 py-4 text-[19px] font-semibold text-[#191815] outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-[#fa4e23]'
@@ -156,7 +157,7 @@ export default function JudgeDemo() {
               <div>
                 <small>{t.simulated}</small>
                 <h1 className="mt-5 !text-[clamp(44px,6vw,84px)]">{hi ? 'नमस्ते।' : 'Welcome.'}<br /><em>{hi ? 'पहले आपका नाम।' : 'First, your name.'}</em></h1>
-                <p className="mt-5 max-w-[26em] !text-[19px] text-stone-500">{hi ? 'यही असली ऑनबोर्डिंग है, बस लॉगिन नहीं। एक सवाल एक स्क्रीन पर।' : 'No connections, no insider knowledge, no people to call? Your team finds people and opportunities, explains simply, drafts, follows up — and nothing moves without your yes.'}</p>
+                <p className="mt-5 max-w-[26em] !text-[19px] text-stone-500">{hi ? 'यही असली ऑनबोर्डिंग है, बस लॉगिन नहीं। एक सवाल एक स्क्रीन पर।' : 'VyapaarSetu means Business Bridge: we sit between both sides, connecting supply with demand and helping you find potential customers and suppliers. Your personal agent does almost all the business work, and nothing moves without your yes.'}</p>
                 <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Language">
                   {[['en','English'],['hi','हिन्दी'],['mr','मराठी'],['ta','தமிழ்'],['te','తెలుగు'],['bn','বাংলা']].map(([code,label]) => (
                     <button key={code} type="button" className={chip(k.language === code)} onClick={() => { set({ language: code }); if (code === 'hi' || code === 'en') setLang(code as Lang) }}>{label}</button>
@@ -164,8 +165,8 @@ export default function JudgeDemo() {
                 </div>
                 <input autoFocus value={ownerName} onChange={(e) => { setOwnerName(e.target.value); setExampleFilled(false) }} placeholder={hi ? 'आपका नाम' : 'Your name'} aria-label="Your name" className={inputCls} />
                 {exampleFilled
-                  ? <p className="mt-5 rounded-[14px] bg-[#fa4e23]/10 px-4 py-3 text-[15px] font-semibold text-[#cd3912]">Example filled (Sunita, pickle maker). Edit anything — or clear the name and use your own.</p>
-                  : <button type="button" onClick={fillExample} className="mt-5 block text-left"><span className="font-semibold underline underline-offset-4 hover:text-[#fa4e23]">Try an example instead</span><span className="block text-[14px] text-stone-500">Fills every answer with Sunita the pickle maker. Your name stays yours until you tap this.</span></button>}
+                  ? <p className="mt-5 rounded-[14px] bg-[#fa4e23]/10 px-4 py-3 text-[15px] font-semibold text-[#cd3912]">Example filled (Meera, tailor). Edit anything, or clear the name and use your own.</p>
+                  : <button type="button" onClick={fillExample} className="mt-5 block text-left"><span className="font-semibold underline underline-offset-4 hover:text-[#fa4e23]">Try an example instead</span><span className="block text-[14px] text-stone-500">Fills every answer with Meera the tailor. Your name stays yours until you tap this.</span></button>}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {TEAM.map((a, i) => (
@@ -203,7 +204,7 @@ export default function JudgeDemo() {
               <h2 className="!text-[clamp(38px,5vw,68px)]">{hi ? 'अपने व्यापार के बारे में थोड़ा बताइए।' : 'Tell us briefly about your business.'}</h2>
               <p className="mt-4 !text-[18px] text-stone-500">{hi ? 'लिखकर या बोलकर। जो साफ़ समझ आएगा वही भरेंगे, अंदाज़ा नहीं।' : 'Typed or spoken. Only what is clear gets filled in — no guessing.'}</p>
               <textarea autoFocus value={story} onChange={(e) => setStory(e.target.value)} rows={4}
-                placeholder={hi ? 'उदाहरण: मैं अचार बनाती हूँ…' : 'Example: I make pickles. I need 1,000 glass jars, under ₹15 each…'}
+                placeholder={hi ? 'उदाहरण: मेरी सिलाई की दुकान है…' : 'Example: I run a tailoring shop. I need 500 metres of cotton fabric…'}
                 className="mt-6 w-full rounded-[24px] border border-[#191815]/25 bg-white p-6 text-[19px] font-semibold leading-relaxed text-[#191815] outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-[#fa4e23]" />
               <div className="mt-5">
                 <TinyAsrVoice lang={lang} onTranscript={setStory} onFallback={() => setVoiceNote(hi ? 'ब्राउज़र आवाज़ यहाँ नहीं चलती — लिखकर बताइए।' : 'Browser voice is not used here — typing works.')} />
@@ -221,7 +222,7 @@ export default function JudgeDemo() {
                   <>
                     <label className={labelCls}>Marketplace category *<input value={k.category} onChange={(e) => set({ category: e.target.value })} placeholder="e.g. Packaging and raw materials" className={inputCls} /></label>
                     <label className={labelCls}>Fee model *<input value={k.feeModel} onChange={(e) => set({ feeModel: e.target.value })} placeholder="e.g. 2% take rate, or listing fee" className={inputCls} /></label>
-                    <label className={labelCls}>Buyers / sellers you serve *<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="e.g. Converters and jar suppliers" className={inputCls} /></label>
+                    <label className={labelCls}>Buyers / sellers you serve *<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="e.g. Shops and makers" className={inputCls} /></label>
                   </>
                 ) : k.businessType === 'Seller' ? (
                   <>
@@ -232,12 +233,12 @@ export default function JudgeDemo() {
                   </>
                 ) : isProcurementRole(k.businessType) ? (
                   <>
-                    <label className={labelCls}>Products you sell (optional)<input value={k.products} onChange={(e) => set({ products: e.target.value })} placeholder="e.g. Pickles" className={inputCls} /></label>
+                    <label className={labelCls}>Products you sell (optional)<input value={k.products} onChange={(e) => set({ products: e.target.value })} placeholder="e.g. Stitched clothes" className={inputCls} /></label>
                     <label className={labelCls}>Your customers (optional)<input value={k.customers} onChange={(e) => set({ customers: e.target.value })} placeholder="e.g. Local families" className={inputCls} /></label>
-                    <label className={labelCls}>Item needed *<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="e.g. Glass jars" className={inputCls} /></label>
+                    <label className={labelCls}>Item needed *<input value={k.item} onChange={(e) => set({ item: e.target.value })} placeholder="e.g. Cotton fabric" className={inputCls} /></label>
                     <div className="grid grid-cols-2 gap-4">
-                      <label className={labelCls}>Quantity *<input type="number" min={1} value={k.quantity ?? ''} onChange={(e) => { const v = parseInt(e.target.value, 10); set({ quantity: e.target.value && v > 0 ? v : null }) }} placeholder="e.g. 1000" className={inputCls} /></label>
-                      <label className={labelCls}>Max ₹ / unit *<input type="number" min={0} step="0.01" value={k.ceilingPaise ? k.ceilingPaise / 100 : ''} onChange={(e) => { const v = Math.round(parseFloat(e.target.value) * 100); set({ ceilingPaise: e.target.value && v > 0 ? v : null }) }} placeholder="e.g. 15" className={inputCls} /></label>
+                      <label className={labelCls}>Quantity *<input type="number" min={1} value={k.quantity ?? ''} onChange={(e) => { const v = parseInt(e.target.value, 10); set({ quantity: e.target.value && v > 0 ? v : null }) }} placeholder="e.g. 500" className={inputCls} /></label>
+                      <label className={labelCls}>Max ₹ / unit *<input type="number" min={0} step="0.01" value={k.ceilingPaise ? k.ceilingPaise / 100 : ''} onChange={(e) => { const v = Math.round(parseFloat(e.target.value) * 100); set({ ceilingPaise: e.target.value && v > 0 ? v : null }) }} placeholder="e.g. 120" className={inputCls} /></label>
                     </div>
                   </>
                 ) : (
@@ -339,8 +340,8 @@ export default function JudgeDemo() {
               <Workspace key={`${ownerName}-${quantity}-${ceiling}`} name={ownerName.trim() || 'Judge'} sample judgeMode
                 onDecide={(status) => setDecided(status === 'Approved' ? 'approved' : 'declined')}
                 knowledge={{ business: k.business, role: k.businessType, aim: k.aim, focus: k.focus, customers: k.customers, location: k.location, offer: k.businessType === 'Marketplace' ? k.category : k.products, need: k.item }}
-                intents={deriveIntents(k)} matchesNote={MATCHES_NOTE}
-                moneyNote={procurement ? `Best safe price ${rupees(best.landedPaise)}, total ${whole(totalPaise)}, saving ${whole(savingPaise)}. Simulated example.` : k.businessType === 'Marketplace' ? `Fee model: ${k.feeModel}. No live transactions yet.` : k.businessType === 'Seller' ? `Target margin ${k.margin}, protected by Guard.` : 'No payments move without your yes. Records build as work completes.'}
+                intents={deriveIntents(k)} matches={bridgeMatches(k, ownerName.trim() || 'You')} matchesNote={SEEDED_MATCHES_NOTE}
+                moneyNote={procurement ? `Best safe price ${rupees(best.landedPaise)}, total ${whole(totalPaise)}, saving ${whole(savingPaise)}. Simulated example.` : k.businessType === 'Marketplace' ? `Fee model: ${k.feeModel}. No live transactions yet.` : k.businessType === 'Seller' ? `Target margin ${k.margin}, protected by Aster.` : 'No payments move without your yes. Records build as work completes.'}
                 initial={procurement ? [{ id: 'judge-deal', product: k.item, paise: ceiling, quantity, status: 'Review' }] : []} />
               <div id="judge-team" className="mx-auto w-[91%] max-w-[1240px] scroll-mt-6 pb-4 text-left">
               {decided && (

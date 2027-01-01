@@ -44,7 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("vs-mode")==="night")document.documentElement.dataset.mode="night"}catch{}`,
+            __html: `try{var t=localStorage.getItem("vs-theme");if(t!=="system"&&t!=="light"&&t!=="dark")t=localStorage.getItem("vs-mode")==="night"?"dark":localStorage.getItem("vs-mode")==="day"?"light":"system";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=t;document.documentElement.dataset.mode=d?"night":"day";document.documentElement.style.colorScheme=d?"dark":"light"}catch{}`,
           }}
         />
         {renderHeadCustomCode(customScripts?.headStart, 'head-start')}

@@ -1,4 +1,5 @@
 import { Brand } from './Home'
+import Theme from './Theme'
 
 export default function Legal({
   title,
@@ -13,6 +14,7 @@ export default function Legal({
     <div id="top">
       <header>
         <Brand />
+        <Theme />
         <a className="login" href="/">
           Back to home
         </a>

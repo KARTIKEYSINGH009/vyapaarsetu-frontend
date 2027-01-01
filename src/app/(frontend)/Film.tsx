@@ -52,7 +52,7 @@ export default function Film() {
           <summary>Film transcript</summary>
           <p>
             Instrumental music only, no spoken words. On screen, the six VyapaarSetu agents work
-            a labelled simulated example: 1,000 food-grade jars, a ₹15.00 ceiling, Guard blocks a
+            a labelled simulated example: 1,000 food-grade jars, a ₹15.00 ceiling, Aster blocks a
             ₹15.40 offer with hidden freight, pooling reaches ₹13.90, and the owner approves a
             ₹1,100 saving. Simulated suppliers; no real order is placed.
           </p>

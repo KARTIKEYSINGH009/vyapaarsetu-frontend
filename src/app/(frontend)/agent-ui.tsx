@@ -2,22 +2,23 @@
 import { Check, ShieldCheck, Volume2, X } from 'lucide-react'
 import { Brand } from './Home'
 import Mascot from './Mascot'
+import Theme from './Theme'
 
 export type Lang = 'en' | 'hi'
 export const rupees = (paise: number) =>
   `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`
 export const whole = (paise: number) => `₹${Math.round(paise / 100).toLocaleString('en-IN')}`
 
-// mascot index matches landing/Board agents.ts order, so each agent keeps
-// the same face everywhere: Sourcing 0, Negotiator 1, Lead 2, Pooling 3,
-// Guard 4, Benchmark 5.
+// Exact agents from Dhyey's repo, screenshot order everywhere:
+// Echo (sourcing) 0, Pico (negotiator) 1, Kito (lead) 2,
+// Moss (pooling) 3, Aster (guard) 4, Tally (benchmark) 5.
 export const TEAM = [
-  { name: 'Lead', mascot: 2, en: 'Runs the team', hi: 'टीम चलाता है' },
-  { name: 'Sourcing', mascot: 0, en: 'Finds people and opportunities', hi: 'लोग और मौके ढूँढता है' },
-  { name: 'Negotiator', mascot: 1, en: 'Drafts and follows up', hi: 'संदेश लिखता है' },
-  { name: 'Pooling', mascot: 3, en: 'Connects supply and demand', hi: 'माँग और आपूर्ति जोड़ता है' },
-  { name: 'Guard', mascot: 4, en: 'Blocks hidden costs', hi: 'छिपे खर्च रोकता है' },
-  { name: 'Benchmark', mascot: 5, en: 'Checks the maths', hi: 'हिसाब जाँचता है' },
+  { name: 'Echo', role: 'Sourcing', mascot: 0, en: 'Finds people and opportunities', hi: 'लोग और मौके ढूँढता है' },
+  { name: 'Pico', role: 'Negotiator', mascot: 1, en: 'Drafts and follows up', hi: 'संदेश लिखता है' },
+  { name: 'Kito', role: 'Lead', mascot: 2, en: 'Runs the team', hi: 'टीम चलाता है' },
+  { name: 'Moss', role: 'Pooling', mascot: 3, en: 'Connects supply and demand', hi: 'माँग और आपूर्ति जोड़ता है' },
+  { name: 'Aster', role: 'Guard', mascot: 4, en: 'Blocks hidden costs', hi: 'छिपे खर्च रोकता है' },
+  { name: 'Tally', role: 'Benchmark', mascot: 5, en: 'Checks the maths', hi: 'हिसाब जाँचता है' },
 ]
 
 export const COPY = {
@@ -41,13 +42,13 @@ export const COPY = {
     run: 'Put my team to work',
     running: 'Your team is working…',
     runHint: 'Confirm your story first, then your team checks every price.',
-    blocked: 'Blocked by Guard',
+    blocked: 'Blocked by Aster',
     claimed: 'claimed',
-    pooled: 'Pooled · 5 founders, 5,000 units',
+    pooled: 'Pooled for scale',
     solo: 'Solo price',
     youSave: 'You save',
     total: 'Total',
-    perJar: 'per unit',
+    perUnit: 'per unit',
     decision: 'Your decision',
     listen: 'Listen',
     approve: 'Yes, place the order',
@@ -70,15 +71,15 @@ export const COPY = {
     signIn: 'Sign in',
     dashboard: 'Dashboard',
     judgeDemo: 'Personal setup',
-    summary: (best: string, v?: { savingPaise?: number; totalPaise?: number; unitPaise?: number; ceilingPaise?: number; shreeBlocked?: boolean; shreePaise?: number; trapName?: string }) => {
-      const saving = whole(v?.savingPaise ?? 110000)
-      const total = whole(v?.totalPaise ?? 1390000)
-      const unit = rupees(v?.unitPaise ?? 1390)
-      const ceiling = rupees(v?.ceilingPaise ?? 1500)
-      const shree = rupees(v?.shreePaise ?? 1540)
-      const lead = v?.shreeBlocked === false
-        ? `${v?.trapName ?? 'The highest offer'} at ${shree} is within your ${ceiling} limit, so Guard did not block it.`
-        : `Guard stopped ${v?.trapName ?? 'the highest offer'} at ${shree} — above your ${ceiling} limit.`
+    summary: (best: string, v?: { savingPaise?: number; totalPaise?: number; unitPaise?: number; ceilingPaise?: number; trapBlocked?: boolean; trapPaise?: number; trapName?: string }) => {
+      const saving = whole(v?.savingPaise ?? 0)
+      const total = whole(v?.totalPaise ?? 0)
+      const unit = rupees(v?.unitPaise ?? 0)
+      const ceiling = rupees(v?.ceilingPaise ?? 0)
+      const trap = rupees(v?.trapPaise ?? 0)
+      const lead = v?.trapBlocked === false
+        ? `${v?.trapName ?? 'The highest offer'} at ${trap} is within your ${ceiling} limit, so Aster did not block it.`
+        : `Aster stopped ${v?.trapName ?? 'the highest offer'} at ${trap} — above your ${ceiling} limit.`
       return `${lead} With the pool, ${best} gives ${unit} per unit. Total ${total}, and you save ${saving}. Shall I place the order?`
     },
   },
@@ -104,11 +105,11 @@ export const COPY = {
     runHint: 'पहले कहानी पक्की कीजिए, फिर टीम हर दाम जाँचेगी।',
     blocked: 'गार्ड ने रोका',
     claimed: 'बताया था',
-    pooled: 'पूल · 5 संस्थापक, 5,000 इकाई',
+    pooled: 'पूल के साथ बेहतर दाम',
     solo: 'अकेले का दाम',
     youSave: 'आपकी बचत',
     total: 'कुल',
-    perJar: 'प्रति इकाई',
+    perUnit: 'प्रति इकाई',
     decision: 'आपका फ़ैसला',
     listen: 'सुनो',
     approve: 'हाँ, ऑर्डर भेजो',
@@ -168,6 +169,7 @@ export function Shell({
         <Brand />
         <span className="flex items-center gap-5">
           {right}
+          <Theme />
           <LangToggle lang={lang} setLang={setLang} />
         </span>
       </header>
@@ -348,7 +350,7 @@ export function Quotes({ lang, quotes, pool }: { lang: Lang; quotes: Quote[]; po
                 ? pool
                   ? lang === 'hi'
                     ? `पूल · ${pool.founderCount} संस्थापक, ${pool.totalUnits.toLocaleString('en-IN')} जार`
-                    : `Pooled · ${pool.founderCount} founders, ${pool.totalUnits.toLocaleString('en-IN')} jars`
+                    : `Pooled · ${pool.founderCount} founders, ${pool.totalUnits.toLocaleString('en-IN')} units`
                   : t.pooled
                 : t.solo}
           </p>
@@ -369,7 +371,7 @@ export function TraceList({ lang, trace }: { lang: Lang; trace: Trace[] }) {
       <ol>
         {trace.map((s) => (
           <li key={s.agent} className="flex items-center gap-5 border-t border-[#ffffff35] py-4">
-            <span className="w-14 shrink-0"><Mascot index={TEAM.find((a) => a.name === s.agent)?.mascot ?? 2} /></span>
+            <span className="w-14 shrink-0"><Mascot index={TEAM.find((a) => a.name === s.agent || a.role === s.agent)?.mascot ?? 2} /></span>
             <span>
               <span className="text-[19px] font-semibold tracking-[-0.035em]">{s.agent}</span>
               <span className="block text-[15px] leading-snug text-[#c9c6bf]">{s.detail}</span>
@@ -382,7 +384,7 @@ export function TraceList({ lang, trace }: { lang: Lang; trace: Trace[] }) {
 }
 
 export function Decision({
-  lang, summary, onListen, children, savingPaise = 110000, totalPaise = 1390000, unitPaise = 1390,
+  lang, summary, onListen, children, savingPaise = 0, totalPaise = 0, unitPaise = 0,
 }: {
   lang: Lang; summary: string; onListen: () => void; children?: React.ReactNode
   savingPaise?: number; totalPaise?: number; unitPaise?: number
@@ -397,7 +399,7 @@ export function Decision({
           <span className="text-[clamp(52px,5vw,76px)] font-[620] leading-none tracking-[-0.065em]">{whole(savingPaise)}</span>
         </span>
         <span className="pb-2 text-[17px] text-[#56544f]">
-          {t.total} <strong className="text-[#191815]">{whole(totalPaise)}</strong> · {rupees(unitPaise)} {t.perJar}
+          {t.total} <strong className="text-[#191815]">{whole(totalPaise)}</strong> · {rupees(unitPaise)} {t.perUnit}
         </span>
       </div>
       <p className={`mt-5 !text-[17px] !text-[#56544f] ${lang === 'hi' ? '!leading-[1.75]' : ''}`}>{summary}</p>

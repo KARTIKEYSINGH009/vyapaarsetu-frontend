@@ -5,20 +5,20 @@
  * wins over incidental mentions, URLs and attachment text never route.
  *
  * Agent indices match src/app/(frontend)/agents.ts order:
- * 0 Sourcing, 1 Negotiator, 2 Lead, 3 Pooling, 4 Guard, 5 Benchmark.
+ * 0 Echo (sourcing), 1 Pico (negotiator), 2 Kito (lead), 3 Moss (pooling), 4 Aster (guard), 5 Tally (benchmark).
  */
 const skills: [number, RegExp, RegExp][] = [
-  // Sourcing: find people, customers, suppliers, opportunities.
+  // Echo: find people, customers, suppliers, opportunities.
   [0, /\b(find|source|shortlist|compare|search|discover)\b/i, /\b(suppliers?|vendors?|customers?|buyers?|partners?|opportunit\w*|clients?)\b/i],
-  // Negotiator: draft, message, bargain, follow up.
+  // Pico: draft, message, bargain, follow up.
   [1, /\b(draft|write|negotiat\w*|email|message|bargain|follow.?up|reply|pitch)\b/i, /\b(lower|discount|enquiry|inquiry|quote|offer)\b/i],
-  // Lead: plan, goal, status, summary, start.
+  // Kito: plan, goal, status, summary, start.
   [2, /\b(plan|summary|overview|history|track|status|start|goal|aim|next step)\b/i, /\b(my business|my orders|my requests|growth)\b/i],
-  // Pooling: combine supply or demand.
+  // Moss: combine supply or demand.
   [3, /\b(pool|pooling|pooled|combine|group|together)\b/i, /\b(bulk|volume|demand|supply|orders?)\b/i],
-  // Guard: hidden charges, risk, verification.
+  // Aster: hidden charges, risk, verification.
   [4, /\b(hidden|risk|inspect|quality|checklist|verify|fraud|safe|trust)\b/i, /\b(freight|gst|tax|fees?|charges?|terms)\b/i],
-  // Benchmark: maths, margin, price comparison.
+  // Tally: maths, margin, price comparison.
   [5, /\b(calculate|savings?|margin|profit|total|math|landed|compare prices?)\b/i, /\b(budget|cost|price|rate)\b/i],
 ]
 

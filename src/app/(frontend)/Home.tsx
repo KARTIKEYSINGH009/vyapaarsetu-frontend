@@ -28,48 +28,48 @@ const steps = [
   {
     agent: 2,
     title: 'Tell us about your business',
-    copy: 'Any business, in your own words or voice. One labelled example: a pickle maker needs jars. Your Lead turns your story into a brief for the whole team.',
+    copy: 'Any business, in your own words or voice: a service provider who needs customers, a tailor who needs fabric, a kirana that needs stock. Kito turns your story into a brief for the whole team.',
     rows: [
-      ['Food-grade jars', '1,000'],
-      ['Maximum per jar', '₹15.00'],
-      ['Your budget', '₹15,000'],
+      ['What you offer', 'Your words'],
+      ['Who it is for', 'Your customers'],
+      ['What you need', 'Asked, never guessed'],
     ],
   },
   {
     agent: 4,
     title: 'Connect supply and demand',
-    copy: 'The team finds the other side of your need or offer and compares full costs. These offers are simulated: in this example, Guard catches hidden freight that puts one offer over budget.',
+    copy: 'Business Bridge: the team finds the other side of your need or offer, potential customers on one side and suppliers on the other, and compares full costs. Aster catches hidden charges that put an offer over your limit. Matches are simulated today.',
     rows: [
-      ['Shree Packaging', '₹14.45'],
-      ['Missing freight', '+ ₹0.95'],
-      ['Blocked by Guard', '₹15.40'],
+      ['Your demand', 'What you need'],
+      ['Their supply', 'Who can provide it'],
+      ['Hidden charges', 'Blocked by Aster'],
     ],
   },
   {
     agent: 3,
     title: 'Pool together, gain scale',
-    copy: 'Pooling is illustrated with simulated demand: four other simulated founders need the same jars in this example. Compatible demand or supply is combined for a better rate, with separate invoices and deliveries. There are no live matches until real people join.',
+    copy: 'Moss pooling is illustrated with simulated demand: compatible demand or supply is combined for a better rate, with separate invoices and deliveries. There are no live matches until real people join.',
     rows: [
-      ['Your order', '1,000 jars'],
-      ['Four simulated founders', '4,000 jars'],
-      ['Pooled volume', '5,000 jars'],
+      ['Your need', 'Small alone'],
+      ['Compatible owners', 'Simulated today'],
+      ['Pooled volume', 'Scale together'],
     ],
   },
   {
     agent: 5,
     title: 'You have the final say',
-    copy: 'In the simulated example, PackPro offers ₹13.90 a jar, including freight and GST. Whatever your business, you review and decide. Approvals record your decision only: no real order, payment or message goes ahead without you.',
+    copy: 'Whatever your business, you review the full maths and decide. Approvals record your decision only: no real order, payment or message goes ahead without you.',
     rows: [
-      ['1,000 jars × ₹13.90', '₹13,900'],
-      ['Your budget', '₹15,000'],
-      ['You save', '₹1,100'],
+      ['Full cost', 'Shown exactly'],
+      ['Your limit', 'Never crossed'],
+      ['Final say', 'Always yours'],
     ],
   },
 ]
 const faq = [
   [
-    'Is VyapaarSetu only for buying and jars?',
-    'No. It is a personal AI team for any business: services, shops, makers, traders, marketplaces and more. It connects any supply with any demand. The pickle and jars case is one labelled example.',
+    'Is VyapaarSetu only for buying?',
+    'No. It is a personal AI team for any business: services, shops, makers, traders, marketplaces and more. Business Bridge connects any supply with any demand, both sides.',
   ],
   [
     'Can I place a real order today?',
@@ -77,7 +77,7 @@ const faq = [
   ],
   [
     'What do other founders see?',
-    'Your identity, prices and business details stay private. Pooling is illustrated with simulated demand today, and there are no live matches until real people join. When pooling is live, the team will pool compatible supply or demand, not identities, and each owner will keep their own invoice, delivery and decision.',
+    'Your identity, prices and business details stay private. Moss pooling is illustrated with simulated demand today, and there are no live matches until real people join. When pooling is live, the team will pool compatible supply or demand, not identities, and each owner will keep their own invoice, delivery and decision.',
   ],
   [
     'Can the agents spend my money?',
@@ -85,7 +85,7 @@ const faq = [
   ],
   [
     'How are savings calculated?',
-    'Deterministic code, never an LLM, does the maths. In the labelled example, ₹15.00 minus ₹13.90, including freight and GST, times 1,000 jars is exactly ₹1,100 saved.',
+    'Deterministic code, never an LLM, does the maths: your limit minus the full landed cost, times quantity, shown step by step before you decide.',
   ],
   [
     'Which languages are supported?',
@@ -172,7 +172,7 @@ function Quote({ step }: { step: number }) {
         </span>
         <div>
           <strong>{agents[agent][0]}</strong>
-          <small>Labelled example · 0{step + 1} / 04</small>
+          <small>Step 0{step + 1} / 04</small>
         </div>
       </div>
       {rows.map(([name, cost]) => (
@@ -254,7 +254,7 @@ function Demo({ close }: { close: () => void }) {
                   <button className="ml-auto" onClick={() => finish('Deal declined')}>
                     Decline
                   </button>
-                  <button className="btn black" onClick={() => finish('Approved · ₹1,100 saved')}>
+                  <button className="btn black" onClick={() => finish('Approved')}>
                     Approve <Check size={18} />
                   </button>
                 </>
@@ -297,9 +297,10 @@ export default function App() {
               </em>
             </h1>
             <p>
-              Six AI specialists learn any business once, then connect supply with demand:
-              customers, suppliers and opportunities for owners without connections, knowledge
-              or people. You approve every commitment.
+              VyapaarSetu means Business Bridge. Six AI specialists learn any business once,
+              then sit between both sides, connecting supply with demand and helping owners
+              find potential customers and suppliers. Your personal agent does almost all
+              the business work; you approve every commitment.
             </p>
             <p className="sim-badge">Simulated suppliers and matches today · no real orders or payments</p>
             <div className="actions">
@@ -310,19 +311,19 @@ export default function App() {
               <Film />
             </div>
           </div>
-          <img
-            className="hero-team"
-            src="/team.webp"
-            alt="The six VyapaarSetu AI agents"
-            width={1792}
-            height={768}
-            fetchPriority="high"
-          />
+          <div className="parade" aria-label="Echo, Pico, Kito, Moss, Aster and Tally">
+            {agents.map(([name], i) => (
+              <a key={name} href="#agents" aria-label={`${name}, ${agents[i][1]}`} onClick={() => choose(i)}>
+                <Mascot index={i} />
+                <span className="tag">{name}</span>
+              </a>
+            ))}
+          </div>
         </section>
         <section id="how" className="dark">
           <div className="wrap split">
             <div>
-              <small>How it works · labelled example</small>
+              <small>How it works · Business Bridge</small>
               <h2>
                 Tell it once.
                 <br />
@@ -359,7 +360,7 @@ export default function App() {
             ))}
           </div>
           <div className="bio" key={selected} aria-live="polite">
-            <h3>{agents[selected][1]}</h3>
+            <h3>{agents[selected][0]} · {agents[selected][1]}</h3>
             <p>{agents[selected][2]}</p>
             <div className="mt-6">
               <Chat index={selected} />
@@ -382,8 +383,8 @@ export default function App() {
               <div className="plan"><span><strong>Scale</strong><small>More requests, pooling and priority support</small></span><b>₹999<small>/month</small></b></div>
             </div>
             <p className="fee-example">
-              Worked example: ₹15,000 budget − ₹13,900 landed cost = ₹1,100 saved. A 1.5–3%
-              success fee on that saving is ₹22–33, leaving you ₹1,067–1,078 better off.
+              The success fee applies only to a measurable saving or gain you approve first,
+              calculated in the open before any charge.
             </p>
             <Signup />
           </section>

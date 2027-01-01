@@ -5,7 +5,7 @@ import Mascot from './Mascot'
 import { agents } from './agents'
 import { type Item, money, offer, saving } from './math'
 import { routeSpecialists, boundChatLog } from '@/lib/task-routing'
-const exampleItem = { quantity: 1000, product: 'food-grade jars', paise: 1500 }
+const exampleItem = { quantity: 500, product: 'cotton fabric', paise: 12000 }
 const prompts = [
   'Find me customers',
   'Draft a follow-up message',
@@ -26,7 +26,7 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /priv|share|identity|my data/i,
-      'Pooling groups compatible supply or demand, not identities. It is illustrated with simulated demand today; there are no live matches until real people join. This guided chat stays on this page.',
+      'Moss groups compatible supply or demand, not identities. It is illustrated with simulated demand today; there are no live matches until real people join. This guided chat stays on this page.',
     ],
     [
       /delivery date|how long|when|timeline|arriv/i,
@@ -34,19 +34,19 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /pool|together|bulk|separate/i,
-      `Pooling combines compatible supply or demand for scale, with separate invoices and identities. In this simulated example it saves ${money((standard - unit) * n)} against buying alone. No live matches exist until real people join.`,
+      `Moss combines compatible supply or demand for scale, with separate invoices and identities. In this simulated example it saves ${money((standard - unit) * n)} against buying alone. No live matches exist until real people join.`,
     ],
     [
-      /fee|hidden|freight|tax|gst|delivery|shipping|shree|guard|risk/i,
-      `PackPro includes freight and GST. With freight, Shree reaches ${money(freight)} each — ${money((freight - max) * n)} over budget. The example excludes platform charges.`,
+      /fee|hidden|freight|tax|gst|delivery|shipping|guard|risk/i,
+      `Aster compares the full cost, freight and GST included. An offer that looks cheap but crosses your limit once delivery is added is blocked, never hidden. Platform charges are shown separately before you decide.`,
     ],
     [
       /negotiat|lower|cheaper|bargain|discount/i,
       `The pooled rate is ${money(unit)} per unit. For a better deal, ask for volume tiers or flexible delivery and compare totals including freight. I can’t renegotiate simulated offers.`,
     ],
     [
-      /compare|supplier|why|alternative|best|packpro|jarwala/i,
-      `For ${product}, PackPro is lowest at ${money(unit)} each with pooling. JarWala is ${money(standard)} separately. Shree is over budget at ${money(freight)} including freight.`,
+      /compare|alternative|best option|which one/i,
+      `Echo compares simulated options for ${product} on full cost: the pooled option is lowest at ${money(unit)} each, a solo option is ${money(standard)}, and anything over your limit with hidden charges is blocked by Aster.`,
     ],
     [
       /sav|math|total|budget|cost|price|how much/i,
@@ -62,19 +62,19 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /customer|client|sell|buyer|lead|market|promot/i,
-      'Sourcing can look for the demand side of your business: who needs what you offer, where they are, and what they care about. Tell us your offer, your ideal customer and your city in Personal setup, and the team builds a plan. Matches are simulated until real people join, and nothing is sent without your approval.',
+      'Echo can look for the demand side of your business: who needs what you offer, where they are, and what they care about. Tell us your offer, your ideal customer and your city in Personal setup, and the team builds a plan. Matches are simulated until real people join, and nothing is sent without your approval.',
     ],
     [
       /draft|message|follow.?up|write|whatsapp|email/i,
-      'Negotiator drafts messages, counters and follow-ups in your words. Share who it is for and what outcome you want, and you approve the exact text before anything is sent. Nothing is auto-sent.',
+      'Pico drafts messages, counters and follow-ups in your words. Share who it is for and what outcome you want, and you approve the exact text before anything is sent. Nothing is auto-sent.',
     ],
     [
       /margin|profit/i,
-      'Benchmark calculates margin only from numbers you give: selling price minus full cost, including delivery and tax where they apply. Share those two numbers and the maths is shown exactly, never guessed.',
+      'Tally calculates margin only from numbers you give: selling price minus full cost, including delivery and tax where they apply. Share those two numbers and the maths is shown exactly, never guessed.',
     ],
     [
       /supplier|vendor|source|buy|need|stock|material/i,
-      'Tell the team what you need, how much, your maximum full cost and where you work. Sourcing compares options, Guard blocks hidden charges, and Benchmark shows the full maths. Suppliers here are simulated and labelled; no real order is placed.',
+      'Tell the team what you need, how much, your maximum full cost and where you work. Echo compares options, Aster blocks hidden charges, and Tally shows the full maths. Suppliers here are simulated and labelled; no real order is placed.',
     ],
     [
       /language|hindi|voice|speak|marathi|tamil|telugu|bengali/i,
@@ -159,7 +159,7 @@ export default function Chat({
             ))}
           </div>
           <div className="text-sm opacity-75 truncate">
-            Guided chat · {item ? item.product : example ? 'Labelled example' : 'Any business · example inside'} · Simulated suppliers and matches · no real orders
+            Guided chat · {item ? item.product : example ? 'Guided example' : 'Any business'} · Simulated suppliers and matches · no real orders
           </div>
           <div
             ref={feed}

@@ -15,7 +15,7 @@ through a demo checkout.
 - Judge onboarding with unlike businesses: a service selling AI agents, a
   demand-pooling marketplace, a tailor, a kirana, a saree seller, tuition,
   repair, a creator. No jars, quantity or ceiling may appear unless the
-  entered business states them. Sunita appears only via the explicit
+  entered business states them. Meera the tailor appears only via the explicit
   example button.
 - Canonical labelled example only: 1,000 jars, ceiling ₹15.00, Shree
   ₹15.40 blocked, PackPro ₹13.90 pooled, saving exactly ₹1,100.

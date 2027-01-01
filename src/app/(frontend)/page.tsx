@@ -22,10 +22,10 @@ const jsonLd = [
     mainEntity: [
       {
         "@type": "Question",
-        name: "Is VyapaarSetu only for buying and jars?",
+        name: "Is VyapaarSetu only for buying?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "No. It is a personal AI team for any business: services, shops, makers, traders, marketplaces and more. It connects any supply with any demand. The pickle and jars case is one labelled example.",
+          text: "No. It is a personal AI team for any business: services, shops, makers, traders, marketplaces and more. Business Bridge connects any supply with any demand, both sides.",
         },
       },
       {

@@ -14,9 +14,11 @@ import { agents } from './agents'
 import Mascot from './Mascot'
 import TinyAsrVoice from './tinyasr-voice'
 import { Brand } from './Home'
+import Theme from './Theme'
 import { request } from './request'
 import { money, offer, saving } from './math'
 import { routeSpecialists, boundChatLog, type ChatTurn } from '@/lib/task-routing'
+import type { BridgeMatch } from '@/lib/bridge-matches'
 
 export type WorkspaceItem = { id: string; product: string; paise: number; quantity: number; status: string }
 export type WorkspaceKnowledge = {
@@ -45,14 +47,14 @@ function brain(q: string, agent: number, ctx: {
   if (margin) {
     const sell = parseFloat(margin[1]), cost = parseFloat(margin[2])
     const pct = sell > 0 ? ((sell - cost) / sell) * 100 : 0
-    return `Deterministic maths: selling at ₹${sell.toLocaleString('en-IN')} with cost ₹${cost.toLocaleString('en-IN')} leaves ₹${(sell - cost).toLocaleString('en-IN')} per unit, a ${pct.toFixed(1)}% margin. Guard will flag anything that eats into it.`
+    return `Deterministic maths: selling at ₹${sell.toLocaleString('en-IN')} with cost ₹${cost.toLocaleString('en-IN')} leaves ₹${(sell - cost).toLocaleString('en-IN')} per unit, a ${pct.toFixed(1)}% margin. Aster will flag anything that eats into it.`
   }
   if (/margin|profit|price|pricing|calculate|how much/.test(s))
-    return `I can calculate that exactly, but I will not guess your numbers. Tell me your selling price and your cost, for example "sell 500, cost 320", and Benchmark will do the maths.`
+    return `I can calculate that exactly, but I will not guess your numbers. Tell me your selling price and your cost, for example "sell 500, cost 320", and Tally will do the maths.`
   if (/pool|together|bulk|group/.test(s))
-    return `Pooling connects compatible supply and demand so small businesses get scale. For ${biz}, that could mean grouping demand with similar owners or bundling your offer for bigger buyers, identities and invoices always separate.`
+    return `Moss connects compatible supply and demand so small businesses get scale. For ${biz}, that could mean grouping demand with similar owners or bundling your offer for bigger buyers, identities and invoices always separate.`
   if (/hidden|fee|charge|risk|trust|verify|safe/.test(s))
-    return `Guard is on watch: hidden charges, unsafe commitments and unproven claims get blocked before they reach you, and every price is checked against limits you set.`
+    return `Aster is on watch: hidden charges, unsafe commitments and unproven claims get blocked before they reach you, and every price is checked against limits you set.`
   if (/approve|approval|decision|yes|pending/.test(s))
     return ctx.pending
       ? `${ctx.pending} decision${ctx.pending > 1 ? 's are' : ' is'} waiting in the "Needs your yes" panel. Review the price, then approve or decline. Nothing moves without you.`
@@ -64,7 +66,7 @@ function brain(q: string, agent: number, ctx: {
 }
 
 export default function Workspace({
-  name, initial, sample = false, judgeMode = false, onDecide, knowledge = {}, intents = [], moneyNote, matchesNote,
+  name, initial, sample = false, judgeMode = false, onDecide, knowledge = {}, intents = [], moneyNote, matchesNote, matches = [],
 }: {
   name: string
   initial: WorkspaceItem[]
@@ -75,6 +77,7 @@ export default function Workspace({
   intents?: WorkspaceIntent[]
   moneyNote?: string
   matchesNote?: string
+  matches?: BridgeMatch[]
 }) {
   const firstName = name.split(' ')[0]
   const [rows, setRows] = useState(initial)
@@ -273,8 +276,9 @@ export default function Workspace({
           <button className="lg:hidden" aria-label="Open sidebar" onClick={() => setSidebar(true)}><Menu size={21} /></button>
           <span className="w-10"><Mascot index={agent} /></span>
           <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-semibold tracking-tight">{agents[agent][0]}</p>
+            <p className="text-[17px] font-semibold tracking-tight">{agents[agent][0]} <span className="ml-1 text-sm font-medium text-stone-500">{agents[agent][1]}</span></p>
           </div>
+          <Theme />
           <button aria-label="Pin this chat" title="Pin this chat"
             onClick={() => { const next = { ...active, pinned: !active.pinned }; setThreads((ts) => ts.map((t) => (t.id === active.id ? next : t))); persist(next) }}
             className={`grid size-10 place-items-center rounded-xl text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815] ${active.pinned ? 'text-[#191815]' : ''}`}><Pin size={18} /></button>
@@ -398,7 +402,19 @@ export default function Workspace({
                 <span className="text-stone-600">{i.detail} ({i.status.replace('_', ' ')})</span>
               </p>
             )) : <p className="mt-2 text-[15px] leading-relaxed text-stone-600">Your offers and needs appear here as your team learns them.</p>}
-            <p className="mt-2 text-sm text-stone-500">{matchesNote || 'No live matches yet. Matches appear only when real buyers and suppliers join; the team never invents people.'}</p>
+            {matches.length ? (<>
+              <p className="mt-3 text-[12px] font-bold uppercase tracking-wide text-stone-400">Bridge matches · seeded / simulated</p>
+              {matches.map((m) => (
+                <div key={m.id} className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#191815]/10">
+                  <p className="font-bold">{m.counterparty} <span className="font-medium text-stone-500">· {m.trade} · score {m.score}</span></p>
+                  <p className="mt-1 text-sm leading-relaxed text-stone-600">{m.supplierView}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-stone-600">{m.customerView}</p>
+                  <p className="mt-2 text-[13px] leading-relaxed text-stone-500">{m.reasons.join(' · ')}</p>
+                  <p className="mt-2 text-[13px] font-medium">{m.nextStep}</p>
+                </div>
+              ))}
+            </>) : null}
+            <p className="mt-2 text-sm text-stone-500">{matchesNote || 'No live matches yet. As the Business Bridge, matches appear when both sides join: people who need what you offer, and people who can supply what you need. The team never invents people.'}</p>
           </section>
 
           <section className="border-t border-[#191815]/10 px-5 py-4">

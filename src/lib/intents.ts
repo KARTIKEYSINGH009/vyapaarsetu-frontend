@@ -34,12 +34,12 @@ export function memoryFacts(k: JudgeKnowledge, ownerName: string): MemoryFact[] 
 export function agentJobs(k: JudgeKnowledge): AgentJob[] {
   const missing = !k.location.trim() || !k.focus.trim()
   const base: AgentJob[] = [
-    { agent: 'Lead', job: `Owns ${k.focus || 'your first goal'} end to end`, status: missing ? 'needs_input' : 'ready' },
-    { agent: 'Sourcing', job: 'Finds people and opportunities you do not have connections to', status: k.customers.trim() || k.category.trim() ? 'ready' : 'needs_input' },
-    { agent: 'Negotiator', job: 'Drafts messages and follows up politely', status: 'waiting_your_yes' },
-    { agent: 'Pooling', job: k.businessType === 'Marketplace' ? 'Forms the first buyer pool' : 'Groups repeat demand for better rates', status: 'needs_input' },
-    { agent: 'Guard', job: isProcurementRole(k.businessType) ? 'Blocks prices above your ceiling and hidden fees' : k.businessType === 'Seller' ? `Protects your ${k.margin || 'target'} margin` : 'Blocks hidden fees and unproven claims', status: 'ready' },
-    { agent: 'Benchmark', job: 'Explains options simply and keeps records', status: 'ready' },
+    { agent: 'Kito', job: `Owns ${k.focus || 'your first goal'} end to end`, status: missing ? 'needs_input' : 'ready' },
+    { agent: 'Echo', job: 'Finds people and opportunities you do not have connections to', status: k.customers.trim() || k.category.trim() ? 'ready' : 'needs_input' },
+    { agent: 'Pico', job: 'Drafts messages and follows up politely', status: 'waiting_your_yes' },
+    { agent: 'Moss', job: k.businessType === 'Marketplace' ? 'Forms the first buyer pool' : 'Groups repeat demand for better rates', status: 'needs_input' },
+    { agent: 'Aster', job: isProcurementRole(k.businessType) ? 'Blocks prices above your ceiling and hidden fees' : k.businessType === 'Seller' ? `Protects your ${k.margin || 'target'} margin` : 'Blocks hidden fees and unproven claims', status: 'ready' },
+    { agent: 'Tally', job: 'Explains options simply and keeps records', status: 'ready' },
   ]
   return base
 }

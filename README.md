@@ -1,14 +1,14 @@
-# VyapaarSetu
+# VyapaarSetu — the Business Bridge
 
 **Tell your business story once. Six specialist AI workers run the rest.**
 
-VyapaarSetu is a personal AI team for **any** business owner, especially
+VyapaarSetu means **Business Bridge**: it sits between both sides of a market, connecting supply with demand and helping owners find potential customers and suppliers. It is also a personal AI agent for **any** business owner, doing almost all the business work with owner approval, especially
 anyone without connections, business knowledge, or people to do the work.
 The owner tells it about the business once, in their own words or voice,
-and six specialists work on their behalf: **Lead** runs the team,
-**Sourcing** finds people and opportunities, **Negotiator** drafts and
-follows up, **Pooling** connects supply and demand at scale, **Guard**
-blocks hidden charges and unsafe commitments, and **Benchmark** checks
+and six specialists work on their behalf: **Kito** runs the team,
+**Echo** finds people and opportunities, **Pico** drafts and
+follows up, **Moss** connects supply and demand at scale, **Aster**
+blocks hidden charges and unsafe commitments, and **Tally** checks
 prices and margins. Its core connects **any supply with any demand**;
 the pickle-and-jars case is one labelled example, never a default. The
 owner only approves, in simple words. Nothing commits, sends, or spends
@@ -37,12 +37,17 @@ platform that does automated work itself, starting with vyapaar.
 - Suppliers, pooling, purchase orders, and stock in the demo are
   **simulated and labelled simulated** everywhere. No real supplier is
   contacted, no payment moves.
+- Bridge matches use a **seeded/simulated multi-trade catalog** (tailor,
+  kirana, service, saree, marketplace, repair, tuition): hard filters
+  (opposite side, category, place/remote, stated budget), then a weighted
+  score with reasons, one row readable from both the supplier and customer
+  side. Draft-only introductions; live matches begin when real owners join.
 - Money is **deterministic integer-paise code**, never LLM arithmetic.
   Specialists are deterministic today and LLM-ready; extraction and
   negotiation use a scripted fallback until an LLM key is added.
 - Canonical labelled-example numbers, everywhere they appear: 1,000 food-grade
   jars, ceiling **₹15.00**, Shree Packaging **₹15.40 blocked** by
-  Guard (claimed ₹14.45, hidden freight), JarWala **₹14.60** solo,
+  Aster (claimed ₹14.45, hidden freight), JarWala **₹14.60** solo,
   PackPro **₹13.90** pooled, pool **5 founders / 5,000 units**,
   saving **₹1,100**. Never ₹2,300. (Rupee sign used in product UI.)
 - No email provider yet: verification/reset emails do not send and team
@@ -121,3 +126,9 @@ VyapaarSetu repository (github.com/DhyeyPatel007/vyapaarsetu) and
 generalised from procurement-only to any business. The chat-first
 workspace dashboard is shared by the signed-in dashboard and the judge
 demo; judge mode saves nothing.
+
+
+Agent names and cute avatar assets (Echo, Pico, Kito, Moss, Aster and Tally) come from Dhyey Patel's VyapaarSetu repo / vyapaarsetu-five, credited to the TEAM SON design work.
+
+
+VyapaarSetu means Business Bridge: it sits between both sides of a market, connecting supply with demand and helping owners find potential customers and suppliers. It is also the owner's personal AI agent, doing almost all business work with owner approval, for any business: a service provider finding clients, a tailor finding fabric and customers, a kirana finding stock and buyers, a marketplace finding both sides.

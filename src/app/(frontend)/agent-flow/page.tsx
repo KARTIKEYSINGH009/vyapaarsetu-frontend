@@ -7,8 +7,8 @@ import TinyAsrVoice from '../tinyasr-voice'
 
 type Proposal = { id: string; label: string; displayValue: string }
 const STORY = {
-  en: 'I make pickles. I need 1,000 glass jars, under ₹15 each including delivery and tax.',
-  hi: 'Main achar banati hoon. 1000 glass jars chahiye, 15 rupaye se neeche total milakar.',
+  en: 'I run a tailoring shop. I need 500 metres of cotton fabric, under ₹120 a metre including delivery and tax.',
+  hi: 'Meri silai ki dukaan hai. 500 metre cotton kapda chahiye, 120 rupaye per metre se neeche total milakar.',
 }
 
 export default function AgentFlow() {
@@ -73,7 +73,7 @@ export default function AgentFlow() {
   function listen() {
     if (!run || !('speechSynthesis' in window)) return
     window.speechSynthesis.cancel()
-    const text = lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.guard?.trap?.blocked, shreePaise: run.guard?.trap?.landedPaise, trapName: run.guard?.trap?.supplier })
+    const text = lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, trapBlocked: run.guard?.trap?.blocked, trapPaise: run.guard?.trap?.landedPaise, trapName: run.guard?.trap?.supplier })
     const u = new SpeechSynthesisUtterance(text)
     u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'; u.rate = 0.94
     const v = window.speechSynthesis.getVoices().find((x) => x.lang.toLowerCase().startsWith(u.lang.slice(0, 2)))
@@ -144,7 +144,7 @@ export default function AgentFlow() {
 
       <StepCard
         n={2} title={t.step2} dark lang={lang}
-        agentStatuses={(['Lead', 'Sourcing', 'Negotiator', 'Pooling', 'Guard', 'Benchmark'] as const).map((): AgentStatus =>
+        agentStatuses={(['Echo', 'Pico', 'Kito', 'Moss', 'Aster', 'Tally'] as const).map((): AgentStatus =>
           run ? 'done' : busy === 'run' ? 'working' : confirmed ? 'ready' : 'waiting')}
       >
         {!run ? (
@@ -161,7 +161,7 @@ export default function AgentFlow() {
         ) : (
           <>
             <Quotes lang={lang} quotes={run.quotes} pool={run.pool} />
-            <Decision lang={lang} savingPaise={run.savingPaise} totalPaise={run.totalPaise} unitPaise={run.best.landedPaise} summary={lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, shreeBlocked: run.guard?.trap?.blocked, shreePaise: run.guard?.trap?.landedPaise, trapName: run.guard?.trap?.supplier })} onListen={listen}>
+            <Decision lang={lang} savingPaise={run.savingPaise} totalPaise={run.totalPaise} unitPaise={run.best.landedPaise} summary={lang === 'hi' ? run.hindiSummary : COPY.en.summary(run.best.supplier, { savingPaise: run.savingPaise, totalPaise: run.totalPaise, unitPaise: run.best.landedPaise, ceilingPaise: run.memory?.ceilingPaise, trapBlocked: run.guard?.trap?.blocked, trapPaise: run.guard?.trap?.landedPaise, trapName: run.guard?.trap?.supplier })} onListen={listen}>
               {!decision ? (
                 <div className="mt-5 flex flex-wrap gap-3">
                   <button disabled={!!busy} className="btn orange flex-1"

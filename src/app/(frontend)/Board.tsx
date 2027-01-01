@@ -506,17 +506,17 @@ export default function Board({
                   onChange={(e) => fill(e.target.value)}
                   maxLength={90}
                   required
-                  placeholder="Food-grade jars"
+                  placeholder="e.g. Cotton fabric"
                 />
               </label>
               <div className="grid grid-cols-2 gap-4">
                 <label className="field">
                   {t.quantity}
-                  <input name="quantity" min={1} max={1000000} step={1} type="number" required placeholder="1,000" />
+                  <input name="quantity" min={1} max={1000000} step={1} type="number" required placeholder="500" />
                 </label>
                 <label className="field">
                   {t.maxPrice}
-                  <input name="price" type="number" step="0.01" min="1" max="1000000" required placeholder="15.00" />
+                  <input name="price" type="number" step="0.01" min="1" max="1000000" required placeholder="120.00" />
                 </label>
               </div>
               <button className="btn orange w-full" disabled={busy}>
@@ -532,9 +532,9 @@ export default function Board({
               </p>
               <div className="my-5 space-y-4 rounded-2xl bg-white p-5">
                 {[
-                  ['Shree Packaging', Math.round((row.paise * 154) / 150), t.overBudget],
-                  ['JarWala', Math.round(row.paise * 0.98), t.standard],
-                  ['PackPro', offer(row), t.pooled],
+                  ['Simulated quote, hidden charges', Math.round((row.paise * 154) / 150), t.overBudget],
+                  ['Simulated solo quote', Math.round(row.paise * 0.98), t.standard],
+                  ['Simulated pooled quote', offer(row), t.pooled],
                 ].map(([label, price, note]) => (
                   <div className="flex justify-between gap-2" key={label}>
                     <div>
