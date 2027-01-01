@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { getDb, purchases } from "@/db";
+import { getDb, listingsNeeds, listingsOffers, purchases } from "@/db";
+import { enqueueAndRunMatch } from "@/lib/bridge-service";
+import { assertSameOrigin, safeReadJson } from "@/lib/request-security";
+import { hasPermission, type Permission } from "@/lib/rbac";
 import { ensureInitialised } from "@/db/init";
 import { normalize } from "@/lib/business";
 import { lookup, validate } from "@/lib/postal";
@@ -16,7 +19,67 @@ import { draftEmail, integrationStatus, readGmailInbox, runObscuraResearch, send
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const fail = (error: string, status = 400) => Response.json({ error }, { status });
+const fail = (error: string, status = 400) =>
+  Response.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
+
+async function publishProfileListings(
+  workspaceId: string,
+  userId: string,
+  details: Record<string, string>,
+) {
+  const keywords = (value: string) =>
+    [...new Set(value.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])].slice(0, 16);
+  const common = {
+    workspaceId,
+    userId,
+    ownerName: details.business || details.name,
+    category: "business",
+    quantity: null,
+    minQuantity: null,
+    unit: "unit",
+    unitPaise: null,
+    location: [details.district, details.state].filter(Boolean).join(", "),
+    remote: false,
+    language: "en",
+    status: "open",
+    simulated: false,
+    sourceLabel: "profile",
+    updatedAt: new Date(),
+  };
+  const supply = {
+    ...common,
+    id: `offer-profile-${workspaceId}`,
+    title: details.product.slice(0, 180),
+    description: `Serves ${details.customer}. Target: ${details.target}`.slice(0, 600),
+    keywords: keywords(`${details.product} ${details.customer}`),
+  };
+  const demand = {
+    ...common,
+    id: `need-profile-${workspaceId}`,
+    title: details.inputs.slice(0, 180),
+    description: `Priority: ${details.priority}. Target: ${details.target}`.slice(0, 600),
+    keywords: keywords(details.inputs),
+  };
+  const db = getDb();
+  await db.insert(listingsOffers).values(supply).onConflictDoUpdate({
+    target: listingsOffers.id,
+    set: supply,
+  });
+  await db.insert(listingsNeeds).values(demand).onConflictDoUpdate({
+    target: listingsNeeds.id,
+    set: demand,
+  });
+  const [supplyMatches, demandMatches] = await Promise.all([
+    enqueueAndRunMatch(workspaceId, supply.id),
+    enqueueAndRunMatch(workspaceId, demand.id),
+  ]);
+  return {
+    supplyListingId: supply.id,
+    demandListingId: demand.id,
+    matchCount: supplyMatches.matches.length + demandMatches.matches.length,
+    simulated: false,
+  };
+}
 
 export async function GET(req: Request) {
   const term = new URL(req.url).searchParams.get("places");
@@ -31,12 +94,19 @@ export async function GET(req: Request) {
 async function authAction(req: Request, action: string, data: Record<string, unknown>) {
   const origin = new URL(req.url).origin;
   const body = action === "signup"
-    ? { fullName: data.name, email: data.email, password: data.password, businessName: data.name, termsAccepted: true }
+    ? { fullName: data.name, email: data.email, password: data.password, businessName: data.name, termsAccepted: data.terms === "on" || data.termsAccepted === true }
     : action === "login" ? { email: data.email, password: data.password } : {};
   const handler = action === "signup" ? register : action === "login" ? login : logout;
   const res = await handler(new Request(`${origin}/api/auth/${action}`, {
     method: "POST",
-    headers: { "content-type": "application/json", origin, cookie: req.headers.get("cookie") || "" },
+    headers: {
+      "content-type": "application/json",
+      origin,
+      cookie: req.headers.get("cookie") || "",
+      "x-forwarded-for": req.headers.get("x-forwarded-for") || "",
+      "x-real-ip": req.headers.get("x-real-ip") || "",
+      "user-agent": req.headers.get("user-agent") || "",
+    },
     body: JSON.stringify(body),
   }));
   if (!res.ok) return fail(action === "signup"
@@ -50,9 +120,14 @@ async function authAction(req: Request, action: string, data: Record<string, unk
 export async function POST(req: Request) {
   if (req.headers.get("x-workspace") !== "1" || req.headers.get("sec-fetch-site") === "cross-site")
     return fail("Invalid request", 403);
-  const data = await req.json().catch(() => null);
-  if (!data || typeof data !== "object") return fail("Invalid form");
-  const { action, password, quantity, paise, id } = data;
+  try {
+    assertSameOrigin(req);
+  } catch {
+    return fail("Invalid request", 403);
+  }
+  const data = await safeReadJson<Record<string, unknown>>(req, 2 * 1024 * 1024).catch(() => null);
+  if (!data || typeof data !== "object" || Array.isArray(data)) return fail("Invalid form");
+  const { action, password, quantity, paise, id } = data as Record<string, any>;
   const text = (s: unknown) => (typeof s === "string" ? s.trim() : "");
   const email = text(data.email).toLowerCase(), name = text(data.name), product = text(data.product);
   try {
@@ -68,13 +143,39 @@ export async function POST(req: Request) {
     const ctx = await sessionFromCookies();
     if (!ctx) return fail("Sign in again to continue.", 401);
     const ws = ctx.activeWorkspace.id, uid = ctx.user.id;
+    const allowedActions = new Set(["profile", "remember", "service", "buy", "quote", "decide", "track"]);
+    const actionName = typeof action === "string" && allowedActions.has(action) ? action : "unknown";
+    if (actionName === "unknown") return fail("Unknown action");
+    const permissionByAction: Record<string, Permission> = {
+      profile: "workspace:update",
+      remember: "workspace:update",
+      service: "rfq:write",
+      buy: "rfq:write",
+      quote: "rfq:write",
+      decide: "order:approve",
+      track: "rfq:write",
+    };
+    if (!hasPermission(ctx.activeWorkspace.role, permissionByAction[actionName]))
+      return fail("Your workspace role cannot perform this action.", 403);
+    const mutationLimit = await checkRateLimit({
+      bucketKey: `workspace:${ws}:${actionName}`,
+      limit: actionName === "remember" ? 240 : 120,
+      windowSeconds: 3600,
+    });
+    if (!mutationLimit.allowed) return fail("Too many workspace changes. Try again later.", 429);
     const state = await loadZipState(ws);
     if (action === "profile") {
       const details = normalize(data.details), errors = validate(details);
       if (Object.keys(errors).length) return Response.json({ errors, error: "Correct the highlighted fields." }, { status: 422 });
       if (data.confirm !== true) return fail("Confirm your information before saving.");
       await saveZipState(ws, uid, { zipProfile: details });
-      return Response.json({ ok: true });
+      const listings = data.publishListings === true
+        ? await publishProfileListings(ws, uid, details)
+        : null;
+      return Response.json(
+        { ok: true, listings },
+        { headers: { "Cache-Control": "private, no-store" } },
+      );
     }
     if (!state.profile && action !== "service")
       return fail("Complete your business profile first.", 403);
@@ -89,6 +190,8 @@ export async function POST(req: Request) {
     }
     if (action === "service") {
       const tool = text(data.tool);
+      if (!["status", "browser", "voice", "emailDraft", "email", "emailSend", "emailSync", "emailRead", "whatsappDraft", "whatsapp"].includes(tool))
+        return fail("Unknown service tool.");
       if (tool === "status")
         return Response.json({ userId: uid, tools: toolsFromStatus(), services: integrationStatus() });
       const limit = await checkRateLimit({ bucketKey: `integration:${ws}:${tool}`, limit: 30, windowSeconds: 3600 });
@@ -130,16 +233,21 @@ export async function POST(req: Request) {
           const draft = (Array.isArray(rows) ? rows[0] : rows?.rows?.[0]);
           if (!draft) return fail("Email draft not found.");
           if (draft.status === "sent") return fail("This email was already sent.", 409);
-          const sent = await sendEmail({ to: draft.recipient, subject: draft.subject, body: draft.body });
+          const claimed:any = await db.execute(sql`update integration_email_drafts set status='sending', approved_at=now(), updated_at=now() where id=${draftId} and workspace_id=${ws} and status='draft_awaiting_approval' returning id`);
+          const claimedRows = Array.isArray(claimed) ? claimed : claimed?.rows;
+          if (!claimedRows?.length) return fail("This email is already being sent or was sent.", 409);
+          let sent;
+          try {
+            sent = await sendEmail({ to: draft.recipient, subject: draft.subject, body: draft.body });
+          } catch (error) {
+            await db.execute(sql`update integration_email_drafts set status='draft_awaiting_approval', updated_at=now() where id=${draftId} and workspace_id=${ws} and status='sending'`);
+            throw error;
+          }
           await db.execute(sql`update integration_email_drafts set status='sent', provider=${sent.provider}, provider_message_id=${sent.providerMessageId}, approved_at=now(), sent_at=now(), updated_at=now() where id=${draftId} and workspace_id=${ws}`);
           return Response.json({ ok: true, draftId, ...sent, text: `Email sent through ${sent.provider}.` });
         }
         if (tool === "emailSync" || tool === "emailRead") {
-          const messages = await readGmailInbox(10);
-          for (const m of messages) {
-            await db.execute(sql`insert into integration_email_messages (id, workspace_id, provider_message_id, thread_id, sender, recipient, subject, snippet, body, received_at) values (${`gmail-${crypto.randomUUID()}`}, ${ws}, ${m.providerMessageId}, ${m.threadId}, ${m.from}, ${m.to}, ${m.subject}, ${m.snippet}, ${m.body}, ${m.receivedAt}) on conflict (workspace_id, provider, provider_message_id) do update set subject=excluded.subject, snippet=excluded.snippet, body=excluded.body`);
-          }
-          return Response.json({ ok: true, messages, text: `${messages.length} inbox messages synced.` });
+          return fail("Inbox reading is disabled until per-workspace Gmail OAuth is connected.", 503);
         }
         if (tool === "whatsappDraft" || tool === "whatsapp") {
           const body = text(data.body) || text(data.message);

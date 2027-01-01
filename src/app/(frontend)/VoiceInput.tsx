@@ -22,7 +22,7 @@ export default function VoiceInput({
       const Speech = w.SpeechRecognition || w.webkitSpeechRecognition
       if (Speech) {
         const input = new Speech()
-        input.lang = 'en-IN'
+        input.lang = localStorage.getItem('vs-language') === 'hi' ? 'hi-IN' : 'en-IN'
         input.onresult = (e: { results: { transcript: string }[][] }) =>
           fill(e.results[0][0].transcript)
         input.onend = () => set(false)
@@ -59,7 +59,9 @@ export default function VoiceInput({
   return (
     <button
       type="button"
-      title={on ? 'Stop recording' : live ? 'On-device voice first · Whisper fallback' : 'On-device voice'}
+      title={on ? 'Stop recording' : live ? 'Voice first · Whisper fallback' : 'Voice input'}
+      aria-label={on ? 'Stop recording' : 'Start voice input'}
+      aria-pressed={on}
       onClick={toggle}
     >
       {on ? <Square size={17} fill="currentColor" /> : <Mic size={19} />}

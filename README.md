@@ -1,7 +1,7 @@
 # VyapaarSetu — the Business Bridge
 
 
-> Frontend: exact Figma Make v11 UI from `vyapaarsetu-figma-make-updated-v11.zip` (SHA-256 `a168603e0ae9bad3949e5c13b80ce7f50f09df994275aa8589a7993d57fcf9d1`), kept in `figma-ui/` and built by `npm run build:figma`. Only data wiring, Browser/Services sections in Figma style, and Kartikey's original film at `/film.mp4` differ. Backend/auth/bridge/TinyASR stay underneath.
+> Frontend: Kartikey's exact ZIP UI in `src/app/(frontend)`, with the original image hero. Backend, auth, bridge matching and integrations stay underneath. `figma-ui/` is reference history, not the served production UI.
 
 **Tell your business story once. Six specialist AI workers run the rest.**
 
@@ -65,8 +65,9 @@ platform that does automated work itself, starting with vyapaar.
   Aster (claimed ₹14.45, hidden freight), JarWala **₹14.60** solo,
   PackPro **₹13.90** pooled, pool **5 founders / 5,000 units**,
   saving **₹1,100**. Never ₹2,300. (Rupee sign used in product UI.)
-- No email provider yet: verification/reset emails do not send and team
-  invites are blocked. The mailer stub honestly reports `sent: false`.
+- Email sending is Brevo-ready but not connected until a verified sender is
+  configured. Gmail inbox reading is disabled until per-workspace OAuth is
+  implemented; a shared mailbox token is never used across tenants.
 
 ## Architecture
 
@@ -81,17 +82,17 @@ rate limits, hash-chained audit log.
 See `docs/BACKEND-MAPPING.md` for the backend map and
 `docs/RELEASE-CHECKS.md` before any release.
 
-Binary assets (mascot webp images and Kartikey's original film) live in
-the `vyapaarsetu-frontend` repository `public/` folder; the film route
-streams the original file from there. Mascots are also deployed
-same-origin.
+Required binary assets are stored as verified base64 text parts listed in
+`assets.manifest.json` because GitHub snapshot pushes are text-only.
+`npm run build` decodes and SHA-256-verifies them before building.
 
 ## Local setup
 
 Requires Node **>= 22.18**.
 
 ```bash
-npm install
+npm ci
+npm run assets:verify
 cp .env.example .env.local   # fill your own values, never commit them
 npm run dev                  # http://localhost:3000
 ```
@@ -110,12 +111,10 @@ Environment variables (names only; values stay in `.env.local` / Vercel):
 ## Checks
 
 ```bash
-npm test          # unit tests, real modules, zero extra dependencies
-npm run typecheck
-npm run build
+npm run check     # asset verification, tests, typecheck and production build
 ```
 
-All three must pass before a pull request is ready for review.
+The full check must pass before a pull request is ready for review.
 
 ## Routes
 

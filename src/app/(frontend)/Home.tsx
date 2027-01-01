@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { agents } from './agents'
 import Chat from './Chat'
 import Theme from './Theme'
+import LanguageToggle, { useLanguage, type LanguageCode } from './Language'
 import Film from './Film'
 import Mascot from './Mascot'
 import { useEffect, useRef, useState } from 'react'
@@ -85,7 +86,7 @@ const faq = [
   ],
   [
     'Which languages are supported?',
-    'The workspace works in English today, with on-device voice for Indian languages where your browser supports it.',
+    'English and Hindi are available for key flows, with voice in English or Hindi where your browser supports it. More regional languages are being added honestly, one flow at a time.',
   ],
 ]
 export function Brand() {
@@ -106,7 +107,7 @@ function Signup() {
     </a>
   )
 }
-function Header() {
+function Header({ language, choose }: { language: LanguageCode; choose: (language: LanguageCode) => void }) {
   const [open, toggle] = useState(false)
   const [active, setActive] = useState(false)
   useEffect(() => {
@@ -125,7 +126,9 @@ function Header() {
       <nav className={open ? 'open' : ''} onClick={() => toggle(false)}>
         {links.map(([id, label]) => (
           <a key={id} href={`#${id}`}>
-            {label}
+            {language === 'hi'
+              ? ({ how: 'कैसे काम करता है', workspace: 'वर्कस्पेस', agents: 'AI एजेंट', pricing: 'कीमत', faq: 'सवाल' } as Record<string, string>)[id]
+              : label}
           </a>
         ))}
         <a className="mobile" href={active ? '/dashboard' : '/login'}>
@@ -133,6 +136,7 @@ function Header() {
         </a>
       </nav>
       <div className="flex items-center gap-4">
+        <LanguageToggle language={language} choose={choose} />
         <Theme />
         {active ? (
           <a href="/dashboard" className="btn black">
@@ -263,6 +267,7 @@ function Demo({ close }: { close: () => void }) {
   )
 }
 export default function App() {
+  const { language, choose: chooseLanguage } = useLanguage()
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const ctx = gsap.context(() => {
@@ -297,24 +302,23 @@ export default function App() {
         <Brand />
       </div>
       <div className="dawn">
-        <Header />
+        <Header language={language} choose={chooseLanguage} />
         <section className="hero">
           <div className="intro">
-            <h1>
-              Any business.
-              <br />
-              Your own
-              <br />
-              <em>team.</em>
-            </h1>
-            <p>
-              VyapaarSetu means Business Bridge. Your personal AI agent team connects supply and
-              demand, finds customers, suppliers and partners, and does almost all the business
-              work with your approval.
-            </p>
+            {language === 'hi' ? (
+              <>
+                <h1>कोई भी व्यवसाय.<br />आपकी अपनी<br /><em>टीम.</em></h1>
+                <p>VyapaarSetu का अर्थ है Business Bridge. आपकी निजी AI एजेंट टीम आपूर्ति और मांग को जोड़ती है, ग्राहक, आपूर्तिकर्ता और साझेदार खोजती है, और आपकी स्वीकृति से लगभग सारा व्यवसाय कार्य करती है।</p>
+              </>
+            ) : (
+              <>
+                <h1>Any business.<br />Your own<br /><em>team.</em></h1>
+                <p>VyapaarSetu means Business Bridge. Your personal AI agent team connects supply and demand, finds customers, suppliers and partners, and does almost all the business work with your approval.</p>
+              </>
+            )}
             <div className="actions">
               <a className="btn orange" href="/preview">
-                Try the workspace <ArrowUpRight size={18} />
+                {language === 'hi' ? 'वर्कस्पेस आज़माएँ' : 'Try the workspace'} <ArrowUpRight size={18} />
               </a>
               <Film />
             </div>
@@ -496,6 +500,9 @@ export default function App() {
             <a href="/vyapaarsetu.mp4" download>
               Download film
             </a>
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+            <a href="/contact">Contact</a>
           </div>
         </div>
         <div className="border-t border-current/20 pt-6 mt-16 flex flex-wrap gap-4 justify-between text-sm">

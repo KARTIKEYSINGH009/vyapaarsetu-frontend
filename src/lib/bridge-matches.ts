@@ -73,7 +73,18 @@ export type BridgeMatch = {
   location: string
 }
 
-const tokens = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2))
+const SYNONYMS: Record<string, string[]> = {
+  'कपड़ा': ['fabric', 'kapda'], kapda: ['fabric', 'कपड़ा'], fabric: ['kapda', 'कपड़ा'],
+  'ग्राहक': ['customer', 'customers'], customer: ['ग्राहक'], customers: ['ग्राहक'],
+  'आपूर्तिकर्ता': ['supplier', 'suppliers'], supplier: ['आपूर्तिकर्ता'], suppliers: ['आपूर्तिकर्ता'],
+  metre: ['meter', 'मीटर'], meter: ['metre', 'मीटर'], 'मीटर': ['metre', 'meter'],
+  kilogram: ['kg'], kg: ['kilogram'],
+}
+const STOPWORDS = new Set(['the','and','for','with','need','needs','want','wants','find','more','business','service','services','customer','customers','supplier','suppliers','partner','partners','चाहिए','मुझे','हम'])
+const tokens = (s: string) => {
+  const base = s.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((t) => t.length > 2 && !STOPWORDS.has(t))
+  return new Set(base.flatMap((t) => [t, ...(SYNONYMS[t] ?? [])]))
+}
 
 export function bridgeMatches(k: JudgeKnowledge, ownerName: string): BridgeMatch[] {
   const ownerText = [k.business, k.products, k.category, k.customers, k.item, k.focus].join(' ')
@@ -168,7 +179,7 @@ export type ListingMatch = {
   counterparty: BridgeListing
 }
 
-const norm = (s: string) => s.trim().toLowerCase()
+const norm = (s: string) => ({ metre:'meter', 'मीटर':'meter', kilogram:'kg', kilograms:'kg', piece:'unit', pieces:'unit', pcs:'unit' } as Record<string,string>)[s.trim().toLowerCase()] ?? s.trim().toLowerCase()
 const listingTokens = (l: BridgeListing) => new Set([
   ...l.keywords.map(norm),
   ...tokens(`${l.category} ${l.title} ${l.description}`),

@@ -1,4 +1,5 @@
 @import '@fontsource-variable/dm-sans';
+@import '@fontsource-variable/noto-sans-devanagari';
 @import '@fontsource/instrument-serif/latin-400-italic.css';
 @import 'tailwindcss';
 
@@ -30,7 +31,7 @@
     --ink: #191815;
     --accent: #fa4e23;
     --line: #19181530;
-    font-family: 'DM Sans Variable', sans-serif;
+    font-family: 'DM Sans Variable', 'Noto Sans Devanagari Variable', sans-serif;
     color: var(--ink);
     background: var(--paper);
     scroll-behavior: smooth;
@@ -1857,3 +1858,5 @@ dialog.film {
   border: 2px dashed #afc7e650;
   border-radius: 100%;
 }
+
+html[lang^='hi'] em { font-family: 'Noto Sans Devanagari Variable', sans-serif; font-style: normal; }

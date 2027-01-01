@@ -9,6 +9,7 @@ import {
   SESSION_COOKIE_NAME,
 } from "@/lib/auth";
 import { errorResponse } from "@/lib/errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { assertSameOrigin, getClientIpHash, getRequestId } from "@/lib/request-security";
 
 export const runtime = "nodejs";
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
   try {
     await ensureInitialised();
     assertSameOrigin(request);
+    await enforceRateLimit({ bucketKey: `auth:logout:${getClientIpHash(request)}`, limit: 120, windowSeconds: 3600 });
     const ctx = await getSessionFromRequest(request);
     await revokeSessionByToken(extractCookieValue(request, SESSION_COOKIE_NAME));
 

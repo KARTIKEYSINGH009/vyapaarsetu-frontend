@@ -160,7 +160,8 @@ export default function Onboarding({
     [errors, mark] = useState<Issues>({}),
     [msg, warn] = useState(''),
     [busy, wait] = useState(false),
-    [approved, confirm] = useState(false)
+    [approved, confirm] = useState(false),
+    [publishListings, setPublishListings] = useState(false)
   const agent = [2, 4, 0, 5, 2][step],
     heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
@@ -208,7 +209,7 @@ export default function Onboarding({
         const r = await fetch('/workspace', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Workspace': '1' },
-          body: JSON.stringify({ action: 'profile', details, confirm: true }),
+          body: JSON.stringify({ action: 'profile', details, confirm: true, publishListings }),
         })
         if (r.status === 401) {
           location.assign('/login')
@@ -390,6 +391,16 @@ export default function Onboarding({
                 />
                 I confirm these details are accurate. Directory and format checks do not verify
                 identity or occupancy.
+              </label>
+              <label className="flex gap-3 items-start text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-4 shrink-0"
+                  checked={publishListings}
+                  onChange={(e) => setPublishListings(e.target.checked)}
+                />
+                Show my offer and need to potential matches. Other businesses see only the trade,
+                broad area and match reasons until both sides approve an introduction.
               </label>
             </div>
           )}

@@ -94,6 +94,19 @@ export default function Account({ signup = false }: { signup?: boolean }) {
               {show ? <EyeOff size={19} /> : <Eye size={19} />}
             </button>
           </label>
+          {signup && (
+            <label className="flex items-start gap-3 text-sm">
+              <input name="terms" type="checkbox" required className="mt-1" />
+              <span>
+                I agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
+              </span>
+            </label>
+          )}
+          {!signup && (
+            <a className="block text-right text-sm font-medium text-[var(--accent)]" href="/forgot-password">
+              Forgot password?
+            </a>
+          )}
           {error && (
             <div role="alert" className="text-red-700">
               {error}

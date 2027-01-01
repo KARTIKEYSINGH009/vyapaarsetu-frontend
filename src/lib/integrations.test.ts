@@ -21,6 +21,7 @@ test("integration status is honest without keys", () => {
 test("integration status detects configured providers", () => {
   const env = {
     OBSCURA_CDP_URL: "wss://browser.example.com/devtools/browser",
+    OBSCURA_CDP_TOKEN: "test-token",
     OPENAI_API_KEY: "test",
     BREVO_API_KEY: "test",
     MAIL_FROM: "hello@example.com",
@@ -34,7 +35,7 @@ test("integration status detects configured providers", () => {
     voice: true,
     whatsapp: true,
     email: true,
-    emailRead: true,
+    emailRead: false,
     payment: false,
   });
 });

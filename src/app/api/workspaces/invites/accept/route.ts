@@ -11,6 +11,7 @@ import {
   WORKSPACE_COOKIE_NAME,
 } from "@/lib/auth";
 import { sha256Hex } from "@/lib/crypto";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { isProduction } from "@/lib/env";
 import { AppError, errorResponse } from "@/lib/errors";
 import {
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
     const ctx = await requireWorkspaceContext(request, {
       requireVerifiedEmail: true,
     });
+    await enforceRateLimit({ bucketKey: `ws:invite-accept:${ctx.user.id}`, limit: 20, windowSeconds: 3600 });
 
     const raw = await safeReadJson(request, 4 * 1024);
     const parsed = AcceptSchema.safeParse(raw);

@@ -29,11 +29,7 @@ export type ServerEnv = z.infer<typeof ServerEnvSchema> & {
 
 export const DEFAULT_CORS_ORIGINS = [
   "https://vyapaarsetu-ai.vercel.app",
-  "https://vyapaarsetu-app.vercel.app",
-  "https://vyapaarsetu-team.vercel.app",
-  "https://getvyapaarsetu.vercel.app",
-  "http://localhost:3000",
-  "http://localhost:3001",
+  ...(process.env.NODE_ENV === "production" ? [] : ["http://localhost:3000", "http://localhost:3001"]),
 ];
 
 let cachedEnv: ServerEnv | null = null;

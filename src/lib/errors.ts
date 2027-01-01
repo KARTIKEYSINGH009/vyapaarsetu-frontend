@@ -46,7 +46,7 @@ function getPgCode(err: unknown): string | undefined {
 }
 
 export function errorResponse(err: unknown, requestId: string): NextResponse {
-  const headers: Record<string, string> = { "x-request-id": requestId };
+  const headers: Record<string, string> = { "x-request-id": requestId, "Cache-Control": "private, no-store" };
 
   if (err instanceof AppError) {
     if (err.retryAfterSeconds) {

@@ -11,6 +11,7 @@ import {
 } from "@/lib/auth";
 import { isProduction } from "@/lib/env";
 import { AppError, errorResponse } from "@/lib/errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   assertSameOrigin,
   getClientIpHash,
@@ -31,6 +32,7 @@ export async function POST(request: Request) {
     await ensureInitialised();
     assertSameOrigin(request);
     const ctx = await requireWorkspaceContext(request);
+    await enforceRateLimit({ bucketKey: `ws:switch:${ctx.user.id}`, limit: 120, windowSeconds: 3600 });
     const raw = await safeReadJson(request, 4 * 1024);
     const parsed = SwitchSchema.safeParse(raw);
     if (!parsed.success) {

@@ -16,11 +16,7 @@ async function send(
   requestId: string,
   kind: string,
 ): Promise<MailDeliveryResult> {
-  const configured = Boolean(
-    (process.env.BREVO_API_KEY && process.env.MAIL_FROM) ||
-      process.env.GMAIL_ACCESS_TOKEN ||
-      process.env.GMAIL_REFRESH_TOKEN,
-  );
+const configured = Boolean(process.env.BREVO_API_KEY && process.env.MAIL_FROM);
   if (!configured) {
     if (!isProduction()) {
       console.info(`[DEV MAIL] ${subject} for ${to}: ${url}`);

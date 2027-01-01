@@ -58,16 +58,11 @@ MAIL_FROM=hello@your-verified-domain.example
 MAIL_FROM_NAME=VyapaarSetu
 ```
 
-Brevo transactional email sends; it does not read a normal inbox. Reading and
-syncing email uses Gmail OAuth with `gmail.readonly` plus `gmail.send` scopes:
+Brevo transactional email sends; it does not read a normal inbox. Gmail
+reading and Gmail sending are disabled until each workspace connects its own
+OAuth account. A deployment-wide Gmail refresh token must not be used,
+because every tenant would otherwise read or send as the same mailbox.
 
-```text
-GOOGLE_CLIENT_ID=<oauth-client-id>
-GOOGLE_CLIENT_SECRET=<oauth-client-secret>
-GMAIL_REFRESH_TOKEN=<refresh-token-for-business-mailbox>
-```
-
-Synced messages are stored per workspace in `integration_email_messages`.
 Secrets belong only in deployment environment variables, never in Git.
 
 ## WhatsApp without a Business number

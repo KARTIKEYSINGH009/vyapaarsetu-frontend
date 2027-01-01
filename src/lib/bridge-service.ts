@@ -56,10 +56,13 @@ export async function runMatchForListing(workspaceId: string, listingId: string)
   const source = [...needs, ...offers].find((l) => l.id === listingId && (l.workspaceId===workspaceId || l.workspaceId===null));
   if (!source) throw new Error("Listing not found in this workspace or seeded catalog.");
   const rawCandidates = source.side === "demand" ? offers : needs;
-  const candidates = rawCandidates.map(c=>c.workspaceId && c.workspaceId!==workspaceId ? {...c,ownerName:"Business owner"} : c);
+  const candidates = rawCandidates.map(c=>c.workspaceId && c.workspaceId!==workspaceId && !c.simulated ? {...c,workspaceId:null,ownerName:"Business owner",title:c.category,description:"Details shared after both sides approve an introduction.",unitPaise:null,location:c.location.split(",").slice(-1)[0]?.trim() || "India"} : c);
   const matches = matchListings(source, candidates);
-  // Delete stale matches for this source before inserting current set.
-  await db.delete(bridgeMatches).where(source.side==="demand" ? eq(bridgeMatches.needListingId,listingId) : eq(bridgeMatches.offerListingId,listingId));
+  // Only the owning workspace may clear stale matches. Seeded listings are
+  // shared, so one tenant must never delete another tenant's matches.
+  if (source.workspaceId === workspaceId) {
+    await db.delete(bridgeMatches).where(source.side==="demand" ? eq(bridgeMatches.needListingId,listingId) : eq(bridgeMatches.offerListingId,listingId));
+  }
   await persistMatches(matches);
   return matches;
 }
@@ -135,19 +138,50 @@ export async function persistedMatchesForListing(workspaceId: string, listingId:
 
 export async function persistedMatches(workspaceId: string) {
   const db = getDb();
-  const { needs, offers } = await visibleListings(workspaceId);
-  const needById = new Map(needs.map((l) => [l.id, l]));
-  const offerById = new Map(offers.map((l) => [l.id, l]));
-  const needIds=needs.map(l=>l.id), offerIds=offers.map(l=>l.id); const rows = needIds.length&&offerIds.length ? await db.select().from(bridgeMatches).where(and(inArray(bridgeMatches.needListingId,needIds),inArray(bridgeMatches.offerListingId,offerIds))).orderBy(desc(bridgeMatches.score)).limit(200) : [];
+  const { needs: visibleNeeds, offers: visibleOffers } = await visibleListings(workspaceId);
+  const ownNeedIds = visibleNeeds.filter((l) => l.workspaceId === workspaceId).map((l) => l.id);
+  const ownOfferIds = visibleOffers.filter((l) => l.workspaceId === workspaceId).map((l) => l.id);
+  if (!ownNeedIds.length && !ownOfferIds.length) return [];
+  const ownership = [
+    ...(ownNeedIds.length ? [inArray(bridgeMatches.needListingId, ownNeedIds)] : []),
+    ...(ownOfferIds.length ? [inArray(bridgeMatches.offerListingId, ownOfferIds)] : []),
+  ];
+  const rows = await db.select().from(bridgeMatches)
+    .where(ownership.length === 1 ? ownership[0] : or(...ownership))
+    .orderBy(desc(bridgeMatches.score)).limit(200);
+  const needIds = [...new Set(rows.map((r) => r.needListingId))];
+  const offerIds = [...new Set(rows.map((r) => r.offerListingId))];
+  const [needRows, offerRows] = await Promise.all([
+    needIds.length ? db.select().from(listingsNeeds).where(inArray(listingsNeeds.id, needIds)) : [],
+    offerIds.length ? db.select().from(listingsOffers).where(inArray(listingsOffers.id, offerIds)) : [],
+  ]);
+  const redact = (listing: BridgeListing): BridgeListing =>
+    listing.workspaceId && listing.workspaceId !== workspaceId && !listing.simulated
+      ? {
+          ...listing,
+          workspaceId: null,
+          ownerName: "Business owner",
+          title: listing.category,
+          description: "Details shared after both sides approve an introduction.",
+          unitPaise: null,
+          location: listing.location.split(",").slice(-1)[0]?.trim() || "India",
+        }
+      : listing;
+  const needById = new Map(needRows.map((r) => [r.id, redact(needToListing(r))]));
+  const offerById = new Map(offerRows.map((r) => [r.id, redact(offerToListing(r))]));
   return rows
     .filter((r) => needById.has(r.needListingId) && offerById.has(r.offerListingId))
-    .filter((r) => needById.get(r.needListingId)?.workspaceId === workspaceId || offerById.get(r.offerListingId)?.workspaceId === workspaceId || (needById.get(r.needListingId)?.simulated && offerById.get(r.offerListingId)?.simulated))
-    .map((r) => ({
-      id: r.id, needListingId: r.needListingId, offerListingId: r.offerListingId, score: r.score,
-      reasons: r.reasons, supplierView: r.supplierView, customerView: r.customerView,
-      status: r.status, simulated: r.simulated,
-      need: needById.get(r.needListingId), offer: offerById.get(r.offerListingId),
-    }));
+    .map((r) => {
+      const need = needById.get(r.needListingId)!;
+      const offer = offerById.get(r.offerListingId)!;
+      return {
+        id: r.id, needListingId: r.needListingId, offerListingId: r.offerListingId, score: r.score,
+        reasons: r.reasons,
+        supplierView: `${offer.ownerName} can supply ${offer.title.toLowerCase()} to ${need.ownerName}.`,
+        customerView: `${need.ownerName} needs ${need.title.toLowerCase()}; ${offer.ownerName} is a potential bridge match.`,
+        status: r.status, simulated: r.simulated, need, offer,
+      };
+    });
 }
 
 export async function dueJobsForWorkspace(workspaceId: string, limit = 10) {

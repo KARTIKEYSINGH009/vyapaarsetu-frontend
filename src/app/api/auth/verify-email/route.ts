@@ -7,6 +7,7 @@ import { writeAuditEvent } from "@/lib/audit";
 import { sha256Hex } from "@/lib/crypto";
 import { AppError, errorResponse } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getServerEnv } from "@/lib/env";
 import {
   assertSameOrigin,
   getClientIpHash,
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
 
     await db
       .update(users)
-      .set({ emailVerifiedAt: now, updatedAt: now })
+      .set({ emailVerifiedAt: now, updatedAt: now, isPlatformAdmin: getServerEnv().adminEmailSet.has(record.email.toLowerCase()) })
       .where(and(eq(users.id, record.userId), eq(users.email, record.email)));
 
     await writeAuditEvent({

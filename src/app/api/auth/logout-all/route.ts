@@ -7,6 +7,7 @@ import {
   revokeAllUserSessions,
 } from "@/lib/auth";
 import { errorResponse } from "@/lib/errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { assertSameOrigin, getClientIpHash, getRequestId } from "@/lib/request-security";
 
 export const runtime = "nodejs";
@@ -18,6 +19,7 @@ export async function POST(request: Request) {
     await ensureInitialised();
     assertSameOrigin(request);
     const ctx = await requireWorkspaceContext(request);
+    await enforceRateLimit({ bucketKey: `auth:logout-all:${ctx.user.id}`, limit: 20, windowSeconds: 3600 });
     await revokeAllUserSessions(ctx.user.id);
 
     await writeAuditEvent({

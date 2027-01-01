@@ -106,7 +106,7 @@ export async function POST(request: Request) {
     const memberId = `wm-${crypto.randomUUID()}`;
     const slug = `${slugifyWorkspaceName(businessName)}-${crypto.randomBytes(3).toString("hex")}`;
     const passwordHash = await hashPassword(password);
-    const isPlatformAdmin = env.adminEmailSet.has(email);
+    const isPlatformAdmin = false; // granted only after email verification
 
     const rawVerifyToken = generateOpaqueToken(32);
     const verifyTokenHash = sha256Hex(rawVerifyToken);

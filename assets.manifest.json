@@ -1,0 +1,58 @@
+{
+  "public/alps.webp": {
+    "sha256": "a3d8bc9f99c39f7e9d3eb678ffea4d6a9c3eadf63a2cd2a82c77cfc0da4c47ad",
+    "bytes": 315184
+  },
+  "public/body0.webp": {
+    "sha256": "624261d827c3233be88eb87a82c09c6a7e1b70da4d07f3680fddd4971b2239ed",
+    "bytes": 94584
+  },
+  "public/body1.webp": {
+    "sha256": "224f0ff818da4a4cdaeb3d999f65c4bb502b782c78c64fbf80065115e3b9e789",
+    "bytes": 83922
+  },
+  "public/body2.webp": {
+    "sha256": "01e24e202010127b88ddcd3531c85ad2e79a422a0f60c7fb845d50a6934a7847",
+    "bytes": 84866
+  },
+  "public/body3.webp": {
+    "sha256": "d1b55572a5708f0e9441c607ed93b16c44c8033233a0544ac1f026310e9f9e62",
+    "bytes": 75232
+  },
+  "public/body4.webp": {
+    "sha256": "0002c7989784c1d6b7c2b9fdcd66c4755c824a64a4f2e8f07438c0677035a621",
+    "bytes": 86660
+  },
+  "public/body5.webp": {
+    "sha256": "439e04500c9901ad32df30acd06bf9c8221a656ad4120606ee4a978b26866b90",
+    "bytes": 86336
+  },
+  "public/favicon.png": {
+    "sha256": "e83dfb12d209c2da1390e424398f81e745992339073f7e6ef38ae8b5aea1b522",
+    "bytes": 2410
+  },
+  "public/favicon.svg": {
+    "sha256": "4673024a5938546e44ff41d6668c2dc0b1a6a842d67867df596a60e16b5a66a5",
+    "bytes": 218
+  },
+  "public/founder.webp": {
+    "sha256": "ce7b09b64f50002d8d40586a8d65149f4086f177201d60cf5c5498cfb32f4bda",
+    "bytes": 81184
+  },
+  "public/team.webp": {
+    "sha256": "9ea20c8d48746c131f61d9178a7e1c273ddc4d0fb3a0c79729797fd645589bd1",
+    "bytes": 420572
+  },
+  "public/voyage.webp": {
+    "sha256": "78a5b549e9fe52f54055f13c477913244e45bde7394a7f0e18d506f2db13035d",
+    "bytes": 504030
+  },
+  "public/vyapaarsetu.mp4": {
+    "sha256": "50e77d89cdfc9d71a360b0ae84ba7bcd5f88c2cb934cb663e5384e10afd19ac7",
+    "bytes": 8821494
+  },
+  "src/data/postal.json": {
+    "sha256": "19bd68eff9de69bfa01df8762a0ea1245320c7853a92b573d08e6ae0c1607295",
+    "bytes": 2232542
+  }
+}

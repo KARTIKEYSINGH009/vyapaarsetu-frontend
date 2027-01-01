@@ -21,13 +21,12 @@ export type ServiceStatus = {
 };
 
 export function integrationStatus(env: Record<string,string|undefined> = process.env) {
-  const obscura = Boolean(env.OBSCURA_CDP_URL);
+  const obscura = Boolean(env.OBSCURA_CDP_URL?.startsWith("wss://") && env.OBSCURA_CDP_TOKEN);
   const whisper = Boolean(env.OPENAI_API_KEY || env.WHISPER_API_URL);
   const brevo = Boolean(env.BREVO_API_KEY && env.MAIL_FROM);
-  const gmail = Boolean(
-    (env.GMAIL_ACCESS_TOKEN || env.GMAIL_REFRESH_TOKEN) &&
-      (env.GMAIL_ACCESS_TOKEN || (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)),
-  );
+  // A deployment-wide Gmail token would let every workspace read/send as one
+  // mailbox. Gmail stays disabled until per-workspace OAuth connections exist.
+  const gmail = false;
   return {
     browser: {
       configured: obscura,
@@ -44,18 +43,16 @@ export function integrationStatus(env: Record<string,string|undefined> = process
         : "TinyASR/browser dictation on this device. Whisper fallback needs OPENAI_API_KEY or WHISPER_API_URL.",
     } satisfies ServiceStatus,
     email: {
-      configured: brevo || gmail,
-      provider: gmail ? "Gmail OAuth" : brevo ? "Brevo" : "Brevo or Gmail OAuth",
-      detail: gmail
-        ? "Gmail connected for draft, send and inbox read after owner approval."
-        : brevo
-          ? "Brevo can send approved drafts. Inbox reading needs Gmail OAuth."
-          : "Not connected. Add Brevo for sending and Gmail OAuth for reading.",
+      configured: brevo,
+      provider: brevo ? "Brevo" : "Brevo",
+      detail: brevo
+        ? "Brevo can send approved drafts. Inbox reading needs per-workspace Gmail OAuth."
+        : "Not connected. Add Brevo for sending. Gmail reading needs per-workspace OAuth.",
     } satisfies ServiceStatus,
     emailRead: {
       configured: gmail,
       provider: "Gmail OAuth",
-      detail: gmail ? "Inbox sync available." : "Inbox reading needs Gmail OAuth refresh token.",
+      detail: "Disabled until per-workspace Gmail OAuth is connected; a shared mailbox token is never used.",
     } satisfies ServiceStatus,
     whatsapp: {
       configured: true,
@@ -80,7 +77,7 @@ export function toolsFromStatus(env: Record<string,string|undefined> = process.e
 }
 
 const privateHost =
-  /^(localhost|.*\.local|.*\.internal|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.|::1|fc|fd|fe80)/i;
+  /^(localhost|.*\.local|.*\.internal|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|0\.|::1|::ffff:|fc|fd|fe80)/i;
 
 export function validatePublicHttpsUrl(raw: string): URL {
   let url: URL;
@@ -154,6 +151,7 @@ export async function sendEmail(input: { to: string; subject: string; body: stri
   const env = process.env;
   if (env.BREVO_API_KEY && env.MAIL_FROM) {
     const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      signal: AbortSignal.timeout(15000),
       method: "POST",
       headers: { "content-type": "application/json", "api-key": env.BREVO_API_KEY },
       body: JSON.stringify({
@@ -167,21 +165,7 @@ export async function sendEmail(input: { to: string; subject: string; body: stri
     const data = (await res.json().catch(() => ({}))) as { messageId?: string };
     return { sent: true, provider: "brevo", providerMessageId: data.messageId ?? null };
   }
-  const token = await gmailAccessToken(env).catch(() => null);
-  if (token) {
-    const raw = base64Url(
-      `To: ${draft.to}\r\nSubject: ${draft.subject.replace(/[\r\n]/g, " ")}\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${draft.body}`,
-    );
-    const res = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ raw }),
-    });
-    if (!res.ok) throw new Error(`Gmail send failed (${res.status}).`);
-    const data = (await res.json()) as { id?: string };
-    return { sent: true, provider: "gmail", providerMessageId: data.id ?? null };
-  }
-  throw new Error("Email sending is not connected. Add Brevo or Gmail OAuth.");
+  throw new Error("Email sending is not connected. Add Brevo with a verified sender.");
 }
 
 function decodeGmailBody(data?: string) {
@@ -199,36 +183,8 @@ function gmailText(payload: any): string {
   return payload.body?.data ? decodeGmailBody(payload.body.data).replace(/<[^>]+>/g, " ") : "";
 }
 
-export async function readGmailInbox(limit = 10) {
-  const token = await gmailAccessToken();
-  const listRes = await fetch(
-    `https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=${Math.min(25, Math.max(1, limit))}&labelIds=INBOX`,
-    { headers: { authorization: `Bearer ${token}` } },
-  );
-  if (!listRes.ok) throw new Error(`Gmail inbox read failed (${listRes.status}).`);
-  const list = (await listRes.json()) as { messages?: { id: string }[] };
-  const messages = [];
-  for (const item of list.messages ?? []) {
-    const res = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${item.id}?format=full`, {
-      headers: { authorization: `Bearer ${token}` },
-    });
-    if (!res.ok) continue;
-    const msg = (await res.json()) as any;
-    const headers = Object.fromEntries(
-      (msg.payload?.headers ?? []).map((h: any) => [String(h.name).toLowerCase(), String(h.value)]),
-    );
-    messages.push({
-      providerMessageId: msg.id,
-      threadId: msg.threadId ?? null,
-      from: headers.from ?? "",
-      to: headers.to ?? "",
-      subject: headers.subject ?? "(no subject)",
-      snippet: msg.snippet ?? "",
-      body: gmailText(msg.payload).slice(0, 12000),
-      receivedAt: msg.internalDate ? new Date(Number(msg.internalDate)).toISOString() : null,
-    });
-  }
-  return messages;
+export async function readGmailInbox(_limit = 10): Promise<never> {
+  throw new Error("Inbox reading is disabled until per-workspace Gmail OAuth is connected.");
 }
 
 export async function transcribeWithWhisper(audioDataUrl: string, language?: string) {
@@ -245,7 +201,9 @@ export async function transcribeWithWhisper(audioDataUrl: string, language?: str
   form.append("file", new Blob([bytes], { type: match[1] }), `voice.${ext}`);
   form.append("model", env.WHISPER_MODEL || "whisper-1");
   if (language) form.append("language", language.slice(0, 5));
+  if (!endpoint.startsWith("https://")) throw new Error("Whisper endpoint must use HTTPS.");
   const res = await fetch(endpoint, {
+    signal: AbortSignal.timeout(30000),
     method: "POST",
     headers: key ? { authorization: `Bearer ${key}` } : undefined,
     body: form,
@@ -260,22 +218,11 @@ type CdpMessage = { id?: number; method?: string; params?: any; result?: any; er
 
 async function obscuraWsUrl(): Promise<string> {
   const raw = process.env.OBSCURA_CDP_URL;
-  if (!raw) throw new Error("Obscura is not connected. Host it and set OBSCURA_CDP_URL.");
   const token = process.env.OBSCURA_CDP_TOKEN;
-  if (raw.startsWith("ws://") || raw.startsWith("wss://")) {
-    const url = new URL(raw);
-    if (token && !url.searchParams.has("token")) url.searchParams.set("token", token);
-    return url.toString();
-  }
-  const base = raw.replace(/\/$/, "");
-  const res = await fetch(`${base}/json/version`, {
-    headers: token ? { authorization: `Bearer ${token}` } : undefined,
-  });
-  if (!res.ok) throw new Error(`Obscura endpoint check failed (${res.status}).`);
-  const data = (await res.json()) as { webSocketDebuggerUrl?: string };
-  if (!data.webSocketDebuggerUrl) throw new Error("Obscura endpoint returned no CDP WebSocket.");
-  const url = new URL(data.webSocketDebuggerUrl);
-  if (token && !url.searchParams.has("token")) url.searchParams.set("token", token);
+  if (!raw || !token) throw new Error("Obscura is not connected. Host it behind TLS and set OBSCURA_CDP_URL and OBSCURA_CDP_TOKEN.");
+  const url = new URL(raw);
+  if (url.protocol !== "wss:") throw new Error("Obscura CDP endpoint must use wss:// in production.");
+  if (!url.searchParams.has("token")) url.searchParams.set("token", token);
   return url.toString();
 }
 
@@ -330,7 +277,7 @@ export async function runObscuraResearch(input: { url: string; task: string }) {
     let screenshot: string | null = null;
     try {
       const shot = await call("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }, sessionId);
-      screenshot = shot?.data ? `data:image/png;base64,${shot.data}` : null;
+      screenshot = shot?.data && shot.data.length <= 2_000_000 ? `data:image/png;base64,${shot.data}` : null;
     } catch { screenshot = null; }
     await call("Target.closeTarget", { targetId }).catch(() => null);
     return {

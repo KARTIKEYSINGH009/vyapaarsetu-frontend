@@ -55,7 +55,7 @@ function Voice({ fill }: { fill: (s: string) => void }) {
       return warn('Voice input is unavailable in this browser. Type the request instead.')
     const input = new Recognition()
     current.current = input
-    input.lang = 'en-IN'
+    input.lang = localStorage.getItem('vs-language') === 'hi' ? 'hi-IN' : 'en-IN'
     input.onresult = (e: { results: { transcript: string }[][] }) =>
       fill(e.results[0][0].transcript.slice(0, 90))
     input.onend = () => set(false)

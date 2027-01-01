@@ -170,6 +170,7 @@ export async function PATCH(request: Request) {
     await ensureInitialised();
     assertSameOrigin(request);
     const ctx = await requireWorkspaceContext(request, { permission: "member:manage" });
+    await enforceRateLimit({ bucketKey: `ws:invite-revoke:${ctx.activeWorkspace.id}`, limit: 60, windowSeconds: 3600 });
     const raw = await safeReadJson(request, 4 * 1024);
     const parsed = RevokeInviteSchema.safeParse(raw);
     if (!parsed.success) {
@@ -223,6 +224,7 @@ export async function DELETE(request: Request) {
     await ensureInitialised();
     assertSameOrigin(request);
     const ctx = await requireWorkspaceContext(request, { permission: "member:manage" });
+    await enforceRateLimit({ bucketKey: `ws:member-remove:${ctx.activeWorkspace.id}`, limit: 60, windowSeconds: 3600 });
     const raw = await safeReadJson(request, 4 * 1024);
     const parsed = RemoveSchema.safeParse(raw);
     if (!parsed.success) {

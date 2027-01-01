@@ -11,36 +11,42 @@ const description =
   makeSiteSettings.description ??
   'A personal AI agent team that connects supply and demand and helps find customers, suppliers and partners, with your approval.'
 const favicon = makeSiteSettings.icons?.icon ?? '/favicon.svg'
-const socialImage = makeSiteSettings.openGraph?.image
+const socialImage = makeSiteSettings.openGraph?.image ?? '/team.webp'
 const googleAnalyticsId = sanitizeHtmlAttribute(makeSiteSettings.analytics?.googleAnalyticsId)
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://vyapaarsetu-ai.vercel.app'),
   title,
   description,
-  robots: makeSiteSettings.robots?.index === false ? { follow: false, index: false } : undefined,
+  robots: { index: true, follow: true },
+  alternates: { canonical: '/' },
   icons: favicon ? { icon: favicon } : undefined,
   openGraph: {
     title,
     description,
-    images: socialImage ? [socialImage] : undefined,
+    url: '/',
+    siteName: 'VyapaarSetu',
+    type: 'website',
+    images: [{ url: socialImage, alt: 'VyapaarSetu agent team' }],
   },
-  twitter: socialImage
-    ? {
-        card: 'summary_large_image',
-        images: [socialImage],
-      }
-    : undefined,
+  twitter: {
+    card: 'summary_large_image',
+    title,
+    description,
+    images: [socialImage],
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const language = sanitizeHtmlAttribute(makeSiteSettings.language) || 'en'
-  const addBypassLinks = makeSiteSettings.accessibility?.addBypassLinks === true
+  const addBypassLinks = true
   const customScripts = makeSiteSettings.customScripts
 
   return (
     <html lang={language} suppressHydrationWarning>
       <head>
+        <meta name="theme-color" content="#fff7ea" />
+        <link rel="preload" as="image" href="/voyage.webp" fetchPriority="high" />
         <script
           dangerouslySetInnerHTML={{
             __html: `try{const m=localStorage.getItem("vs-mode");document.documentElement.dataset.mode=m==="night"||m==="winter"&&["/preview","/dashboard"].includes(location.pathname)?m:"day"}catch{}`,
