@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /workspace
-Disallow: /onboarding
-Disallow: /login
-Disallow: /signup
