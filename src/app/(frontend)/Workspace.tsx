@@ -246,7 +246,7 @@ export default function Workspace({
   return (
     <div className="workspace-shell flex h-dvh w-full overflow-hidden bg-[#fffdf8] text-left text-[#191815]">
       {/* Minimal labelled rail: Dhyey layout, adapted clean */}
-      <nav aria-label="Workspace sections" className="workspace-rail hidden w-[72px] shrink-0 flex-col items-center gap-1 border-r border-[#191815]/8 bg-[#f6f2ea] px-1.5 py-3 md:flex">
+      <nav aria-label="Workspace sections" className="workspace-rail hidden w-[76px] shrink-0 flex-col items-center gap-1 border-r border-[#191815]/8 bg-[#f6f2ea] px-1.5 py-3 md:flex">
         {([
           ['Home', Home, () => { location.href = '/' }],
           ['Workspace', LayoutDashboard, () => { setPanel(false); setSidebar(false) }],
@@ -256,7 +256,7 @@ export default function Workspace({
           ['Services', Wrench, () => openPanel('services')],
         ] as const).map(([label, Icon, action]) => (
           <button key={label} onClick={action} title={label} aria-label={label}
-            className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-[11px] font-semibold leading-none ${((label === 'Matches' && panel && (panelTab === 'customers' || panelTab === 'suppliers')) || (label === 'Approvals' && panel && panelTab === 'approvals') || (label === 'Browser' && panel && panelTab === 'browser') || (label === 'Services' && panel && panelTab === 'services') || (label === 'Workspace' && !panel)) ? 'bg-white text-[#191815] shadow-sm' : 'text-stone-500 hover:bg-white hover:text-[#191815]'}`}>
+            className={`relative flex w-full flex-col items-center gap-0.5 rounded-xl px-1 py-2 text-[10px] font-semibold leading-none ${((label === 'Matches' && panel && (panelTab === 'customers' || panelTab === 'suppliers')) || (label === 'Approvals' && panel && panelTab === 'approvals') || (label === 'Browser' && panel && panelTab === 'browser') || (label === 'Services' && panel && panelTab === 'services') || (label === 'Workspace' && !panel)) ? 'bg-white text-[#191815] shadow-sm' : 'text-stone-500 hover:bg-white hover:text-[#191815]'}`}>
             <Icon size={18} />{label}
             {label === 'Approvals' && pending.length > 0 && <span className="absolute right-1 top-1 grid size-4 place-items-center rounded-full bg-[#c93412] text-[9px] text-white">{pending.length}</span>}
           </button>
@@ -275,7 +275,7 @@ export default function Workspace({
           <button onClick={() => send('Help me with a new business request')} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 font-semibold hover:bg-white"><Plus size={18} /> Ask your team</button>
         </div>
 
-        <div className="px-5 pb-2 pt-6 text-sm text-stone-500">Your team</div>
+        <div className="px-5 pb-1.5 pt-4 text-sm text-stone-500">Your team</div>
         <div className="flex items-center gap-1 px-2" role="group" aria-label="Choose an agent">
           {agents.map(([agentName], i) => (
             <button key={agentName} title={agentName} aria-label={agentName} aria-pressed={agent === i}
@@ -287,13 +287,13 @@ export default function Workspace({
         </div>
         <p className="px-5 pt-2 text-sm text-stone-500">{agents[agent][0]}</p>
 
-        <nav aria-label="Workspace" className="space-y-1 px-3 pt-4">
+        <nav aria-label="Workspace" className="space-y-0.5 px-3 pt-3">
           {([['customers','Matches'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['browser','Agent browser'],['services','Services'],['records','Records']] as const).map(([id,label]) => (
-            <button key={id} onClick={() => { setPanelTab(id); setPanel(true); setSidebar(false) }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white">{label}</button>
+            <button key={id} onClick={() => { setPanelTab(id); setPanel(true); setSidebar(false) }} className="flex w-full items-center gap-3 rounded-xl px-3 py-1.5 font-semibold hover:bg-white">{label}</button>
           ))}
           <a href="/judge-demo" className="flex w-full items-center gap-3 rounded-xl px-3 py-2 font-semibold hover:bg-white" onClick={() => { try{localStorage.removeItem('vs-demo');sessionStorage.removeItem('vs-demo')}catch{} }}>Start over · new business</a>
         </nav>
-        <div className="px-4 pt-5">
+        <div className="px-4 pt-3">
           <label className="flex items-center gap-2 rounded-full bg-[#efe9dd] px-4 py-2.5 text-stone-500">
             <Search size={16} />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search this session"
@@ -302,7 +302,7 @@ export default function Workspace({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-10">
-          <div className="px-2 pb-1 pt-6 text-sm text-stone-500">Pinned</div>
+          <div className="px-2 pb-1 pt-4 text-sm text-stone-500">Pinned</div>
           {visibleThreads.filter((t) => t.pinned).map((t) => (
             <button key={t.id} onClick={() => { setActiveId(t.id); setAgent(t.agent); setSidebar(false) }}
               className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left ${t.id === active.id ? 'bg-[#efe9dd] font-semibold' : 'hover:bg-white'}`}>
@@ -318,7 +318,7 @@ export default function Workspace({
           ))}
           {visibleThreads.length === 0 && <p className="px-3 py-2 text-sm text-stone-500">No chats match your search.</p>}
 
-          <div className="px-2 pb-1 pt-6 text-sm text-stone-500">Business requests</div>
+          <div className="px-2 pb-1 pt-4 text-sm text-stone-500">Business requests</div>
           {intents.length > 0 ? intents.map((i) => (
             <div key={i.side + i.what} className="flex items-start gap-2.5 rounded-xl px-3 py-2">
               <Box size={16} className="mt-0.5 shrink-0 text-stone-400" />
@@ -357,7 +357,7 @@ export default function Workspace({
           <button aria-label="Toggle activity panel" title="Needs your yes and business details"
             onClick={() => setPanel(!panel)} className="relative flex h-10 items-center gap-2 rounded-xl px-3 font-medium text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815]">
             <PanelRight size={19} /><span className="hidden sm:inline">Details</span>
-            {pending.length > 0 && <span className="ml-1 grid size-5 shrink-0 place-items-center rounded-full bg-[#c93412] text-[11px] font-semibold text-white">{pending.length}</span>}
+            {pending.length > 0 && <span className="ml-1 grid size-5 shrink-0 place-items-center rounded-full bg-[#c93412] text-[10px] font-semibold text-white">{pending.length}</span>}
           </button>
         </header>
 
