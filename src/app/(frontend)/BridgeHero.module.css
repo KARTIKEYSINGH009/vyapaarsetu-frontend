@@ -2,9 +2,9 @@
 
 .stage {
   /* Light mode: warm daylight market */
-  --bh-bg: #f9f6f1;
-  --bh-horizon: #f1e9dc;
-  --bh-ground: #e6dac6;
+  --bh-bg: transparent;
+  --bh-horizon: transparent;
+  --bh-ground: #e8dcc7;
   --bh-curb: #cbb89d;
   --bh-rail: #d8c7ae;
   --bh-rail-edge: #9f8260;
@@ -28,27 +28,26 @@
 
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 7.35;
-  min-height: 348px;
-  max-height: 470px;
-  border-radius: 24px;
-  border: 1px solid rgba(25, 24, 21, 0.1);
-  background: var(--bh-bg);
+  height: 100%;
+  min-height: 560px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--bh-ink);
   overflow: visible;
   contain: layout style;
-  padding: 38px 18px 20px;
+  padding: 64px 18px 34px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  box-shadow: 0 12px 32px rgba(25, 24, 21, 0.06);
+  justify-content: flex-start;
+  box-shadow: none;
 }
 
 /* Dark mode: cozy lamp-lit warmth (matches Theme.tsx data-mode="night") */
 :global([data-mode='night']) .stage {
-  --bh-bg: #1d1a16;
-  --bh-horizon: #27221c;
-  --bh-ground: #312921;
+  --bh-bg: transparent;
+  --bh-horizon: transparent;
+  --bh-ground: #2b241c;
   --bh-curb: #4b3e31;
   --bh-rail: #473b2f;
   --bh-rail-edge: #745e49;
@@ -71,8 +70,8 @@
   --bh-agent-filter: brightness(0.92) contrast(1.03) saturate(0.96);
   --bh-focus: #f06e44;
 
-  border-color: rgba(244, 238, 228, 0.12);
-  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32);
+  border: 0;
+  box-shadow: none;
 }
 
 .paused *,
@@ -94,42 +93,21 @@
 }
 
 /* Warm ground backdrop */
-.backdrop {
-  position: absolute;
-  inset: 0;
-  border-radius: 24px;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.warmHorizon {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 24%;
-  height: 46%;
-  background: linear-gradient(180deg, transparent 0%, var(--bh-horizon) 100%);
-}
-
-.groundBand {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 26%;
-  background: var(--bh-ground);
-  border-top: 2px dashed rgba(159, 130, 96, 0.28);
-}
+.backdrop { display: none; }
+.warmHorizon, .groundBand { display: none; }
 
 /* 3-column scene */
 .sceneGrid {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(84px, 126px) 1fr minmax(84px, 126px);
-  align-items: end;
-  gap: 2px;
+  grid-template-columns: minmax(92px, 132px) 1fr minmax(92px, 132px);
+  align-items: center;
+  align-content: center;
+  gap: 0;
   width: 100%;
+  height: auto;
+  margin-top: 15vh;
 }
 
 /* Supply & Demand banks */
@@ -183,7 +161,7 @@
 
 .peopleSvg {
   width: 100%;
-  max-width: 168px;
+  max-width: 190px;
   height: auto;
   overflow: visible;
 }
@@ -222,7 +200,7 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-end;
-  padding-top: 28px;
+  padding-top: 54px;
 }
 
 .bridgeCordSvg {
@@ -346,7 +324,7 @@
 }
 
 .agentSlot + .agentSlot {
-  margin-left: -7%;
+  margin-left: -13%;
 }
 
 .stage:hover .agentSlot {
@@ -372,7 +350,7 @@
 
 .agentSprite {
   position: relative;
-  width: min(126%, clamp(68px, 7vw, 112px));
+  width: min(146%, clamp(104px, 9vw, 176px));
   aspect-ratio: 1 / 1;
   overflow: hidden; /* Cleanly tucks patched lower edges behind the stitched felt rail */
   border-radius: 20px 20px 6px 6px;
@@ -511,7 +489,7 @@
   right: 14px;
   z-index: 10;
   border: 1px solid rgba(25, 24, 21, 0.18);
-  background: var(--bh-bg);
+  background: transparent;
   color: var(--bh-muted);
   border-radius: 999px;
   padding: 4px 10px;
@@ -598,10 +576,9 @@
 /* Tablet (640px – 1023px): gentler 2×3 arch, zero face cropping */
 @media (max-width: 1023px) {
   .stage {
-    aspect-ratio: auto;
-    min-height: 360px;
-    max-height: none;
-    padding: 40px 14px 20px;
+    min-height: 0;
+    height: 100%;
+    padding: 48px 10px 22px;
   }
 
   .sceneGrid {
@@ -609,8 +586,8 @@
   }
 
   .agentsRow {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 10px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: 0;
   }
 
   .agentSlot + .agentSlot {
@@ -647,30 +624,18 @@
 /* Mobile portrait (< 640px): Supply/Demand stack cleanly on top row, 2×3 bridge below */
 @media (max-width: 639px) {
   .stage {
-    aspect-ratio: auto;
     min-height: 0;
-    padding: 42px 12px 16px;
+    height: 100%;
+    padding: 44px 4px 18px;
   }
-
-  .sceneGrid {
-    grid-template-columns: 1fr 1fr;
-    grid-template-areas:
-      "supply demand"
-      "bridge bridge";
-    gap: 12px;
-  }
-
-  .supplyBank { grid-area: supply; }
-  .demandBank { grid-area: demand; }
-  .bridgeSpan { grid-area: bridge; padding-top: 8px; }
-
-  .peopleSvg { max-width: 112px; }
-  .bridgeCordSvg { display: none; }
-  .trafficLane { display: none; }
-
-  .agentSprite {
-    width: 72px;
-  }
+  .sceneGrid { grid-template-columns: 52px 1fr 52px; margin-top: 28px; }
+  .bridgeSpan { padding-top: 34px; }
+  .peopleSvg { max-width: 64px; }
+  .bankLabel { font-size: 11px; }
+  .bankSub { display: none; }
+  .agentSprite { width: min(158%, 74px); }
+  .agentLabel { font-size: 10px; }
+  .directionHint { font-size: 9px; }
 
   .agentSlot {
     transform: none;

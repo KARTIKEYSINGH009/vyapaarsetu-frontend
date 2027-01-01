@@ -1542,18 +1542,15 @@ dialog.film {
   width: 1.32em;
 }
 .dawn {
-  color: white;
-  background:
-    radial-gradient(circle at 76% 42%, #ff855326 0, transparent 34%),
-    radial-gradient(circle at 12% 88%, #2f6f5b38 0, transparent 36%),
-    linear-gradient(rgba(255, 246, 232, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 246, 232, 0.035) 1px, transparent 1px),
-    linear-gradient(112deg, #071a1a 0%, #102525 54%, #2a1c15 100%);
-  background-size: auto, auto, 76px 76px, 76px 76px, auto;
-  min-height: 100svh;
+  color: #211a13;
+  background: #f7f0e3;
+  min-height: 94svh;
   position: relative;
   overflow: hidden;
-  background-color: #102525;
+}
+:root[data-mode='night'] .dawn {
+  color: #f7f0e3;
+  background: #171410;
 }
 .dawn header,
 .dawn .hero {
@@ -1563,34 +1560,38 @@ dialog.film {
 .bridge-hero-slot {
   position: absolute;
   z-index: 1;
-  top: 50%;
-  right: 2.5%;
-  width: min(53vw, 840px);
-  translate: 0 -42%;
+  top: 96px;
+  right: 0;
+  bottom: 0;
+  width: min(58vw, 1020px);
 }
 .dawn header {
   padding: 0 6%;
   height: 96px;
 }
 .dawn header .black {
-  color: #102525;
-  background: white;
+  color: #f7f0e3;
+  background: #211a13;
+}
+:root[data-mode='night'] .dawn header .black {
+  color: #211a13;
+  background: #f7f0e3;
 }
 .dawn nav a:hover,
 .dawn .login:hover {
-  color: #ff9663;
+  color: #c94f24;
 }
 .dawn .hero {
   text-align: left;
 }
 .dawn .intro {
   margin: 0;
-  padding: clamp(44px, 8vh, 125px) 6% 128px;
-  width: 100%;
+  padding: clamp(44px, 8vh, 110px) 6% 96px;
+  width: min(52vw, 820px);
   animation: none;
 }
 .intro h1 {
-  font-size: clamp(76px, min(8.6vw, 13.2vh), 162px);
+  font-size: clamp(64px, min(7.2vw, 11.5vh), 132px);
   line-height: 0.94;
   letter-spacing: -0.074em;
   font-weight: 550;
@@ -1600,7 +1601,7 @@ dialog.film {
   font-size: 1.19em;
 }
 .dawn .intro p {
-  color: white;
+  color: inherit;
   max-width: 25em;
   margin: 32px 0 0;
   text-wrap: pretty;
@@ -1610,17 +1611,23 @@ dialog.film {
   justify-content: start;
 }
 .intro .btn.orange {
-  background: #fff;
-  color: #102525;
+  background: #211a13;
+  color: #f7f0e3;
+}
+:root[data-mode='night'] .intro .btn.orange {
+  background: #f7f0e3;
+  color: #211a13;
 }
 .intro .actions .outlineBtn {
-  background: #ffffff10;
-  color: white;
-  border: 1px solid #fff7;
-  backdrop-filter: blur(12px);
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
 }
 .intro .actions .outlineBtn:hover {
-  background: #ffffff30;
+  background: #211a1314;
+}
+:root[data-mode='night'] .intro .actions .outlineBtn:hover {
+  background: #f7f0e314;
 }
 .scroll-link {
   position: absolute;
@@ -1711,10 +1718,12 @@ dialog.film {
     order: 2;
     top: auto;
     right: auto;
-    width: min(94vw, 760px);
-    margin: 8px auto 42px;
-    translate: none;
+    bottom: auto;
+    width: 100%;
+    height: min(52svh, 470px);
+    margin: 0;
   }
+  .dawn .intro { width: 100%; }
   .dawn .intro {
     padding-top: 7vh;
     padding-bottom: 44px;
@@ -1728,8 +1737,8 @@ dialog.film {
 }
 @media (max-width: 600px) {
   .bridge-hero-slot {
-    width: calc(100vw - 24px);
-    margin-bottom: 28px;
+    width: 100%;
+    height: 330px;
   }
   .dawn .intro {
     padding-top: 7vh;
