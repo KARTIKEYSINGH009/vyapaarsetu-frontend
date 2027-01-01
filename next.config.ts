@@ -2,6 +2,30 @@ import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
   images: { unoptimized: true },
   enablePrerenderSourceMaps: false,
+  async redirects() {
+    return [
+      { source: '/judge-demo', destination: '/onboarding', permanent: false },
+      { source: '/preview', destination: '/onboarding', permanent: false },
+      { source: '/agent-flow', destination: '/workspace', permanent: false },
+      { source: '/dashboard', destination: '/workspace', permanent: false },
+      { source: '/app', destination: '/workspace', permanent: false },
+    ]
+  },
+  async rewrites() {
+    const spa = '/figma-app/index.html'
+    return { beforeFiles: [
+      { source: '/', destination: spa },
+      { source: '/onboarding', destination: spa },
+      { source: '/workspace', destination: spa },
+      { source: '/workspace/:section', destination: spa },
+      { source: '/login', destination: spa },
+      { source: '/signup', destination: spa },
+      { source: '/reset-password', destination: spa },
+      { source: '/privacy', destination: spa },
+      { source: '/terms', destination: spa },
+      { source: '/contact', destination: spa },
+    ], afterFiles: [], fallback: [{ source: '/:path*', destination: spa }] }
+  },
   async headers() {
     return [{
       source: '/:path*',

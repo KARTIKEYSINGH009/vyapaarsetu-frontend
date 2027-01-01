@@ -1,0 +1,213 @@
+.heroArt {
+  width: 100%;
+  aspect-ratio: 4/3;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.heroArt::before {
+  content: "";
+  position: absolute;
+  bottom: 10%;
+  left: 11%;
+  width: 78%;
+  height: 5%;
+  border-radius: 50%;
+  box-shadow: 0 1.4cqw 2.7cqw 1cqw rgb(60 31 13 / 24%);
+}
+.annotations {
+  pointer-events: none;
+  user-select: none;
+}
+.crewMember,
+.crewHit,
+.crewLift,
+.crewIdle,
+.crewIdle span {
+  position: absolute;
+}
+.crewMember {
+  pointer-events: none;
+}
+.crewHit,
+.crewLift,
+.crewIdle {
+  inset: 0;
+}
+.crewIdle img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  user-select: none;
+}
+.crewIdle span {
+  background-image: url("/crew/details.webp");
+  background-repeat: no-repeat;
+}
+.crewHit {
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.eyelids {
+  opacity: 0;
+}
+.crewHint {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  width: min(220px, 65%);
+  left: clamp(min(110px, 32.5%), var(--anchor), max(100% - 110px, 67.5%));
+  translate: -50% 0;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 18px;
+  padding: 12px 15px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.crewHint small {
+  font-size: 13px;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.crewHint[data-pinned="true"] {
+  pointer-events: auto;
+}
+.crewHint .link {
+  padding: 8px 0 4px;
+  min-height: 40px;
+  gap: 6px;
+}
+.heroArt:has(.crewHit:focus-visible) .crewHint {
+  outline: 2px solid var(--deep);
+  outline-offset: 3px;
+}
+@container (width < 480px) {
+  .crewHint {
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .crewHint small {
+    font-size: 12px;
+  }
+  .crewHint[data-pinned="true"] small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .crewMember {
+    animation: joinTeam 0.53s cubic-bezier(0.22, 0.68, 0.28, 1) calc(60ms * var(--order)) backwards;
+  }
+  .crewLift {
+    transition: transform 0.28s ease-out;
+    transform-origin: 50% 80%;
+  }
+  .crewMember[data-active="true"] .crewLift {
+    transform: translateY(-1.25cqw) scale(1.018);
+  }
+  .crewIdle {
+    animation: idle var(--pace) ease-in-out var(--phase) infinite;
+    transform-origin: 50% 88%;
+  }
+  .eyelids {
+    animation: blink var(--blink) linear var(--phase) infinite;
+  }
+  .Moss .joint {
+    transform-origin: 68% 94%;
+    animation: sprout 5.6s ease-in-out -2.5s infinite;
+  }
+  .Tally .joint {
+    transform-origin: 64% 78%;
+    animation: ear 8.6s ease-in-out -3s infinite;
+  }
+  .Aster .joint {
+    transform-origin: 46% 12%;
+    animation: scarf 6.2s ease-in-out -1.3s infinite;
+  }
+  .Kito .joint {
+    transform-origin: 51% 85%;
+    animation: pom 7.9s ease-in-out -4.2s infinite;
+  }
+  .crewHint {
+    animation: showHint 0.18s ease-out;
+  }
+  .heroArt[data-paused] .crewIdle,
+  .heroArt[data-paused] .crewIdle span {
+    animation-play-state: paused;
+  }
+}
+@keyframes joinTeam {
+  from {
+    opacity: 0;
+    transform: translateY(3%);
+  }
+}
+@keyframes idle {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-0.95%) rotate(0.48deg);
+  }
+}
+@keyframes blink {
+  0%,
+  30%,
+  32.3%,
+  100% {
+    opacity: 0;
+  }
+  30.8%,
+  31.6% {
+    opacity: 1;
+  }
+}
+@keyframes sprout {
+  0%,
+  100% {
+    transform: rotate(-1.6deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
+}
+@keyframes ear {
+  0%,
+  66%,
+  80%,
+  100% {
+    transform: none;
+  }
+  72% {
+    transform: rotate(-4deg) scale(1.04);
+  }
+}
+@keyframes scarf {
+  0%,
+  100% {
+    transform: rotate(0.5deg);
+  }
+  50% {
+    transform: rotate(-2.8deg);
+  }
+}
+@keyframes pom {
+  0%,
+  43%,
+  68%,
+  100% {
+    transform: none;
+  }
+  54% {
+    transform: rotate(3.5deg);
+  }
+}
+@keyframes showHint {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}

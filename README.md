@@ -1,5 +1,8 @@
 # VyapaarSetu — the Business Bridge
 
+
+> Frontend: exact Figma Make v11 UI from `vyapaarsetu-figma-make-updated-v11.zip` (SHA-256 `a168603e0ae9bad3949e5c13b80ce7f50f09df994275aa8589a7993d57fcf9d1`), kept in `figma-ui/` and built by `npm run build:figma`. Only data wiring, Browser/Services sections in Figma style, and Kartikey's original film at `/film.mp4` differ. Backend/auth/bridge/TinyASR stay underneath.
+
 **Tell your business story once. Six specialist AI workers run the rest.**
 
 VyapaarSetu means **Business Bridge**: it sits between both sides of a market, connecting supply with demand and helping owners find potential customers and suppliers. It is also a personal AI agent for **any** business owner, doing almost all the business work with owner approval, especially

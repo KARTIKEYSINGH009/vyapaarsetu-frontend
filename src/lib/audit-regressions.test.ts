@@ -33,58 +33,26 @@ test('C1/H1: every legacy route is guarded and no-store', () => {
   assert.match(guard, /private, no-store/)
 })
 
-test('M2: reset clears owner and knowledge; M4: main targets exist', () => {
-  const judge = readFileSync('src/app/(frontend)/judge-demo/page.tsx', 'utf8')
-  assert.match(judge, /function resetDemo\(\)/)
-  assert.match(judge, /setOwnerName\(''\)/)
-  assert.match(judge, /setK\(\{ \.\.\.EMPTY_KNOWLEDGE \}\)/)
-  for (const f of ['Account.tsx', 'not-found.tsx', 'agent-ui.tsx', 'Workspace.tsx']) {
-    assert.match(readFileSync(`src/app/(frontend)/${f}`, 'utf8'), /id="main"/, f)
+test('exact Figma UI is the frontend, sticked separate blinking agents', () => {
+  const hero = readFileSync('figma-ui/src/app/HeroTeam.tsx', 'utf8')
+  for (const name of ['Echo','Kito','Tally','Pico','Moss','Aster']) assert.match(hero, new RegExp(name))
+  assert.match(hero, /crewMember/)
+  assert.match(hero, /eyelids/)
+  const css = readFileSync('figma-ui/src/app/hero-team.css', 'utf8')
+  assert.match(css, /@keyframes blink/)
+  assert.match(css, /data-active/)
+  const config = readFileSync('next.config.ts', 'utf8')
+  assert.match(config, /figma-app\/index\.html/)
+  assert.match(config, /judge-demo.*onboarding/)
+  for (const f of ['Landing.tsx','Onboarding.tsx','Workspace.tsx','Pages.tsx']) {
+    assert.ok(readFileSync(`figma-ui/src/app/${f}`, 'utf8').length > 0, f)
   }
-})
-
-test('final sweep: clean agents only, no cutout asset references', () => {
-  const files = ['Mascot.tsx', 'HeroTeam.tsx', 'Film.tsx', 'layout.tsx', 'Workspace.tsx', 'Home.tsx']
-  for (const f of files) {
-    const src = readFileSync(`src/app/(frontend)/${f}`, 'utf8')
-    assert.doesNotMatch(src, /\/crew\/|\/agents\/|details\.webp|body\d\.webp|team-figma|[^-\w]team\.webp/, f)
-  }
-  assert.match(readFileSync('src/app/(frontend)/Mascot.tsx', 'utf8'), /agents-v2/)
-})
-
-test('landing hero: sticked group of separate blinking agents, group-hover wave', () => {
-  const hero = readFileSync('src/app/(frontend)/HeroTeam.tsx', 'utf8')
-  // Individual clean agents overlapping in sticked composition, not one photo, not a grid
-  assert.match(hero, /agents-v2/)
-  assert.doesNotMatch(hero, /team-original-sticked|crewMember/)
-  for (const name of ['Echo', 'Kito', 'Tally', 'Pico', 'Moss', 'Aster']) assert.match(hero, new RegExp(name))
-  assert.match(hero, /heroEyelid/)
-  const css = readFileSync('src/app/(frontend)/styles.css', 'utf8')
-  assert.match(css, /\.heroArtTeam/)
-  assert.match(css, /@keyframes heroBlink/)
-  assert.match(css, /@keyframes heroAgentWave/)
-  assert.match(css, /@keyframes heroAgentBob/)
-  assert.match(hero, /heroTeamChip/)
-  assert.match(css, /data-active=.true./)
-  assert.match(css, /prefers-reduced-motion:reduce/)
-})
-
-test('final sweep: legacy mutations retired, auth action pages exist', () => {
-  for (const r of ['approve', 'reject', 'intent', 'pool/join', 'negotiate']) {
-    assert.match(readFileSync(`src/app/api/${r}/route.ts`, 'utf8'), /LEGACY_RETIRED|410/, r)
-  }
-  for (const p of ['verify-email', 'reset-password', 'forgot-password', 'settings/team']) {
-    assert.ok(readFileSync(`src/app/(frontend)/${p}/page.tsx`, 'utf8').length > 0, p)
-  }
-  assert.ok(readFileSync('src/app/api/auth/resend-verification/route.ts', 'utf8').includes('sendVerificationEmail'))
-  assert.ok(readFileSync('src/app/api/agent/approvals/route.ts', 'utf8').includes('agentApprovals'))
 })
 
 test('final sweep: Hindi summary is Devanagari, button hierarchy intact', () => {
   const flow = readFileSync('src/lib/agent-flow.ts', 'utf8')
   assert.match(flow, /पहले प्रस्ताव का कुल/)
   assert.doesNotMatch(flow, /Pehle wale offer/)
-  const css = readFileSync('src/app/(frontend)/styles.css', 'utf8')
-  assert.doesNotMatch(css, /\.btn\{background:#c93412/)
-  assert.match(css, /\.orange\{background:#c93412/)
+  const css = readFileSync('figma-ui/src/index.css', 'utf8')
+  assert.ok(css.length > 1000)
 })

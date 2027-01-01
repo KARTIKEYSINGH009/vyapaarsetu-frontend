@@ -329,6 +329,22 @@ const AGENT_DDL: string[] = [
   `CREATE INDEX IF NOT EXISTS background_jobs_ws_status_idx ON background_jobs (workspace_id, status, run_after)`,
 ];
 
+// Exact Figma v11 SPA adapter tables (additive; mirrors schema.agent.ts).
+const FIGMA_DDL: string[] = [
+  `CREATE TABLE IF NOT EXISTS figma_workspace_state (
+    workspace_id text PRIMARY KEY REFERENCES workspaces(id) ON DELETE cascade,
+    data jsonb NOT NULL DEFAULT '{}'::jsonb,
+    updated_by_user_id text REFERENCES users(id) ON DELETE set null,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE TABLE IF NOT EXISTS contact_messages (
+    id text PRIMARY KEY, name text NOT NULL, email text NOT NULL,
+    message text NOT NULL, ip_hash text, status text NOT NULL DEFAULT 'new',
+    created_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS contact_messages_created_idx ON contact_messages (created_at)`,
+  `CREATE INDEX IF NOT EXISTS contact_messages_email_created_idx ON contact_messages (email, created_at)`,
+];
+
 let initialised: Promise<void> | null = null;
 
 async function initialiseOnce(): Promise<void> {
@@ -337,12 +353,12 @@ async function initialiseOnce(): Promise<void> {
   // ~70 DDL statements + seed on every cold serverless instance.
   try {
     const probe: any = await db.execute(
-      sql`select to_regclass('public.agent_workspace_chats') as chats, to_regclass('public.users') as users, to_regclass('public.suppliers') as suppliers, to_regclass('public.listings_needs') as needs, to_regclass('public.listings_offers') as offers, to_regclass('public.bridge_matches') as matches, to_regclass('public.background_jobs') as jobs`,
+      sql`select to_regclass('public.agent_workspace_chats') as chats, to_regclass('public.users') as users, to_regclass('public.suppliers') as suppliers, to_regclass('public.listings_needs') as needs, to_regclass('public.listings_offers') as offers, to_regclass('public.bridge_matches') as matches, to_regclass('public.background_jobs') as jobs, to_regclass('public.figma_workspace_state') as figma_state, to_regclass('public.contact_messages') as contact_messages`,
     );
     const row = Array.isArray(probe) ? probe[0] : probe?.rows?.[0];
-    if (row?.chats && row?.users && row?.suppliers && row?.needs && row?.offers && row?.matches && row?.jobs) return;
+    if (row?.chats && row?.users && row?.suppliers && row?.needs && row?.offers && row?.matches && row?.jobs && row?.figma_state && row?.contact_messages) return;
   } catch { /* fall through to full idempotent init */ }
-  for (const statement of [...DDL, ...AUTH_DDL, ...AGENT_DDL]) {
+  for (const statement of [...DDL, ...AUTH_DDL, ...AGENT_DDL, ...FIGMA_DDL]) {
     await db.execute(sql.raw(statement));
   }
   await seedDatabase(db);

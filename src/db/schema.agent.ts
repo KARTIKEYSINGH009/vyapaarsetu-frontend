@@ -206,6 +206,34 @@ export const bridgeMatches = pgTable("bridge_matches", {
   index("bridge_matches_offer_idx").on(t.offerListingId),
 ]);
 
+/**
+ * Exact Figma v11 SPA adapter state: one persisted Data document per
+ * workspace (jobs/audit are overlaid from background_jobs /
+ * platform_audit_logs on read, never stored from the client), plus the
+ * public contact form inbox. Additive only; created idempotently by
+ * src/db/init.ts alongside the tables above.
+ */
+export const figmaWorkspaceState = pgTable("figma_workspace_state", {
+  workspaceId: text("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+  updatedByUserId: text("updated_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const contactMessages = pgTable("contact_messages", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  message: text("message").notNull(),
+  ipHash: text("ip_hash"),
+  status: text("status").notNull().default("new"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (t) => [
+  index("contact_messages_created_idx").on(t.createdAt),
+  index("contact_messages_email_created_idx").on(t.email, t.createdAt),
+]);
+
 export const backgroundJobs = pgTable("background_jobs", {
   id: text("id").primaryKey(),
   workspaceId: text("workspace_id").references(() => workspaces.id, { onDelete: "cascade" }),

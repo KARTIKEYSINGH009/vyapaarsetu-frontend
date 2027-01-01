@@ -7,13 +7,9 @@ import { readFileSync } from "node:fs";
 // README canonical section). User-facing defaults must stay any-business.
 const banned = /pickle|Sunita|Shree|JarWala|PackPro/i;
 const surfaces = [
-  "src/app/(frontend)/Home.tsx",
-  "src/app/(frontend)/agents.ts",
-  "src/app/(frontend)/Chat.tsx",
-  "src/app/(frontend)/Workspace.tsx",
-  "src/app/(frontend)/judge-demo/page.tsx",
-  "src/app/(frontend)/agent-flow/page.tsx",
-  "src/app/(frontend)/agent-ui.tsx",
+  "figma-ui/src/app/Workspace.tsx",
+  "figma-ui/src/app/Onboarding.tsx",
+  "figma-ui/src/app/ui.tsx",
   "src/app/api/agent/drafts/route.ts",
   "src/app/api/agent/judge-demo/route.ts",
   "src/app/api/agent/reminders/route.ts",
@@ -24,6 +20,6 @@ for (const file of surfaces) {
   });
 }
 test("landing steps and pricing carry no canonical jar numbers", () => {
-  const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
+  const home = readFileSync("figma-ui/src/app/Landing.tsx", "utf8");
   assert.doesNotMatch(home, /1,000 jars|₹13\.90|₹1,100|₹15\.00/);
 });

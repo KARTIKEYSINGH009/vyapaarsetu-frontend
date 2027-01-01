@@ -5,3 +5,16 @@ node_modules/
 *.tsbuildinfo
 screenshots/
 .devswarm-temp/
+public/figma-app/
+public/crew/
+public/team.webp
+public/step*.webp
+public/Echo.webp
+public/Pico.webp
+public/Kito.webp
+public/Moss.webp
+public/Aster.webp
+public/Tally.webp
+public/bridge.svg
+public/favicon.png
+public/film.vtt
