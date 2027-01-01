@@ -18,9 +18,9 @@ export default function VoiceInput({
     if (on) return stop.current()
     warn('')
     try {
-      if (!live) {
-        const w = window as Window & { SpeechRecognition?: any; webkitSpeechRecognition?: any }
-        const Speech = w.SpeechRecognition || w.webkitSpeechRecognition
+      const w = window as Window & { SpeechRecognition?: any; webkitSpeechRecognition?: any }
+      const Speech = w.SpeechRecognition || w.webkitSpeechRecognition
+      if (Speech) {
         const input = new Speech()
         input.lang = 'en-IN'
         input.onresult = (e: { results: { transcript: string }[][] }) =>
@@ -59,7 +59,7 @@ export default function VoiceInput({
   return (
     <button
       type="button"
-      title={on ? 'Stop recording' : live ? 'Whisper transcription' : 'Browser dictation'}
+      title={on ? 'Stop recording' : live ? 'On-device voice first · Whisper fallback' : 'On-device voice'}
       onClick={toggle}
     >
       {on ? <Square size={17} fill="currentColor" /> : <Mic size={19} />}

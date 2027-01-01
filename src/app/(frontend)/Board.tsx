@@ -270,7 +270,7 @@ export default function Board({
       tools.browser &&
       /https:\/\//.test(q) &&
       window.confirm(
-        'Read the first HTTPS link using Hyperbrowser and send its text to the team model? Cancel to send the message without browsing.',
+        'Read the first HTTPS link using Obscura and save evidence? Cancel to send the message without browsing.',
       )
     )
     write('')
@@ -315,25 +315,38 @@ export default function Board({
   }
   const services = [
     ['chat', 'Business chat', 'OpenAI compatible'],
-    ['browser', 'Cloud browser', 'Hyperbrowser'],
-    ['voice', 'Voice notes', 'Whisper'],
-    ['whatsapp', 'Message drafts', 'WhatsApp Business'],
-    ['email', 'Email drafts', 'Resend'],
+    ['browser', 'Agent browser', 'Obscura open source'],
+    ['voice', 'Voice', 'TinyASR first · Whisper fallback'],
+    ['whatsapp', 'WhatsApp drafts', 'wa.me · you tap send'],
+    ['email', 'Email', 'Brevo send · Gmail read'],
     ['payment', 'Payments', 'Human only'],
   ]
   function run(tool: string) {
-    if (!selected) return
-    const description =
-      tool === 'email'
-        ? 'Send a sample email to the configured test inbox?'
-        : tool === 'payment'
-          ? 'Create a Razorpay test link?'
-          : 'Send a real test message to the configured WhatsApp recipient?'
-    if (!confirm(description)) return
     perform(async () => {
-      const r = await request({ action: 'service', tool, confirm: true, id: selected.id })
-      tell(r.text)
-      link(r.url || '')
+      if (tool === 'browser') {
+        const url = prompt('HTTPS link for Obscura to research')
+        if (!url || !confirm('Approve read-only Obscura research and evidence saving?')) return
+        const r = await request({ action: 'service', tool, url, task: 'Research suppliers, customers and evidence for this business.', confirm: true })
+        tell(r.text || 'Evidence saved for approval.')
+        return
+      }
+      if (tool === 'email') {
+        const to = prompt('Recipient email'), subject = prompt('Email subject'), body = prompt('Email message')
+        if (!to || !subject || !body) return
+        const draft = await request({ action: 'service', tool: 'emailDraft', to, subject, body })
+        if (!confirm('Draft saved. Approve and send this email now?')) return tell(draft.text)
+        const sent = await request({ action: 'service', tool: 'emailSend', draftId: draft.draftId, confirm: true })
+        return tell(sent.text)
+      }
+      if (tool === 'whatsapp') {
+        const phone = prompt('WhatsApp number with country code'), body = prompt('Message draft')
+        if (!phone || !body) return
+        const r = await request({ action: 'service', tool: 'whatsappDraft', phone, body })
+        tell(r.text)
+        link(r.url || '')
+        return
+      }
+      tell('Use the microphone for TinyASR/browser voice. Whisper is fallback for approved recordings.')
     })
   }
   const items = [
@@ -602,7 +615,7 @@ export default function Board({
       {panel && (
         <section className="work">
           <div className="bar">
-            <strong>{panel === 'Browser' ? 'Cloud browser' : panel}</strong>
+            <strong>{panel === 'Browser' ? 'Agent browser · Obscura' : panel}</strong>
             <button className="ml-auto" aria-label="Close work view" onClick={() => openPanel('')}>
               <X />
             </button>
@@ -735,7 +748,7 @@ export default function Board({
                   <>
                     <iframe
                       className="w-full h-[65dvh] rounded-xl"
-                      title="Hyperbrowser live view"
+                      title="Obscura evidence view"
                       referrerPolicy="no-referrer"
                       sandbox="allow-scripts allow-same-origin allow-forms"
                       src={url}
@@ -752,8 +765,8 @@ export default function Board({
                     <h3>Where should we work?</h3>
                     <p>
                       {tools.browser
-                        ? 'Open a five-minute remote browser. You control navigation.'
-                        : 'Agent browsing isn’t connected. Explore simulated matches here instead.'}
+                        ? 'Give Obscura an HTTPS link. It researches read-only and saves evidence for your approval.'
+                        : 'Obscura is not connected yet. Host it and add its endpoint; no fake browsing.'}
                     </p>
                     {tools.browser && (
                       <button
@@ -761,11 +774,11 @@ export default function Board({
                         className="btn black mt-6"
                         onClick={() =>
                           perform(async () =>
-                            browse((await request({ action: 'service', tool: 'browser' })).url),
+                            run('browser'),
                           )
                         }
                       >
-                        Start cloud session
+                        Research with Obscura
                       </button>
                     )}
                     <button className="chip mt-5" onClick={() => openPanel('Quote')}>
@@ -779,8 +792,7 @@ export default function Board({
               <>
                 <p>Workspace connections</p>
                 <div className="text-sm my-3">
-                  When configured, AI chat shares recent messages and the displayed request with your
-                  team model. Voice notes go to Whisper. Other tools require a separate action.
+                  TinyASR voice stays on this device first. Whisper, Obscura and email run only after your approval. WhatsApp drafts open wa.me for you to send from your own number.
                 </div>
                 {tools.chat && (
                   <label className="flex gap-3 py-4">
@@ -808,8 +820,9 @@ export default function Board({
                       {provider}
                     </span>
                     <span className="ml-auto text-xs">
-                      {tools[key] ? 'Configured' : 'Not connected'}
+                      {key === 'whatsapp' ? 'Draft ready' : tools[key] ? 'Connected' : 'Not connected'}
                     </span>
+                    {['browser','email','whatsapp'].includes(key) && <button className="chip" disabled={busy} onClick={() => run(key)}>Use</button>}
                   </div>
                 ))}
                 {uid && <div className="mt-4 text-sm break-all">Account ID: {uid}</div>}

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb, purchases } from "@/db";
 import { ensureInitialised } from "@/db/init";
 import { normalize } from "@/lib/business";
@@ -11,6 +11,8 @@ import { loadZipState, saveZipState } from "@/lib/zip-state";
 import { POST as register } from "@/app/api/auth/register/route";
 import { POST as login } from "@/app/api/auth/login/route";
 import { POST as logout } from "@/app/api/auth/logout/route";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { draftEmail, integrationStatus, readGmailInbox, runObscuraResearch, sendEmail, toolsFromStatus, transcribeWithWhisper, validatePublicHttpsUrl, whatsappDraftLinks } from "@/lib/integrations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,7 +76,7 @@ export async function POST(req: Request) {
       await saveZipState(ws, uid, { zipProfile: details });
       return Response.json({ ok: true });
     }
-    if (!state.profile && !(action === "service" && data.tool === "status"))
+    if (!state.profile && action !== "service")
       return fail("Complete your business profile first.", 403);
     if (action === "remember") {
       const threads = parseThreads(data.threads), preferences = data.preferences;
@@ -86,9 +88,70 @@ export async function POST(req: Request) {
       return Response.json({ revision });
     }
     if (action === "service") {
-      if (data.tool === "status")
-        return Response.json({ userId: uid, tools: { chat: false, browser: false, voice: false, whatsapp: false, email: false, payment: false } });
-      return fail("Not configured for this workspace.");
+      const tool = text(data.tool);
+      if (tool === "status")
+        return Response.json({ userId: uid, tools: toolsFromStatus(), services: integrationStatus() });
+      const limit = await checkRateLimit({ bucketKey: `integration:${ws}:${tool}`, limit: 30, windowSeconds: 3600 });
+      if (!limit.allowed) return fail("Service limit reached for this hour.", 429);
+      const db = getDb();
+      try {
+        if (tool === "browser") {
+          if (data.confirm !== true) return fail("Approve this read-only browser research first.");
+          const url = validatePublicHttpsUrl(text(data.url)).toString();
+          const task = text(data.task) || "Research this page and save evidence.";
+          const jobId = `browser-${crypto.randomUUID()}`;
+          await db.execute(sql`insert into integration_browser_jobs (id, workspace_id, user_id, task, requested_url, status, approved_at) values (${jobId}, ${ws}, ${uid}, ${task.slice(0,1000)}, ${url}, 'running', now())`);
+          try {
+            const evidence = await runObscuraResearch({ url, task });
+            const stored = { ...evidence, screenshot: evidence.screenshot ? "captured" : null };
+            await db.execute(sql`update integration_browser_jobs set final_url=${evidence.finalUrl}, title=${evidence.title}, evidence=${JSON.stringify(stored)}::jsonb, status='evidence_ready', updated_at=now() where id=${jobId} and workspace_id=${ws}`);
+            return Response.json({ ok: true, jobId, status: "evidence_ready", evidence, text: `${evidence.title || evidence.finalUrl}\n${evidence.text.slice(0,2000)}` });
+          } catch (e) {
+            const message = e instanceof Error ? e.message : "Obscura research failed.";
+            await db.execute(sql`update integration_browser_jobs set status='not_connected_or_failed', evidence=${JSON.stringify({ error: message })}::jsonb, updated_at=now() where id=${jobId} and workspace_id=${ws}`);
+            return fail(message, 503);
+          }
+        }
+        if (tool === "voice") {
+          if (typeof data.audio !== "string") return fail("Send a voice recording.");
+          const result = await transcribeWithWhisper(data.audio, text(data.language) || undefined);
+          return Response.json({ ok: true, ...result });
+        }
+        if (tool === "emailDraft" || tool === "email") {
+          const draft = draftEmail({ to: text(data.to), subject: text(data.subject), body: text(data.body) });
+          const draftId = `email-${crypto.randomUUID()}`;
+          await db.execute(sql`insert into integration_email_drafts (id, workspace_id, user_id, recipient, subject, body) values (${draftId}, ${ws}, ${uid}, ${draft.to}, ${draft.subject}, ${draft.body})`);
+          return Response.json({ ok: true, draftId, status: draft.status, text: "Email draft saved. Approve it before sending." });
+        }
+        if (tool === "emailSend") {
+          if (data.confirm !== true) return fail("Approve this email before sending.");
+          const draftId = text(data.draftId);
+          const rows:any = await db.execute(sql`select * from integration_email_drafts where id=${draftId} and workspace_id=${ws} limit 1`);
+          const draft = (Array.isArray(rows) ? rows[0] : rows?.rows?.[0]);
+          if (!draft) return fail("Email draft not found.");
+          if (draft.status === "sent") return fail("This email was already sent.", 409);
+          const sent = await sendEmail({ to: draft.recipient, subject: draft.subject, body: draft.body });
+          await db.execute(sql`update integration_email_drafts set status='sent', provider=${sent.provider}, provider_message_id=${sent.providerMessageId}, approved_at=now(), sent_at=now(), updated_at=now() where id=${draftId} and workspace_id=${ws}`);
+          return Response.json({ ok: true, draftId, ...sent, text: `Email sent through ${sent.provider}.` });
+        }
+        if (tool === "emailSync" || tool === "emailRead") {
+          const messages = await readGmailInbox(10);
+          for (const m of messages) {
+            await db.execute(sql`insert into integration_email_messages (id, workspace_id, provider_message_id, thread_id, sender, recipient, subject, snippet, body, received_at) values (${`gmail-${crypto.randomUUID()}`}, ${ws}, ${m.providerMessageId}, ${m.threadId}, ${m.from}, ${m.to}, ${m.subject}, ${m.snippet}, ${m.body}, ${m.receivedAt}) on conflict (workspace_id, provider, provider_message_id) do update set subject=excluded.subject, snippet=excluded.snippet, body=excluded.body`);
+          }
+          return Response.json({ ok: true, messages, text: `${messages.length} inbox messages synced.` });
+        }
+        if (tool === "whatsappDraft" || tool === "whatsapp") {
+          const body = text(data.body) || text(data.message);
+          const links = whatsappDraftLinks(text(data.phone), body);
+          const draftId = `message-${crypto.randomUUID()}`;
+          await db.execute(sql`insert into integration_message_drafts (id, workspace_id, user_id, channel, recipient, body) values (${draftId}, ${ws}, ${uid}, 'whatsapp', ${text(data.phone)}, ${body.slice(0,3500)})`);
+          return Response.json({ ok: true, draftId, ...links, url: links.whatsappUrl, text: "WhatsApp draft ready. Tap the link and send from your own number." });
+        }
+      } catch (e) {
+        return fail(e instanceof Error ? e.message : "Service unavailable.", 503);
+      }
+      return fail("Unknown service tool.");
     }
     if (action === "buy") {
       if (!product || product.length > 90 || !Number.isInteger(quantity) || quantity < 1 || quantity > 1000000 ||

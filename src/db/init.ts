@@ -347,6 +347,36 @@ const FIGMA_DDL: string[] = [
   `CREATE INDEX IF NOT EXISTS contact_messages_email_created_idx ON contact_messages (email, created_at)`,
 ];
 
+const INTEGRATION_DDL: string[] = [
+  `CREATE TABLE IF NOT EXISTS integration_browser_jobs (
+    id text PRIMARY KEY, workspace_id text NOT NULL REFERENCES workspaces(id) ON DELETE cascade,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE cascade, provider text NOT NULL DEFAULT 'obscura',
+    task text NOT NULL, requested_url text NOT NULL, final_url text, title text,
+    evidence jsonb NOT NULL DEFAULT '{}'::jsonb, status text NOT NULL DEFAULT 'queued',
+    approved_at timestamptz, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS integration_browser_ws_idx ON integration_browser_jobs (workspace_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS integration_email_drafts (
+    id text PRIMARY KEY, workspace_id text NOT NULL REFERENCES workspaces(id) ON DELETE cascade,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE cascade, recipient text NOT NULL,
+    subject text NOT NULL, body text NOT NULL, status text NOT NULL DEFAULT 'draft_awaiting_approval',
+    provider text, provider_message_id text, approved_at timestamptz, sent_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS integration_email_drafts_ws_idx ON integration_email_drafts (workspace_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS integration_email_messages (
+    id text PRIMARY KEY, workspace_id text NOT NULL REFERENCES workspaces(id) ON DELETE cascade,
+    provider text NOT NULL DEFAULT 'gmail', provider_message_id text NOT NULL, thread_id text,
+    sender text NOT NULL DEFAULT '', recipient text NOT NULL DEFAULT '', subject text NOT NULL DEFAULT '',
+    snippet text NOT NULL DEFAULT '', body text NOT NULL DEFAULT '', received_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS integration_email_messages_uq ON integration_email_messages (workspace_id, provider, provider_message_id)`,
+  `CREATE TABLE IF NOT EXISTS integration_message_drafts (
+    id text PRIMARY KEY, workspace_id text NOT NULL REFERENCES workspaces(id) ON DELETE cascade,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE cascade, channel text NOT NULL DEFAULT 'whatsapp',
+    recipient text NOT NULL DEFAULT '', body text NOT NULL, status text NOT NULL DEFAULT 'draft_owner_send',
+    created_at timestamptz NOT NULL DEFAULT now())`,
+  `CREATE INDEX IF NOT EXISTS integration_message_drafts_ws_idx ON integration_message_drafts (workspace_id, created_at)`,
+];
+
 let initialised: Promise<void> | null = null;
 
 async function initialiseOnce(): Promise<void> {
@@ -355,12 +385,12 @@ async function initialiseOnce(): Promise<void> {
   // ~70 DDL statements + seed on every cold serverless instance.
   try {
     const probe: any = await db.execute(
-      sql`select to_regclass('public.agent_workspace_chats') as chats, to_regclass('public.users') as users, to_regclass('public.suppliers') as suppliers, to_regclass('public.listings_needs') as needs, to_regclass('public.listings_offers') as offers, to_regclass('public.bridge_matches') as matches, to_regclass('public.background_jobs') as jobs, to_regclass('public.figma_workspace_state') as figma_state, to_regclass('public.contact_messages') as contact_messages`,
+      sql`select to_regclass('public.agent_workspace_chats') as chats, to_regclass('public.users') as users, to_regclass('public.suppliers') as suppliers, to_regclass('public.listings_needs') as needs, to_regclass('public.listings_offers') as offers, to_regclass('public.bridge_matches') as matches, to_regclass('public.background_jobs') as jobs, to_regclass('public.figma_workspace_state') as figma_state, to_regclass('public.contact_messages') as contact_messages, to_regclass('public.integration_browser_jobs') as integration_browser, to_regclass('public.integration_email_drafts') as integration_email`,
     );
     const row = Array.isArray(probe) ? probe[0] : probe?.rows?.[0];
-    if (row?.chats && row?.users && row?.suppliers && row?.needs && row?.offers && row?.matches && row?.jobs && row?.figma_state && row?.contact_messages) return;
+    if (row?.chats && row?.users && row?.suppliers && row?.needs && row?.offers && row?.matches && row?.jobs && row?.figma_state && row?.contact_messages && row?.integration_browser && row?.integration_email) return;
   } catch { /* fall through to full idempotent init */ }
-  for (const statement of [...DDL, ...AUTH_DDL, ...AGENT_DDL, ...FIGMA_DDL]) {
+  for (const statement of [...DDL, ...AUTH_DDL, ...AGENT_DDL, ...FIGMA_DDL, ...INTEGRATION_DDL]) {
     await db.execute(sql.raw(statement));
   }
   await seedDatabase(db);
