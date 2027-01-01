@@ -44,21 +44,22 @@ test("exact ZIP UI carries the Business Bridge aim without old defaults", () => 
   assert.match(text, /Checks the maths/);
 });
 
-test("hero uses exact animated BridgeHero instead of ship image", () => {
+test("hero uses exact Gemini BridgeStory with body0-body5 avatars", () => {
   const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
-  const bridge = readFileSync("src/app/(frontend)/BridgeHero.tsx", "utf8");
+  const bridge = readFileSync("src/components/hero/BridgeStory.tsx", "utf8");
+  const agents = readFileSync("src/components/hero/bridgeAgents.ts", "utf8");
   const css = readFileSync("src/app/(frontend)/styles.css", "utf8");
-  const bridgeCss = readFileSync("src/app/(frontend)/BridgeHero.module.css", "utf8");
-  assert.match(home, /import BridgeHero/);
-  assert.match(home, /<BridgeHero assetBasePath="\/agents" \/>/);
-  assert.match(bridge, /Supply/);
-  assert.match(bridge, /Demand/);
-  assert.match(bridge, /Makers &amp; sellers/);
-  assert.match(bridge, /Customers &amp; partners/);
-  for (const name of ["Echo", "Pico", "Kito", "Moss", "Aster", "Tally"]) assert.match(bridge, new RegExp(name));
-  assert.match(bridge, /eyelid/);
-  assert.match(bridgeCss, /feltBlink/);
-  assert.match(bridgeCss, /groupHoverWave/);
-  assert.match(bridgeCss, /prefers-reduced-motion: reduce/);
+  const bridgeCss = readFileSync("src/components/hero/BridgeStory.module.css", "utf8");
+  assert.match(home, /import BridgeStory from '@\/components\/hero\/BridgeStory'/);
+  assert.match(home, /<BridgeStory \/>/);
+  for (let i = 0; i < 6; i++) assert.match(agents, new RegExp(`/body${i}\\.webp`));
+  for (const name of ["Echo", "Pico", "Kito", "Moss", "Aster", "Tally"]) assert.match(agents, new RegExp(name));
+  assert.match(bridge, /Suppliers/);
+  assert.match(bridge, /Customers/);
+  assert.match(agents, /Owner need/);
+  assert.match(agents, /Goods & pay/);
+  assert.match(bridge, /data-eye/);
+  assert.match(bridgeCss, /background: transparent/);
+  assert.doesNotMatch(bridgeCss, /linear-gradient|radial-gradient|voyage\.webp/);
   assert.doesNotMatch(css, /voyage\.webp/);
 });
