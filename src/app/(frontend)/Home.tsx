@@ -89,7 +89,7 @@ const faq = [
   ],
   [
     'Which languages are supported?',
-    'On-device TinyASR voice is live in Hindi, Marathi, Tamil, Telugu and Bengali packs, with Hindi and English interface copy and Suno read-back. Full interface translation for every language is not claimed yet.',
+    'On-device TinyASR voice is live in English, Hindi, Marathi, Gujarati, Tamil, Telugu and Bengali packs, with Hindi and English interface copy and Suno read-back. Full interface translation for every language is not claimed yet.',
   ],
 ]
 export function Brand() {
@@ -288,12 +288,6 @@ export default function App() {
               Your own{' '}
               <em>
                 team.
-                <svg viewBox="0 0 245 18" preserveAspectRatio="none" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M3 13Q105 -8 231 7Q253 11 237 12Q131 4 9 18Q-4 18 3 13"
-                  />
-                </svg>
               </em>
             </h1>
             <p>

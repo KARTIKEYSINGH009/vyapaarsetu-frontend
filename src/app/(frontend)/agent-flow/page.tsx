@@ -5,7 +5,7 @@ import { api } from '../request'
 import { COPY, Decision, Hero, Loading, Quotes, Shell, StepCard, TraceList, whole, type AgentStatus, type Lang } from '../agent-ui'
 import TinyAsrVoice from '../tinyasr-voice'
 
-type Proposal = { id: string; label: string; displayValue: string }
+type Proposal = { id: string; field?: string; label: string; value?: unknown; displayValue: string }
 const STORY = {
   en: 'I run a tailoring shop. I need 500 metres of cotton fabric, under ₹120 a metre including delivery and tax.',
   hi: 'Meri silai ki dukaan hai. 500 metre cotton kapda chahiye, 120 rupaye per metre se neeche total milakar.',
@@ -28,6 +28,8 @@ export default function AgentFlow() {
   const [saved, setSaved] = useState<number | null>(null)
   const [draft, setDraft] = useState<any>(null)
   const [copied, setCopied] = useState(false)
+  const [quantityChip, setQuantityChip] = useState('')
+  const [ceilingChip, setCeilingChip] = useState('')
   const recognition = useRef<any>(null)
   const t = COPY[lang]
 
@@ -107,6 +109,7 @@ export default function AgentFlow() {
             onClick={() => act('story', async () => {
               const d = await api('/api/agent/story', { method: 'POST', body: JSON.stringify({ story }) })
               setStoryId(d.storyId); setProposals(d.proposals); setConfirmed(false); setRun(null); setDecision(null); setDraft(null)
+              setQuantityChip(String(d.memory?.quantity || '')); setCeilingChip(d.memory?.ceilingPaise ? String(d.memory.ceilingPaise / 100) : '')
             })}>
             {busy === 'story' ? t.thinking : t.understand}
           </button>
@@ -116,17 +119,31 @@ export default function AgentFlow() {
             <strong>{t.understood}</strong>
             <dl className="mt-3">
               {proposals.map((p) => (
-                <div key={p.id} className="flex justify-between gap-6 border-b border-black/[0.06] py-2.5 last:border-0">
+                <div key={p.id} className="flex justify-between gap-6 py-2.5">
                   <dt className="text-stone-500">{p.label}</dt>
                   <dd className="text-right font-semibold">{p.displayValue}</dd>
                 </div>
               ))}
             </dl>
+            {!confirmed && (
+              <div className="mt-5">
+                <p className="font-semibold">Check the numbers we heard</p>
+                <p className="mt-1 !text-[14px] text-stone-500">Edit either chip before confirming. Corrected numbers are saved as owner-corrected.</p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <label className="flex items-center gap-2 rounded-full bg-[#f3efe6] px-4 py-2 font-semibold">Quantity
+                    <input aria-label="Confirm quantity" type="number" min={0} value={quantityChip} onChange={(e) => setQuantityChip(e.target.value)} className="w-24 bg-transparent text-right outline-none" />
+                  </label>
+                  <label className="flex items-center gap-2 rounded-full bg-[#f3efe6] px-4 py-2 font-semibold">Max ₹ each
+                    <input aria-label="Confirm maximum price per unit" type="number" min={0} step="0.01" value={ceilingChip} onChange={(e) => setCeilingChip(e.target.value)} className="w-24 bg-transparent text-right outline-none" />
+                  </label>
+                </div>
+              </div>
+            )}
             {!confirmed ? (
               <div className="mt-4 flex gap-3">
                 <button disabled={!!busy} className="btn black flex-1"
                   onClick={() => act('confirm', async () => {
-                    await api(`/api/agent/memory/${storyId}/confirm`, { method: 'POST', body: JSON.stringify({ decision: 'confirm' }) })
+                    await api(`/api/agent/memory/${storyId}/confirm`, { method: 'POST', body: JSON.stringify({ decision: 'confirm', corrections: { quantity: quantityChip ? Math.max(0, parseInt(quantityChip, 10) || 0) : 0, ceilingPaise: ceilingChip ? Math.max(0, Math.round(parseFloat(ceilingChip) * 100) || 0) : 0 } }) })
                     setConfirmed(true)
                   })}><Check size={17} /> {t.confirm}</button>
                 <button disabled={!!busy} className="btn outlineBtn"
@@ -222,7 +239,7 @@ export default function AgentFlow() {
         <p className="mt-2 !text-sm">{t.auditNote}</p>
         <div className="mt-3 space-y-2 text-sm">
           {audit.map((e) => (
-            <div key={e.id} className="flex flex-wrap justify-between gap-2 border-b border-black/[0.06] pb-2">
+            <div key={e.id} className="flex flex-wrap justify-between gap-2 pb-2">
               <span className="font-medium">{e.action}</span>
               <span className="text-stone-400">{new Date(e.createdAt).toLocaleString(lang === 'hi' ? 'hi-IN' : 'en-IN')}</span>
             </div>

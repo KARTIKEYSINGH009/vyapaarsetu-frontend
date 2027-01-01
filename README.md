@@ -38,10 +38,22 @@ platform that does automated work itself, starting with vyapaar.
   **simulated and labelled simulated** everywhere. No real supplier is
   contacted, no payment moves.
 - Bridge matches use a **seeded/simulated multi-trade catalog** (tailor,
-  kirana, service, saree, marketplace, repair, tuition): hard filters
-  (opposite side, category, place/remote, stated budget), then a weighted
-  score with reasons, one row readable from both the supplier and customer
-  side. Draft-only introductions; live matches begin when real owners join.
+  kirana, service, saree, marketplace, repair, tuition) stored in
+  `listings_needs` / `listings_offers`, with persisted `bridge_matches`
+  and `background_jobs` in Neon. Hard filters (opposite side, category,
+  place/remote, unit, quantity, stated price), then a weighted score with
+  reasons, one row readable from both supplier and customer sides.
+  Authenticated `/api/bridge/listings` and `/api/bridge/match` create and
+  match workspace listings; match jobs are idempotent with bounded
+  backoff and run synchronously today (no external worker is claimed).
+  Quotes come only from stated seeded listings or the canonical jars
+  example; unseeded trades get an honest no-quote state, never
+  ratio-cloned partners or prices. Draft-only introductions; live matches
+  begin when real owners join.
+- TinyASR on-device voice packs: English, Hindi, Marathi, Gujarati,
+  Tamil, Telugu and Bengali, lazy-downloaded from Kartikey's fork and
+  cached for offline use. Interface copy is English/Hindi; full interface
+  translation for every voice language is not claimed.
 - Money is **deterministic integer-paise code**, never LLM arithmetic.
   Specialists are deterministic today and LLM-ready; extraction and
   negotiation use a scripted fallback until an LLM key is added.

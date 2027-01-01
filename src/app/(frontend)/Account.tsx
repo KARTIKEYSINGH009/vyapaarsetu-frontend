@@ -102,7 +102,7 @@ export default function Account({ signup = false }: { signup?: boolean }) {
           </button>
           <div className="text-center text-sm">
             {signup ? 'Already have an account?' : 'New here?'}{' '}
-            <a className="underline font-semibold" href={signup ? '/login' : '/signup'}>
+            <a className="rounded-full bg-[#fa4e23]/10 px-3 py-1 font-semibold text-[#cd3912] hover:bg-[#fa4e23]/20" href={signup ? '/login' : '/signup'}>
               {signup ? 'Sign in' : 'Create account'}
             </a>
           </div>

@@ -20,7 +20,7 @@ import { money, offer, saving } from './math'
 import { routeSpecialists, boundChatLog, type ChatTurn } from '@/lib/task-routing'
 import type { BridgeMatch } from '@/lib/bridge-matches'
 
-export type WorkspaceItem = { id: string; product: string; paise: number; quantity: number; status: string }
+export type WorkspaceItem = { id: string; product: string; paise: number; offerPaise?: number; quantity: number; status: string }
 export type WorkspaceKnowledge = {
   business?: string; role?: string; aim?: string; focus?: string
   customers?: string; location?: string; offer?: string; need?: string
@@ -90,6 +90,9 @@ export default function Workspace({
   const [search, setSearch] = useState('')
   const [sidebar, setSidebar] = useState(false)
   const [panel, setPanel] = useState(false)
+  const [panelTab, setPanelTab] = useState<'suppliers' | 'customers' | 'approvals' | 'records'>('suppliers')
+  const [liveMatches, setLiveMatches] = useState<BridgeMatch[]>(matches)
+  const [bridgeNote, setBridgeNote] = useState('')
   const [voice, setVoice] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -123,6 +126,55 @@ export default function Workspace({
   }, [sample, judgeMode])
 
   useEffect(() => { feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: 'smooth' }) }, [active?.turns.length, agent])
+
+  useEffect(() => {
+    if (!panel || sample || judgeMode) return
+    fetch('/api/bridge/match').then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d?.matches) return
+      const mapped: BridgeMatch[] = d.matches.map((m: any) => {
+        const ownNeed = m.need && !m.need.simulated
+        const counterparty = ownNeed ? m.offer : m.need
+        return {
+          id: m.id, seeded: true, counterparty: counterparty?.ownerName || 'Bridge counterparty',
+          trade: counterparty?.category || 'Business Bridge', score: m.score, reasons: m.reasons || [],
+          supplierView: m.supplierView, customerView: m.customerView,
+          nextStep: 'Suggested match only. Pico can draft an introduction for your yes; nothing is sent.',
+          side: ownNeed ? 'supply' : 'demand', unitPaise: counterparty?.unitPaise ?? null, location: counterparty?.location || '',
+        }
+      })
+      if (mapped.length) setLiveMatches(mapped)
+    }).catch(() => {})
+  }, [panel, sample, judgeMode])
+
+  async function saveBridgeListing() {
+    const intent = intents[0]
+    const side = intent?.side === 'supply' || (!knowledge.need && knowledge.offer) ? 'supply' : 'demand'
+    const title = (side === 'demand' ? knowledge.need || intent?.what : knowledge.offer || intent?.what) || knowledge.business || ''
+    if (!title.trim()) { setBridgeNote('Tell your team what you offer or need first. Unknown facts are asked, never invented.'); return }
+    setBusy(true); setBridgeNote('')
+    try {
+      const res = await fetch('/api/bridge/listings', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          side, ownerName: name, title, category: knowledge.role || knowledge.business || 'Business',
+          description: knowledge.business || '', keywords: title.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2).slice(0, 12),
+          quantity: pending[0]?.quantity ?? null, unit: 'unit', unitPaise: pending[0]?.paise ?? null,
+          location: knowledge.location || '', remote: false, language: 'en',
+        }),
+      })
+      const d = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(d?.error || 'Could not save listing.')
+      const mapped: BridgeMatch[] = (d.matches || []).map((m: any) => ({
+        id: m.id, seeded: true, counterparty: m.counterparty.ownerName, trade: m.counterparty.category,
+        score: m.score, reasons: m.reasons, supplierView: m.supplierView, customerView: m.customerView,
+        nextStep: 'Seeded/simulated match. Pico can draft an introduction for your yes; nothing is sent.',
+        side: m.counterparty.side, unitPaise: m.counterparty.unitPaise, location: m.counterparty.location,
+      }))
+      setLiveMatches(mapped)
+      setPanelTab(side === 'demand' ? 'suppliers' : 'customers')
+      setBridgeNote(mapped.length ? 'Listing saved. Suggested matches below; nothing contacted.' : (d.emptyReason || 'Listing saved. No match yet; nothing invented.'))
+    } catch (e) { setBridgeNote(e instanceof Error ? e.message : 'Could not save listing.') } finally { setBusy(false) }
+  }
 
   function persist(thread: Thread) {
     if (sample || judgeMode) return
@@ -272,7 +324,7 @@ export default function Workspace({
 
       {/* Main chat */}
       <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-[#191815]/10 px-4 py-3 sm:px-6">
+        <header className="flex items-center gap-3 bg-[#fffdf8] px-4 py-3 sm:px-6">
           <button className="lg:hidden" aria-label="Open sidebar" onClick={() => setSidebar(true)}><Menu size={21} /></button>
           <span className="w-10"><Mascot index={agent} /></span>
           <div className="min-w-0 flex-1">
@@ -367,6 +419,37 @@ export default function Workspace({
             <button aria-label="Close panel" onClick={() => setPanel(false)} className="grid size-9 place-items-center rounded-xl hover:bg-white"><X size={18} /></button>
           </div>
 
+          <div className="flex flex-wrap gap-1.5 px-5 pt-3" role="tablist" aria-label="Business panel">
+            {([['suppliers','Suppliers'],['customers','Customers'],['approvals',`Approvals${pending.length ? ` · ${pending.length}` : ''}`],['records','Records']] as const).map(([id,label]) => (
+              <button key={id} role="tab" aria-selected={panelTab === id} onClick={() => setPanelTab(id)}
+                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${panelTab === id ? 'bg-[#191815] text-[#f9f6f1]' : 'bg-white text-stone-600 hover:text-[#191815]'}`}>{label}</button>
+            ))}
+          </div>
+
+          {(panelTab === 'suppliers' || panelTab === 'customers') && (
+          <section className="px-5 py-4">
+            <p className="text-sm font-semibold">{panelTab === 'suppliers' ? 'Suppliers for what you need' : 'Customers for what you offer'}</p>
+            <p className="mt-1 text-sm leading-relaxed text-stone-500">Business Bridge matches, seeded/simulated until real owners join both sides. Suggested only; nothing is contacted without your yes.</p>
+            {liveMatches.filter((m) => panelTab === 'suppliers' ? m.side === 'supply' : m.side === 'demand').map((m) => (
+              <div key={m.id} className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#191815]/10">
+                <p className="font-bold">{m.counterparty} <span className="font-medium text-stone-500">· {m.trade} · score {m.score}</span></p>
+                <p className="mt-1 text-sm leading-relaxed text-stone-600">{panelTab === 'suppliers' ? m.supplierView : m.customerView}</p>
+                <p className="mt-2 text-[13px] leading-relaxed text-stone-500">{m.reasons.join(' · ')}</p>
+                <p className="mt-2 text-[13px] font-medium">{m.nextStep}</p>
+              </div>
+            ))}
+            {liveMatches.filter((m) => panelTab === 'suppliers' ? m.side === 'supply' : m.side === 'demand').length === 0 && (
+              <p className="mt-3 text-[15px] leading-relaxed text-stone-600">No {panelTab} match yet. The team never invents people.</p>
+            )}
+            {!sample && !judgeMode && (
+              <button disabled={busy} onClick={saveBridgeListing} className="btn black mt-4 !h-10 !text-sm disabled:opacity-35">Save my listing and match</button>
+            )}
+            {bridgeNote && <p className="mt-3 text-sm font-medium text-stone-600">{bridgeNote}</p>}
+            <p className="mt-3 text-sm text-stone-500">{matchesNote || 'Live matches begin when real owners join both sides.'}</p>
+          </section>
+          )}
+
+          {panelTab === 'approvals' && (
           <section className="px-5 py-4">
             <p className="text-sm font-semibold">Needs your yes{pending.length > 0 ? ` · ${pending.length}` : ''}</p>
             {pending.length === 0
@@ -374,24 +457,26 @@ export default function Workspace({
               : pending.map((item) => (
                 <div key={item.id} className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#191815]/10">
                   <p className="font-bold">{item.product}</p>
-                  <p className="mt-1 text-sm text-stone-600">{item.quantity.toLocaleString('en-IN')} units · best safe {money(offer(item as any))} each · total {money(offer(item as any) * item.quantity)} · you save {money(saving(item as any))}</p>
+                  <p className="mt-1 text-sm text-stone-600">{offer(item as any) === null ? `${item.quantity.toLocaleString('en-IN')} units · max ${money(item.paise)} each · no seeded or live quote yet` : `${item.quantity.toLocaleString('en-IN')} units · best safe seeded ${money(offer(item as any) as number)} each · total ${money((offer(item as any) as number) * item.quantity)} · you save ${money(saving(item as any))}`}</p>
                   <p className="mt-1 text-[12px] font-bold uppercase tracking-wide text-stone-400">Simulated offer · no real order</p>
                   <div className="mt-3 flex gap-2">
-                    <button disabled={busy} onClick={() => decide(item, 'Approved')} className="btn black !h-10 flex-1 !text-sm">Yes, approve</button>
+                    <button disabled={busy || offer(item as any) === null} onClick={() => decide(item, 'Approved')} className="btn black !h-10 flex-1 !text-sm">Yes, approve</button>
                     <button disabled={busy} onClick={() => decide(item, 'Declined')} className="btn outlineBtn !h-10 flex-1 !text-sm">Decline</button>
                   </div>
                 </div>
               ))}
           </section>
+          )}
 
-          <section className="border-t border-[#191815]/10 px-5 py-4">
+          {panelTab === 'records' && (<>
+          <section className="px-5 py-4">
             <p className="text-sm font-semibold">Business memory</p>
             {knownMemory.length ? (<>
               <p className="mt-1 text-sm text-stone-500">Everything here is what you told us.</p>
               {knownMemory.map(([label, value]) => (
               <p key={label} className="mt-2 text-[15px]"><span className="font-medium">{label}:</span> <span className="text-stone-600">{value}</span></p>
             ))}</>) : <p className="mt-2 text-[15px] leading-relaxed text-stone-600">Not told yet. Tell your team about your business in chat, or open your team page to add your story. Unknown facts are asked, never invented.</p>}
-            {!judgeMode && <a href="/agent-flow" className="mt-3 inline-block font-medium underline underline-offset-4">Open your team page</a>}
+            {!judgeMode && <a href="/agent-flow" className="mt-3 inline-block rounded-full bg-[#fa4e23]/10 px-3 py-1 font-medium text-[#cd3912] hover:bg-[#fa4e23]/20">Open your team page</a>}
           </section>
 
           <section className="border-t border-[#191815]/10 px-5 py-4">
@@ -402,19 +487,7 @@ export default function Workspace({
                 <span className="text-stone-600">{i.detail} ({i.status.replace('_', ' ')})</span>
               </p>
             )) : <p className="mt-2 text-[15px] leading-relaxed text-stone-600">Your offers and needs appear here as your team learns them.</p>}
-            {matches.length ? (<>
-              <p className="mt-3 text-[12px] font-bold uppercase tracking-wide text-stone-400">Bridge matches · seeded / simulated</p>
-              {matches.map((m) => (
-                <div key={m.id} className="mt-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-[#191815]/10">
-                  <p className="font-bold">{m.counterparty} <span className="font-medium text-stone-500">· {m.trade} · score {m.score}</span></p>
-                  <p className="mt-1 text-sm leading-relaxed text-stone-600">{m.supplierView}</p>
-                  <p className="mt-1 text-sm leading-relaxed text-stone-600">{m.customerView}</p>
-                  <p className="mt-2 text-[13px] leading-relaxed text-stone-500">{m.reasons.join(' · ')}</p>
-                  <p className="mt-2 text-[13px] font-medium">{m.nextStep}</p>
-                </div>
-              ))}
-            </>) : null}
-            <p className="mt-2 text-sm text-stone-500">{matchesNote || 'No live matches yet. As the Business Bridge, matches appear when both sides join: people who need what you offer, and people who can supply what you need. The team never invents people.'}</p>
+            <p className="mt-2 text-sm text-stone-500">{'Matches live in Suppliers and Customers tabs. ' + (matchesNote || 'No live matches yet. As the Business Bridge, matches appear when both sides join: people who need what you offer, and people who can supply what you need. The team never invents people.')}</p>
           </section>
 
           <section className="border-t border-[#191815]/10 px-5 py-4">
@@ -432,6 +505,7 @@ export default function Workspace({
             ))}
             <p className="mt-3 flex items-start gap-2 text-sm leading-relaxed text-stone-500"><CircleHelp size={16} className="mt-0.5 shrink-0" /> Every price check and decision is recorded. Simulated parts stay labelled simulated.</p>
           </section>
+          </>)}
         </aside>
       )}
     </div>

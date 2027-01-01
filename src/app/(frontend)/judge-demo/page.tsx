@@ -7,14 +7,12 @@ import TinyAsrVoice from '../tinyasr-voice'
 import Workspace from '../Workspace'
 import { deriveIntents } from '@/lib/intents'
 import { bridgeMatches, SEEDED_MATCHES_NOTE } from '@/lib/bridge-matches'
-import { EMPTY_KNOWLEDGE, ROLE_FOCUS, ROLES, inferRole, isProcurementRole, missingEssentials, missingKnowledge, parseJudgeStory, scaledQuotes, type JudgeKnowledge } from '@/lib/judge-knowledge'
+import { EMPTY_KNOWLEDGE, ROLE_FOCUS, ROLES, inferRole, isProcurementRole, missingEssentials, missingKnowledge, parseJudgeStory, seededQuotesFor, type JudgeKnowledge } from '@/lib/judge-knowledge'
 
 const STEPS = ['Language & name', 'Your role', 'Your aim', 'Your story', 'Location & clarify', 'Your focus', 'Confirm', 'Team at work', 'Dashboard']
 const AIMS = ['Save on buying', 'Sell more', 'Never run out of stock', 'Save time', 'Grow with records']
 
 export default function JudgeDemo() {
-  const [data, setData] = useState<any>(null)
-  const [error, setError] = useState('')
   const [lang, setLang] = useState<Lang>('en')
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState<1 | -1>(1)
@@ -32,10 +30,7 @@ export default function JudgeDemo() {
   const t = COPY[lang]
   const hi = lang === 'hi'
 
-  useEffect(() => {
-    fetch('/api/agent/judge-demo').then(async (r) => { if (!r.ok) throw Error('Demo unavailable'); setData(await r.json()) }).catch((e) => setError(e.message))
-    return () => timers.current.forEach(clearTimeout)
-  }, [])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
   useEffect(() => { window.scrollTo({ top: 0 }) }, [step])
 
   const set = (patch: Partial<JudgeKnowledge>) => { setK((p) => ({ ...p, ...patch })); setMissing([]) }
@@ -94,21 +89,21 @@ export default function JudgeDemo() {
     window.speechSynthesis.speak(u)
   }
 
-  // Onboarding never blocks on the demo API: generic simulated quotes are the fallback, scaled to the entered ceiling.
-  const demoData = data || { quotes: [{ supplier: 'Simulated quote with hidden charges', landedPaise: 1540, claimedLandedPaise: 1445 }, { supplier: 'Simulated solo quote', landedPaise: 1460 }, { supplier: 'Simulated pooled quote', landedPaise: 1390 }] }
-
   const procurement = isProcurementRole(k.businessType)
   const quantity = k.quantity ?? 0
   const ceiling = k.ceilingPaise ?? 0
-  const quotes = ceiling > 0 ? scaledQuotes<any>(demoData.quotes, ceiling) : []
-  const best = [...quotes].filter((q: any) => !q.blocked).sort((a: any, b: any) => a.landedPaise - b.landedPaise)[0] || { supplier: 'Simulated pooled quote', landedPaise: 0 }
-  const totalPaise = best.landedPaise * quantity
-  const savingPaise = Math.max(0, (ceiling - best.landedPaise) * quantity)
-  const pool = { founderCount: 5, totalUnits: quantity * 5 }
-  const trap = quotes.find((q: any) => q.blocked) || quotes[0]
-  const summary = hi
-    ? `${ownerName}, Aster ने ${rupees(trap?.landedPaise || 0)} वाला दाम आपकी ${rupees(ceiling)} सीमा से ऊपर होने पर रोका। Pool के साथ ${best.supplier} से ${rupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${whole(totalPaise)}, बचत ${whole(savingPaise)}।`
-    : `${ownerName}, Aster stopped ${trap?.supplier} at ${rupees(trap?.landedPaise || 0)}, above your ${rupees(ceiling)} limit. With the pool, ${best.supplier} gives ${rupees(best.landedPaise)} each. Total ${whole(totalPaise)}, you save ${whole(savingPaise)}.`
+  const quotes = procurement ? seededQuotesFor(k.item, ceiling) : []
+  const best = [...quotes].filter((q) => !q.blocked).sort((a, b) => a.landedPaise - b.landedPaise)[0] ?? null
+  const totalPaise = best ? best.landedPaise * quantity : 0
+  const savingPaise = best ? Math.max(0, (ceiling - best.landedPaise) * quantity) : 0
+  const canonicalJars = /\bjars?\b|जार/i.test(k.item)
+  const pool = canonicalJars && best ? { founderCount: 5, totalUnits: quantity * 5 } : undefined
+  const trap = quotes.find((q) => q.blocked) || null
+  const summary = !best
+    ? (hi ? `${ownerName}, इस व्यापार के लिए अभी कोई seeded या live दाम नहीं है। टीम कोई साथी या दाम नहीं बनाएगी।` : `${ownerName}, no seeded or live quote exists for this yet. The team will not invent partners or prices; Echo keeps looking and Pico can draft outreach for your yes.`)
+    : hi
+      ? `${ownerName}, ${trap ? `Aster ने ${rupees(trap.landedPaise)} वाला दाम आपकी ${rupees(ceiling)} सीमा से ऊपर होने पर रोका। ` : ''}${canonicalJars ? 'Pool के साथ ' : ''}${best.supplier} से ${rupees(best.landedPaise)} प्रति इकाई मिलेगा। कुल ${whole(totalPaise)}, बचत ${whole(savingPaise)}।`
+      : `${ownerName}, ${trap ? `Aster stopped ${trap.supplier} at ${rupees(trap.landedPaise)}, above your ${rupees(ceiling)} limit. ` : ''}${canonicalJars ? 'With the pool, ' : ''}${best.supplier} gives ${rupees(best.landedPaise)} each. Total ${whole(totalPaise)}, you save ${whole(savingPaise)}.`
   const roleTrace = (agent: string) => ({
     Kito: `${k.focus} for ${ownerName} in ${k.location}. Gets the work done, asks only for your yes.`,
     Echo: k.businessType === 'Marketplace' ? `Maps ${k.category} buyers and suppliers — the people you do not have yet. No one contacted without your yes.` : `Finds people and opportunities: where ${k.customers || 'your customers'} already look for ${k.products || k.category}.`,
@@ -119,11 +114,11 @@ export default function JudgeDemo() {
   } as Record<string, string>)[agent] || ''
   const traceDetail = (agent: string) => !procurement ? roleTrace(agent) : ({
     Kito: `${quantity.toLocaleString('en-IN')} × ${k.item}, ceiling ${rupees(ceiling)}, ${k.location} — confirmed by ${ownerName}.`,
-    Echo: `3 simulated model offers for ${k.item}, scaled to your ceiling. No real supplier contacted.`,
+    Echo: quotes.length ? `${quotes.length} stated seeded simulated offer${quotes.length > 1 ? 's' : ''} for ${k.item}. No real supplier contacted.` : `No seeded or live quote for ${k.item} yet. Nothing invented.`,
     Pico: `Counter draft from your ${rupees(ceiling)} ceiling only. Nothing sent without your approval.`,
-    Moss: `5 founders, ${(quantity * 5).toLocaleString('en-IN')} units pooled anonymously (simulated).`,
-    Aster: trap?.blocked ? `${trap.supplier} ${rupees(trap.landedPaise)} blocked above your ${rupees(ceiling)} ceiling.` : 'No quote above your ceiling.',
-    Tally: `Best safe simulated price ${rupees(best.landedPaise)} from ${best.supplier}; saving ${whole(savingPaise)}.`,
+    Moss: canonicalJars ? `5 founders, ${(quantity * 5).toLocaleString('en-IN')} units pooled anonymously (simulated canonical example).` : 'Connects compatible supply and demand when both sides join. No pool invented.',
+    Aster: trap ? `${trap.supplier} ${rupees(trap.landedPaise)} blocked above your ${rupees(ceiling)} ceiling.` : 'No hidden-charge quote to block.',
+    Tally: best ? `Best safe seeded price ${rupees(best.landedPaise)} from ${best.supplier}; saving ${whole(savingPaise)}.` : 'No price, total or saving claimed without a stated quote.',
   } as Record<string, string>)[agent] || ''
 
   const inputCls = 'mt-2 w-full rounded-full border border-[#191815]/25 bg-white px-6 py-4 text-[19px] font-semibold text-[#191815] outline-none placeholder:font-normal placeholder:text-stone-400 focus:border-[#fa4e23]'
@@ -159,14 +154,14 @@ export default function JudgeDemo() {
                 <h1 className="mt-5 !text-[clamp(44px,6vw,84px)]">{hi ? 'नमस्ते।' : 'Welcome.'}<br /><em>{hi ? 'पहले आपका नाम।' : 'First, your name.'}</em></h1>
                 <p className="mt-5 max-w-[26em] !text-[19px] text-stone-500">{hi ? 'यही असली ऑनबोर्डिंग है, बस लॉगिन नहीं। एक सवाल एक स्क्रीन पर।' : 'VyapaarSetu means Business Bridge: we sit between both sides, connecting supply with demand and helping you find potential customers and suppliers. Your personal agent does almost all the business work, and nothing moves without your yes.'}</p>
                 <div className="mt-7 flex flex-wrap gap-2" role="group" aria-label="Language">
-                  {[['en','English'],['hi','हिन्दी'],['mr','मराठी'],['ta','தமிழ்'],['te','తెలుగు'],['bn','বাংলা']].map(([code,label]) => (
+                  {[['en','English'],['hi','हिन्दी'],['mr','मराठी'],['gu','ગુજરાતી'],['ta','தமிழ்'],['te','తెలుగు'],['bn','বাংলা']].map(([code,label]) => (
                     <button key={code} type="button" className={chip(k.language === code)} onClick={() => { set({ language: code }); if (code === 'hi' || code === 'en') setLang(code as Lang) }}>{label}</button>
                   ))}
                 </div>
                 <input autoFocus value={ownerName} onChange={(e) => { setOwnerName(e.target.value); setExampleFilled(false) }} placeholder={hi ? 'आपका नाम' : 'Your name'} aria-label="Your name" className={inputCls} />
                 {exampleFilled
                   ? <p className="mt-5 rounded-[14px] bg-[#fa4e23]/10 px-4 py-3 text-[15px] font-semibold text-[#cd3912]">Example filled (Meera, tailor). Edit anything, or clear the name and use your own.</p>
-                  : <button type="button" onClick={fillExample} className="mt-5 block text-left"><span className="font-semibold underline underline-offset-4 hover:text-[#fa4e23]">Try an example instead</span><span className="block text-[14px] text-stone-500">Fills every answer with Meera the tailor. Your name stays yours until you tap this.</span></button>}
+                  : <button type="button" onClick={fillExample} className="mt-5 block text-left"><span className="font-semibold text-[#cd3912] hover:text-[#fa4e23]">Try an example instead</span><span className="block text-[14px] text-stone-500">Fills every answer with Meera the tailor. Your name stays yours until you tap this.</span></button>}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {TEAM.map((a, i) => (
@@ -210,6 +205,20 @@ export default function JudgeDemo() {
                 <TinyAsrVoice lang={lang} onTranscript={setStory} onFallback={() => setVoiceNote(hi ? 'ब्राउज़र आवाज़ यहाँ नहीं चलती — लिखकर बताइए।' : 'Browser voice is not used here — typing works.')} />
                 {voiceNote && <p className="mt-2 !text-[14px] text-stone-500">{voiceNote}</p>}
               </div>
+              {(parseJudgeStory(story).quantity !== null || parseJudgeStory(story).ceilingPaise !== null || k.quantity !== null || k.ceilingPaise !== null) && (
+                <div className="mt-6 rounded-[20px] bg-white p-5 ring-1 ring-[#191815]/10">
+                  <p className="font-semibold">Check the numbers we heard</p>
+                  <p className="mt-1 !text-[14px] text-stone-500">Edit either chip before continuing. Nothing is saved until you confirm.</p>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <label className="flex items-center gap-2 rounded-full bg-[#f3efe6] px-4 py-2 font-semibold">Quantity
+                      <input aria-label="Confirm quantity" type="number" min={0} value={k.quantity ?? parseJudgeStory(story).quantity ?? ''} onChange={(e) => set({ quantity: e.target.value ? Math.max(0, parseInt(e.target.value, 10) || 0) : 0 })} className="w-24 bg-transparent text-right outline-none" />
+                    </label>
+                    <label className="flex items-center gap-2 rounded-full bg-[#f3efe6] px-4 py-2 font-semibold">Max ₹ each
+                      <input aria-label="Confirm maximum price per unit" type="number" min={0} step="0.01" value={k.ceilingPaise !== null ? (k.ceilingPaise / 100) : parseJudgeStory(story).ceilingPaise ? (parseJudgeStory(story).ceilingPaise as number) / 100 : ''} onChange={(e) => set({ ceilingPaise: e.target.value ? Math.max(0, Math.round(parseFloat(e.target.value) * 100) || 0) : 0 })} className="w-24 bg-transparent text-right outline-none" />
+                    </label>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -252,7 +261,7 @@ export default function JudgeDemo() {
                 <label className={labelCls}>Location *<input value={k.location} onChange={(e) => set({ location: e.target.value })} placeholder="e.g. Bhopal" className={inputCls} /></label>
                 <label className={labelCls}>Language
                   <select value={k.language} onChange={(e) => set({ language: e.target.value })} className={inputCls}>
-                    <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option>
+                    <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option>
                     <option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="bn">বাংলা</option>
                   </select>
                 </label>
@@ -289,7 +298,7 @@ export default function JudgeDemo() {
                         : [['Service', k.products], ['Customers', k.customers], ['Current need / goal', k.item], ['Goal target', k.goalTarget]]),
                   ['Location', k.location], ['Language', k.language],
                 ].map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-8 border-b border-black/[0.07] py-3">
+                  <div key={label} className="flex justify-between gap-8 py-3">
                     <dt className="text-stone-500">{label}</dt>
                     <dd className="text-right font-semibold">{value ? <>{value} <span className="ml-2 rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-stone-500">You told us</span></> : <span className="text-[#cd3912]">Not told yet</span>}</dd>
                   </div>
@@ -303,7 +312,7 @@ export default function JudgeDemo() {
           {step === 7 && (
             <div className="rounded-[28px] bg-[#191815] p-[clamp(24px,4vw,48px)] text-[#f9f6f1]">
               <h2 className="!text-[clamp(34px,4.4vw,58px)] !text-[#f9f6f1]">{hi ? 'आपकी टीम काम पर' : 'Your team at work'}</h2>
-              <p className="mt-3 !text-[17px] !text-[#c9c6bf]">{procurement ? `${quantity.toLocaleString('en-IN')} × ${k.item}, under ${rupees(ceiling)}, ${k.location}. Simulated model quotes scaled to your ceiling — not live market prices.` : `${k.focus} · ${k.location}. Your team works from what you confirmed — no invented numbers.`}</p>
+              <p className="mt-3 !text-[17px] !text-[#c9c6bf]">{procurement ? `${quantity.toLocaleString('en-IN')} × ${k.item}, under ${rupees(ceiling)}, ${k.location}. Seeded simulated quotes only where a listing states a price — not live market prices.` : `${k.focus} · ${k.location}. Your team works from what you confirmed — no invented numbers.`}</p>
               {revealed === 0 && !worked && <button type="button" className="btn orange mt-7" onClick={run}>{t.run}</button>}
               <ol className="mt-7 grid gap-x-10 md:grid-cols-2">
                 {TEAM.slice(0, revealed).map((a, i) => (
@@ -325,10 +334,17 @@ export default function JudgeDemo() {
               )}
               {worked && procurement && (
                 <div className="mt-8 animate-[rise_0.5s_both]">
-                  <Quotes lang={lang} quotes={quotes} pool={pool} />
-                  <Decision lang={lang} savingPaise={savingPaise} totalPaise={totalPaise} unitPaise={best.landedPaise} summary={summary} onListen={() => listen(summary)}>
-                    <p className="mt-5 font-semibold">{ownerName}, your yes is needed in your dashboard next.</p>
-                  </Decision>
+                  {best ? (<>
+                    <Quotes lang={lang} quotes={quotes} pool={pool} />
+                    <Decision lang={lang} savingPaise={savingPaise} totalPaise={totalPaise} unitPaise={best.landedPaise} summary={summary} onListen={() => listen(summary)}>
+                      <p className="mt-5 font-semibold">{ownerName}, your yes is needed in your dashboard next.</p>
+                    </Decision>
+                  </>) : (
+                    <div className="rounded-[20px] bg-white/10 p-6">
+                      <p className="text-[20px] font-semibold">No seeded or live quote yet.</p>
+                      <p className="mt-2 !text-[#c9c6bf]">{summary}</p>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -341,20 +357,20 @@ export default function JudgeDemo() {
                 onDecide={(status) => setDecided(status === 'Approved' ? 'approved' : 'declined')}
                 knowledge={{ business: k.business, role: k.businessType, aim: k.aim, focus: k.focus, customers: k.customers, location: k.location, offer: k.businessType === 'Marketplace' ? k.category : k.products, need: k.item }}
                 intents={deriveIntents(k)} matches={bridgeMatches(k, ownerName.trim() || 'You')} matchesNote={SEEDED_MATCHES_NOTE}
-                moneyNote={procurement ? `Best safe price ${rupees(best.landedPaise)}, total ${whole(totalPaise)}, saving ${whole(savingPaise)}. Simulated example.` : k.businessType === 'Marketplace' ? `Fee model: ${k.feeModel}. No live transactions yet.` : k.businessType === 'Seller' ? `Target margin ${k.margin}, protected by Aster.` : 'No payments move without your yes. Records build as work completes.'}
-                initial={procurement ? [{ id: 'judge-deal', product: k.item, paise: ceiling, quantity, status: 'Review' }] : []} />
+                moneyNote={procurement && best ? `Best safe seeded price ${rupees(best.landedPaise)}, total ${whole(totalPaise)}, saving ${whole(savingPaise)}. Simulated example.` : procurement ? 'No seeded or live quote yet, so no price, total or saving is claimed.' : k.businessType === 'Marketplace' ? `Fee model: ${k.feeModel}. No live transactions yet.` : k.businessType === 'Seller' ? `Target margin ${k.margin}, protected by Aster.` : 'No payments move without your yes. Records build as work completes.'}
+                initial={procurement && best ? [{ id: 'judge-deal', product: k.item, paise: ceiling, offerPaise: best.landedPaise, quantity, status: 'Review' }] : []} />
               <div id="judge-team" className="mx-auto w-[91%] max-w-[1240px] scroll-mt-6 pb-4 text-left">
-              {decided && (
+              {decided && best && (
                 <p className="mt-5 flex items-center gap-2 font-semibold text-[#cd3912]">
                   <Check size={18} /> {decided === 'approved' ? `${t.poDone} · ${quantity.toLocaleString('en-IN')} × ${k.item} · ${best.supplier} · ${whole(totalPaise)}. ${t.poNote}` : t.rejected}
                 </p>
               )}
-              {procurement && (<div className="mt-8 grid gap-x-10 lg:grid-cols-2">
+              {procurement && best && (<div className="mt-8 grid gap-x-10 lg:grid-cols-2">
                 <details className="border-t border-[#191815]/15" open>
                   <summary className="!justify-start !py-4 !text-[17px] font-semibold">{hi ? 'टीम ने क्या देखा' : 'What the team saw'}</summary>
                   <div className="pb-5">
                     {quotes.map((q: any) => (
-                      <div key={q.supplier} className="flex justify-between gap-3 border-b border-black/[0.06] py-2.5">
+                      <div key={q.supplier} className="flex justify-between gap-3 py-2.5">
                         <span className="font-semibold">{q.supplier}</span>
                         <span className="text-[15px] text-stone-500">
                           {q.claimedLandedPaise && q.claimedLandedPaise !== q.landedPaise ? `${t.claimed} ${rupees(q.claimedLandedPaise)} → ${rupees(q.landedPaise)}` : rupees(q.landedPaise)}

@@ -4,6 +4,7 @@ import { ArrowUp, MessageCircle, X } from 'lucide-react'
 import Mascot from './Mascot'
 import { agents } from './agents'
 import { type Item, money, offer, saving } from './math'
+import { seededQuotesFor } from '@/lib/judge-knowledge'
 import { routeSpecialists, boundChatLog } from '@/lib/task-routing'
 const exampleItem = { quantity: 500, product: 'cotton fabric', paise: 12000 }
 const prompts = [
@@ -17,8 +18,8 @@ const prompts = [
 function answer(q: string, i: number, item: Item) {
   const { quantity: n, paise: max, product } = item,
     unit = offer(item),
-    standard = Math.round(max * 0.98),
-    freight = Math.round((max * 154) / 150)
+    quotes = seededQuotesFor(product, max),
+    blocked = quotes.find((q) => q.blocked)
   const guide: [RegExp, string][] = [
     [
       /approv|declin|reject|decid|buy it|real order|payment|place order/i,
@@ -34,7 +35,7 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /pool|together|bulk|separate/i,
-      `Moss combines compatible supply or demand for scale, with separate invoices and identities. In this simulated example it saves ${money((standard - unit) * n)} against buying alone. No live matches exist until real people join.`,
+      unit === null ? 'Moss connects compatible supply and demand for scale, with separate invoices and identities. No seeded or live quote exists for this yet, so no saving is claimed.' : `Moss connects compatible supply and demand for scale, with separate invoices and identities. The seeded simulated price is ${money(unit)} each. No live matches exist until real people join.`,
     ],
     [
       /fee|hidden|freight|tax|gst|delivery|shipping|guard|risk/i,
@@ -42,15 +43,15 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /negotiat|lower|cheaper|bargain|discount/i,
-      `The pooled rate is ${money(unit)} per unit. For a better deal, ask for volume tiers or flexible delivery and compare totals including freight. I can’t renegotiate simulated offers.`,
+      unit === null ? 'No seeded or live quote exists for this yet, so I will not invent a rate. Pico can draft outreach asking for volume tiers and full landed cost.' : `The seeded simulated rate is ${money(unit)} per unit. For a better deal, ask for volume tiers or flexible delivery and compare totals including freight. I can’t renegotiate simulated offers.`,
     ],
     [
       /compare|alternative|best option|which one/i,
-      `Echo compares simulated options for ${product} on full cost: the pooled option is lowest at ${money(unit)} each, a solo option is ${money(standard)}, and anything over your limit with hidden charges is blocked by Aster.`,
+      unit === null ? `Echo found no seeded or live quote for ${product} under your limit yet. Nothing was invented; the team keeps looking and can draft outreach for your yes.` : `Echo compares stated seeded options for ${product} on full cost: best safe is ${money(unit)} each${blocked ? `, and ${blocked.supplier} at ${money(blocked.landedPaise)} is blocked by Aster` : ''}.`,
     ],
     [
       /sav|math|total|budget|cost|price|how much/i,
-      `${n} × ${money(unit)} = ${money(n * unit)}. Your ceiling is ${money(n * max)}, so the difference is ${money(saving(item))} before platform charges.`,
+      unit === null ? `Your ceiling is ${money(n * max)} for ${n.toLocaleString('en-IN')} units. No seeded or live quote exists yet, so no total or saving is claimed.` : `${n} × ${money(unit)} = ${money(n * unit)}. Your ceiling is ${money(n * max)}, so the difference is ${money(saving(item))} before platform charges.`,
     ],
     [
       /pricing|subscription|plan/i,
@@ -78,7 +79,7 @@ function answer(q: string, i: number, item: Item) {
     ],
     [
       /language|hindi|voice|speak|marathi|tamil|telugu|bengali/i,
-      'Voice works on your device with TinyASR packs for Hindi, Marathi, Tamil, Telugu and Bengali, so audio does not leave your phone. Interface copy is Hindi and English today.',
+      'Voice works on your device with TinyASR packs for English, Hindi, Marathi, Gujarati, Tamil, Telugu and Bengali, so audio does not leave your phone. Interface copy is Hindi and English today.',
     ],
     [
       /data|privacy|saved|export|delete/i,

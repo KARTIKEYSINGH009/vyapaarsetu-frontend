@@ -340,7 +340,7 @@ export function Quotes({ lang, quotes, pool }: { lang: Lang; quotes: Quote[]; po
               </span>
             )}
           </div>
-          <div className={`mt-3 text-[clamp(38px,3.6vw,54px)] font-[620] leading-none tracking-[-0.06em] ${q.blocked ? 'text-[#c9c6bf] line-through decoration-[#fa4e23] decoration-[3px]' : q.pooledOnly ? 'text-[#fa4e23]' : ''}`}>
+          <div className={`mt-3 text-[clamp(38px,3.6vw,54px)] font-[620] leading-none tracking-[-0.06em] ${q.blocked ? 'text-[#c9c6bf]' : q.pooledOnly ? 'text-[#fa4e23]' : ''}`}>
             {rupees(q.landedPaise)}
           </div>
           <p className="mt-3 !text-[15px] !text-[#c9c6bf]">
@@ -363,7 +363,7 @@ export function Quotes({ lang, quotes, pool }: { lang: Lang; quotes: Quote[]; po
 export function TraceList({ lang, trace }: { lang: Lang; trace: Trace[] }) {
   const t = COPY[lang]
   return (
-    <details className="group mt-10 border-b-0">
+    <details className="group mt-10">
       <summary className="!justify-start gap-3 !py-4 !text-[17px] text-[#c9c6bf] hover:text-white">
         {t.how}
         <span className="transition group-open:rotate-90">›</span>

@@ -9,6 +9,27 @@ import type { JudgeKnowledge } from './judge-knowledge'
  * budget when both sides state one), then a weighted score with reasons.
  * Deterministic code only; no LLM invents a match or a number.
  */
+export type BridgeSide = 'supply' | 'demand'
+export type BridgeListing = {
+  id: string
+  workspaceId: string | null
+  side: BridgeSide
+  ownerName: string
+  title: string
+  category: string
+  description: string
+  keywords: string[]
+  quantity: number | null
+  minQuantity: number | null
+  unit: string
+  unitPaise: number | null
+  location: string
+  remote: boolean
+  language: string
+  simulated: boolean
+  status: string
+}
+
 export type SeededCounterparty = {
   id: string
   name: string
@@ -47,6 +68,9 @@ export type BridgeMatch = {
   supplierView: string
   customerView: string
   nextStep: string
+  side: BridgeSide
+  unitPaise: number | null
+  location: string
 }
 
 const tokens = (s: string) => new Set(s.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2))
@@ -101,9 +125,126 @@ export function bridgeMatches(k: JudgeKnowledge, ownerName: string): BridgeMatch
         ? `${c.name} need ${c.offersOrNeeds.toLowerCase()}; ${ownerName} can serve them.`
         : `${ownerName} needs ${ownerNeed}; ${c.name.toLowerCase()} can supply it.`,
       nextStep: 'Seeded example only. Pico can draft an introduction for your yes; nothing is sent.',
+      side: c.side,
+      unitPaise: c.unitPaise,
+      location: c.location,
     })
   }
   return matches.sort((a, b) => b.score - a.score).slice(0, 3)
 }
 
 export const SEEDED_MATCHES_NOTE = 'Seeded/simulated counterparties across trades, shown to prove the bridge. No real people, no one contacted. Live matches begin when real owners join both sides.'
+
+
+export const SEEDED_LISTINGS: BridgeListing[] = SEEDED_CATALOG.map((c) => ({
+  id: c.id,
+  workspaceId: null,
+  side: c.side,
+  ownerName: c.name,
+  title: c.offersOrNeeds,
+  category: c.trade,
+  description: `${c.offersOrNeeds}. Seeded/simulated counterparty for the Business Bridge demo; not a real person and never contacted.`,
+  keywords: c.keywords,
+  quantity: null,
+  minQuantity: null,
+  unit: c.id === 'seed-fabric-supplier' || c.id === 'seed-tailor-demand' ? 'metre' : 'unit',
+  unitPaise: c.unitPaise,
+  location: c.location,
+  remote: c.remote,
+  language: c.language,
+  simulated: true,
+  status: 'open',
+}))
+
+export type ListingMatch = {
+  id: string
+  needListingId: string
+  offerListingId: string
+  score: number
+  reasons: string[]
+  simulated: boolean
+  supplierView: string
+  customerView: string
+  counterparty: BridgeListing
+}
+
+const norm = (s: string) => s.trim().toLowerCase()
+const listingTokens = (l: BridgeListing) => new Set([
+  ...l.keywords.map(norm),
+  ...tokens(`${l.category} ${l.title} ${l.description}`),
+])
+
+/**
+ * Two-sided Business Bridge matching. Hard filters first, then weighted
+ * score with printed reasons. A match is one row readable from both sides:
+ * supplier view for the demand owner, customer view for the supply owner.
+ * No category overlap, wrong side, incompatible place/unit/quantity/price
+ * means no match. Unknown facts never become invented partners or quotes.
+ */
+export function matchListings(source: BridgeListing, candidates: BridgeListing[]): ListingMatch[] {
+  if (source.status !== 'open') return []
+  const sourceTokens = listingTokens(source)
+  const out: ListingMatch[] = []
+  for (const c of candidates) {
+    if (c.id === source.id || c.status !== 'open' || c.side === source.side) continue
+    if (source.workspaceId && c.workspaceId && source.workspaceId === c.workspaceId) continue
+    const overlap = [...listingTokens(c)].filter((w) => sourceTokens.has(w))
+    if (!overlap.length) continue
+    const samePlace = Boolean(norm(source.location)) && norm(source.location) === norm(c.location)
+    if (!samePlace && !source.remote && !c.remote) continue
+    if (source.unit && c.unit && norm(source.unit) !== norm(c.unit)) continue
+    const need = source.side === 'demand' ? source : c
+    const offer = source.side === 'supply' ? source : c
+    if (need.quantity !== null && offer.minQuantity !== null && need.quantity < offer.minQuantity) continue
+    if (offer.quantity !== null && need.quantity !== null && offer.quantity < need.quantity) continue
+    if (need.unitPaise !== null && offer.unitPaise !== null && offer.unitPaise > need.unitPaise) continue
+
+    let score = 0
+    const reasons: string[] = []
+    const categoryPoints = Math.min(40, overlap.length * 16)
+    score += categoryPoints
+    reasons.push(`Category overlap: ${overlap.slice(0, 4).join(', ')} (+${categoryPoints})`)
+    if (samePlace) { score += 25; reasons.push(`Same place: ${c.location} (+25)`) }
+    else { score += 12; reasons.push('Remote bridge possible (+12)') }
+    if (need.unitPaise !== null && offer.unitPaise !== null) {
+      score += 20; reasons.push('Stated price inside stated ceiling (+20)')
+    } else {
+      score += 8; reasons.push('Price not stated on both sides, team asks before quoting (+8)')
+    }
+    if (source.language && c.language && norm(source.language) === norm(c.language)) {
+      score += 15; reasons.push('Same language (+15)')
+    }
+    if (need.quantity !== null && (offer.quantity !== null || offer.minQuantity !== null)) {
+      reasons.push('Quantity fits stated limits')
+    }
+    out.push({
+      id: `${need.id}__${offer.id}`,
+      needListingId: need.id,
+      offerListingId: offer.id,
+      score,
+      reasons,
+      simulated: source.simulated || c.simulated,
+      supplierView: `${offer.ownerName} can supply ${offer.title.toLowerCase()} to ${need.ownerName}.`,
+      customerView: `${need.ownerName} needs ${need.title.toLowerCase()}; ${offer.ownerName} is a potential supplier/customer bridge.`,
+      counterparty: c,
+    })
+  }
+  return out.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+}
+
+export function seededPricedSupply(itemLabel: string, ceilingPaise: number): BridgeListing | null {
+  const wanted = tokens(itemLabel)
+  const found = SEEDED_LISTINGS.filter((l) =>
+    l.side === 'supply' && l.unitPaise !== null && l.unitPaise <= ceilingPaise &&
+    l.keywords.some((k) => wanted.has(norm(k))),
+  ).sort((a, b) => (a.unitPaise ?? 0) - (b.unitPaise ?? 0))
+  return found[0] ?? null
+}
+
+export const JOB_BACKOFF_SECONDS = [30, 120, 600] as const
+export function nextJobDelaySeconds(attempt: number): number | null {
+  return JOB_BACKOFF_SECONDS[attempt] ?? null
+}
+export function jobIdempotencyKey(type: string, workspaceId: string, listingId: string): string {
+  return `${type}:${workspaceId}:${listingId}`
+}

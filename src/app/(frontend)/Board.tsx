@@ -6,6 +6,7 @@ import Chat from './Chat'
 import Theme from './Theme'
 import { agents } from './agents'
 import { offer, money, saving } from './math'
+import { seededQuotesFor } from '@/lib/judge-knowledge'
 import { Brand } from './Home'
 import { request } from './request'
 import Mascot from './Mascot'
@@ -243,7 +244,7 @@ export default function Board({
           : ''
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 px-[5%] py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-[5%] py-5">
         <Brand />
         <div className="flex flex-wrap items-center gap-3">
           <LangToggle lang={lang} setLang={setLang} />
@@ -308,12 +309,12 @@ export default function Board({
                 <Plus size={19} /> {t.newRequest}
               </button>
               {!sample && (
-                <a href="/judge-demo" className="font-semibold underline underline-offset-4 hover:text-[#fa4e23]">
+                <a href="/judge-demo" className="font-semibold text-[#cd3912] hover:text-[#fa4e23]">
                   {t.judge}
                 </a>
               )}
             </div>
-            <details className="mt-10 border-b-0 border-t border-[#191815]/15 pt-2">
+            <details className="mt-10 border-t border-[#191815]/15 pt-2">
               <summary className="!justify-start gap-3 !py-4 !text-[17px] font-semibold hover:text-[#fa4e23]">
                 {t.speakTitle} <span aria-hidden>›</span>
               </summary>
@@ -387,16 +388,18 @@ export default function Board({
                       {r.product}
                     </div>
                     <div className="mt-2 text-[16px] text-[#56544f]">
-                      {r.quantity.toLocaleString('en-IN')} {t.units} · {rupees(offer(r))} {t.each} · {t.total}{' '}
-                      <strong className="text-[#191815]">{money(offer(r) * r.quantity)}</strong> · {t.youSave}{' '}
-                      <strong className="text-[#fa4e23]">{money(saving(r))}</strong>
+                      {offer(r) === null
+                        ? `${r.quantity.toLocaleString('en-IN')} ${t.units} · max ${rupees(r.paise)} ${t.each} · no seeded or live quote yet`
+                        : <>{r.quantity.toLocaleString('en-IN')} {t.units} · {rupees(offer(r) as number)} {t.each} · {t.total}{' '}
+                          <strong className="text-[#191815]">{money((offer(r) as number) * r.quantity)}</strong> · {t.youSave}{' '}
+                          <strong className="text-[#fa4e23]">{money(saving(r))}</strong></>}
                     </div>
                   </div>
                   <span className="flex flex-wrap gap-2 justify-self-start sm:justify-self-end">
                     <VsPillButton tone="outline" onClick={() => show(r.id)}>
                       {t.review}
                     </VsPillButton>
-                    <VsPillButton tone="accent" disabled={busy} onClick={() => decideRow(r, 'Approved')}>
+                    <VsPillButton tone="accent" disabled={busy || offer(r) === null} onClick={() => decideRow(r, 'Approved')}>
                       {hi ? 'हाँ' : 'Yes'} ✓
                     </VsPillButton>
                   </span>
@@ -432,10 +435,10 @@ export default function Board({
                         {r.product}
                       </span>
                       <span className="block text-[15px] text-[#56544f]">
-                        {r.quantity.toLocaleString('en-IN')} {t.units} · {rupees(offer(r))} {t.each}
+                        {r.quantity.toLocaleString('en-IN')} {t.units} · {offer(r) === null ? `max ${rupees(r.paise)} ${t.each} · no quote yet` : `${rupees(offer(r) as number)} ${t.each}`}
                       </span>
                     </span>
-                    <strong className="hidden shrink-0 text-[18px] sm:block">{money(offer(r) * r.quantity)}</strong>
+                    <strong className="hidden shrink-0 text-[18px] sm:block">{offer(r) === null ? '—' : money((offer(r) as number) * r.quantity)}</strong>
                     {statusPill(r.status)}
                     <ChevronRight size={17} className="shrink-0" />
                   </button>
@@ -457,7 +460,7 @@ export default function Board({
 
         <p className="!text-[15px] border-t border-[#191815]/20 py-8">
           {pending.length ? t.reminderWaiting(pending.length) : t.reminderNone} {t.auditNote}{' '}
-          <a href={talkHref || (sample ? '/judge-demo' : '/agent-flow')} className="font-semibold text-[#191815] underline underline-offset-4 hover:text-[#fa4e23]">
+          <a href={talkHref || (sample ? '/judge-demo' : '/agent-flow')} className="font-semibold text-[#cd3912] hover:text-[#fa4e23]">
             {t.openTeam} →
           </a>
         </p>
@@ -531,26 +534,24 @@ export default function Board({
                 {row.quantity.toLocaleString('en-IN')} {t.units} · {money(row.paise)} {t.maxEach}
               </p>
               <div className="my-5 space-y-4 rounded-2xl bg-white p-5">
-                {[
-                  ['Simulated quote, hidden charges', Math.round((row.paise * 154) / 150), t.overBudget],
-                  ['Simulated solo quote', Math.round(row.paise * 0.98), t.standard],
-                  ['Simulated pooled quote', offer(row), t.pooled],
-                ].map(([label, price, note]) => (
-                  <div className="flex justify-between gap-2" key={label}>
+                {seededQuotesFor(row.product, row.paise).length ? seededQuotesFor(row.product, row.paise).map((q) => (
+                  <div className="flex justify-between gap-2" key={q.supplier}>
                     <div>
-                      <b>{label}</b>
-                      <div className="text-sm text-stone-500">{note}</div>
+                      <b>{q.supplier}</b>
+                      <div className="text-sm text-stone-500">{q.blocked ? t.overBudget : q.pooledOnly ? t.pooled : t.standard} · {q.region}</div>
                     </div>
-                    <strong>{money(Number(price))}</strong>
+                    <strong>{money(q.landedPaise)}</strong>
                   </div>
-                ))}
+                )) : <p className="font-medium">No seeded or live quote exists for this yet. VyapaarSetu will not invent partners or prices.</p>}
               </div>
+              {offer(row) !== null && (<>
               <div className="flex justify-between text-xl font-semibold">
-                {t.pooledTotal} <span>{money(offer(row) * row.quantity)}</span>
+                {t.pooledTotal} <span>{money((offer(row) as number) * row.quantity)}</span>
               </div>
               <div className="mt-2 font-medium text-emerald-800">
                 {t.savingsBudget}: {money(saving(row))}
               </div>
+              </>)}
               <p className="!text-sm my-4">{t.noOrder}</p>
               <div className="mb-5">
                 <Chat key={row.id} index={2} item={row} />
@@ -560,7 +561,7 @@ export default function Board({
                   <button disabled={busy} className="btn outlineBtn flex-1" onClick={() => decide('Declined')}>
                     {t.decline}
                   </button>
-                  <button disabled={busy} className="btn black flex-1" onClick={() => decide('Approved')}>
+                  <button disabled={busy || offer(row) === null} className="btn black flex-1 disabled:opacity-35" onClick={() => decide('Approved')}>
                     {t.approve} <Check size={18} />
                   </button>
                 </div>

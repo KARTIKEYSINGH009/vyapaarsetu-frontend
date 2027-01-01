@@ -10,10 +10,12 @@ import type { Lang } from './agent-ui'
 const BASE = 'https://raw.githubusercontent.com/KARTIKEYSINGH009/tinyasr/main'
 const CACHE = 'vyapaarsetu-tinyasr-v1'
 
-export type VoiceLang = 'hi' | 'mr' | 'ta' | 'te' | 'bn'
+export type VoiceLang = 'en' | 'hi' | 'mr' | 'gu' | 'ta' | 'te' | 'bn'
 export const VOICE_PACKS: Record<VoiceLang, { label: string; file: string; code: string; mb: number; tag: string }> = {
+  en: { label: 'English', file: 'en-ru-uk.tzf', code: 'en', mb: 34, tag: 'en-IN' },
   hi: { label: 'हिन्दी', file: 'hi-mr-ur.tzf', code: 'hi', mb: 32, tag: 'hi-IN' },
   mr: { label: 'मराठी', file: 'hi-mr-ur.tzf', code: 'mr', mb: 32, tag: 'mr-IN' },
+  gu: { label: 'ગુજરાતી', file: 'gu-bn-pa-si-or-as.tzf', code: 'gu', mb: 35, tag: 'gu-IN' },
   ta: { label: 'தமிழ்', file: 'ta-te-kn-ml.tzf', code: 'ta', mb: 37, tag: 'ta-IN' },
   te: { label: 'తెలుగు', file: 'ta-te-kn-ml.tzf', code: 'te', mb: 37, tag: 'te-IN' },
   bn: { label: 'বাংলা', file: 'bn.tzf', code: 'bn', mb: 34, tag: 'bn-IN' },
@@ -97,7 +99,7 @@ export default function TinyAsrVoice({
   onTranscript: (text: string) => void
   onFallback: (tag: string) => void
 }) {
-  const [voiceLang, setVoiceLang] = useState<VoiceLang>('hi')
+  const [voiceLang, setVoiceLang] = useState<VoiceLang>(lang === 'hi' ? 'hi' : 'en')
   const [phase, setPhase] = useState<Phase>('idle')
   const [pct, setPct] = useState(0)
   const [note, setNote] = useState('')
@@ -255,7 +257,7 @@ registerProcessor("vyapaar-p",P)`
       {phase === 'error' && (
         <p className="mt-2 !text-[14px] text-red-700" role="alert">
           {hi ? 'डिवाइस आवाज़ नहीं चली।' : 'On-device voice could not start.'} {note}{' '}
-          <button type="button" className="font-semibold underline" onClick={() => { setPhase('idle'); onFallback(pack.tag) }}>
+          <button type="button" className="rounded-full bg-[#fa4e23]/10 px-3 py-1 font-semibold text-[#cd3912] hover:bg-[#fa4e23]/20" onClick={() => { setPhase('idle'); onFallback(pack.tag) }}>
             {hi ? 'ब्राउज़र आवाज़ इस्तेमाल करें' : 'Use browser voice instead'}
           </button>
         </p>

@@ -1,3 +1,5 @@
+import { SEEDED_LISTINGS } from './bridge-matches'
+
 export type JudgeKnowledge = {
   business: string
   item: string
@@ -48,7 +50,7 @@ export function parseJudgeStory(text: string): JudgeKnowledge {
 
   const locMatch = raw.match(/\b(?:based in|located in|from|in)\s+([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)(?:,|\.|$)/)
   const location = locMatch && !/^(?:Demand|Packaging|Raw|Transaction|Regional)$/.test(locMatch[1]) ? locMatch[1] : ''
-  const language = /[\u0900-\u097F]/.test(raw) ? 'hi' : /[\u0B80-\u0BFF]/.test(raw) ? 'ta' : /[\u0C00-\u0C7F]/.test(raw) ? 'te' : /[\u0980-\u09FF]/.test(raw) ? 'bn' : 'en'
+  const language = /[\u0A80-\u0AFF]/.test(raw) ? 'gu' : /[\u0900-\u097F]/.test(raw) ? 'hi' : /[\u0B80-\u0BFF]/.test(raw) ? 'ta' : /[\u0C00-\u0C7F]/.test(raw) ? 'te' : /[\u0980-\u09FF]/.test(raw) ? 'bn' : 'en'
   return {
     business,
     item,
@@ -95,19 +97,42 @@ export function missingEssentials(k: JudgeKnowledge): string[] {
   return missingKnowledge({ ...k, aim: k.aim || 'x', business: k.business || 'x', focus: k.focus || 'x' }, 'x')
 }
 
-/** Simulated model quotes scaled proportionally to the entered ceiling.
- *  Canonical ceiling ₹15.00 reproduces ₹15.40 / ₹14.60 / ₹13.90 exactly. */
-export function scaledQuotes<T extends { landedPaise: number; claimedLandedPaise?: number | null }>(quotes: T[], ceilingPaise: number): (T & { blocked: boolean })[] {
-  const ratio = ceilingPaise / 1500
-  return quotes.map((q) => {
-    const landedPaise = Math.max(1, Math.round(q.landedPaise * ratio))
-    return {
-      ...q,
-      landedPaise,
-      claimedLandedPaise: q.claimedLandedPaise ? Math.max(1, Math.round(q.claimedLandedPaise * ratio)) : q.claimedLandedPaise,
-      blocked: landedPaise > ceilingPaise,
-    }
-  })
+export type SeededQuote = {
+  supplier: string
+  landedPaise: number
+  claimedLandedPaise: number | null
+  blocked: boolean
+  pooledOnly: boolean
+  simulated: true
+  region: string
+}
+
+/**
+ * Quotes come only from a stated seeded listing or the explicit canonical
+ * jars example. Nothing is ratio-cloned from the owner's ceiling: an
+ * unseeded trade returns no quote, honestly.
+ */
+export function seededQuotesFor(item: string, ceilingPaise: number): SeededQuote[] {
+  if (!item.trim() || ceilingPaise <= 0) return []
+  if (/\bjars?\b|जार/i.test(item)) {
+    return [
+      { supplier: 'PackPro (SIMULATED)', landedPaise: 1390, claimedLandedPaise: 1390, blocked: 1390 > ceilingPaise, pooledOnly: true, simulated: true, region: 'Indore' },
+      { supplier: 'JarWala (SIMULATED)', landedPaise: 1460, claimedLandedPaise: 1460, blocked: 1460 > ceilingPaise, pooledOnly: false, simulated: true, region: 'Bhopal' },
+      { supplier: 'Shree Packaging (SIMULATED)', landedPaise: 1540, claimedLandedPaise: 1445, blocked: 1540 > ceilingPaise, pooledOnly: false, simulated: true, region: 'Ujjain' },
+    ]
+  }
+  const wanted = new Set(item.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2))
+  return SEEDED_LISTINGS
+    .filter((l) => l.side === 'supply' && l.unitPaise !== null && l.unitPaise <= ceilingPaise && l.keywords.some((k) => wanted.has(k)))
+    .map((l) => ({
+      supplier: `${l.ownerName} (SIMULATED)`,
+      landedPaise: l.unitPaise as number,
+      claimedLandedPaise: l.unitPaise,
+      blocked: false,
+      pooledOnly: false,
+      simulated: true as const,
+      region: l.location,
+    }))
 }
 
 export const ROLES = ['Marketplace', 'Manufacturer', 'Seller', 'Trader / distributor', 'Service provider'] as const

@@ -1,4 +1,4 @@
-export type LangCode = 'hi' | 'en' | 'mr' | 'ta' | 'te' | 'bn';
+export type LangCode = 'hi' | 'en' | 'mr' | 'gu' | 'ta' | 'te' | 'bn';
 
 export interface RegionalPack {
   code: LangCode;
@@ -41,6 +41,16 @@ export const REGIONAL_PACKS: Record<LangCode, RegionalPack> = {
     rejectLabel: 'नाकारा',
     guardBlockedPrefix: 'गार्डने थांबवले',
     simulatedNotice: 'सर्व पुरवठादार डेमोसाठी SIMULATED आहेत',
+  },
+  gu: {
+    code: 'gu',
+    label: 'ગુજરાતી',
+    speechTag: 'gu-IN',
+    sunoLabel: 'સાંભળો (અવાજમાં)',
+    approveLabel: 'મંજૂરી આપો',
+    rejectLabel: 'નકારો',
+    guardBlockedPrefix: 'Aster એ અટકાવ્યું',
+    simulatedNotice: 'બધા સપ્લાયર ડેમો માટે SIMULATED છે',
   },
   ta: {
     code: 'ta',
