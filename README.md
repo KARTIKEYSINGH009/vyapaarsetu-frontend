@@ -75,9 +75,8 @@ idempotent auto-init and seed on first API call. Auth is one system:
 HttpOnly session cookie, workspaces, RBAC, tenant-scoped queries,
 rate limits, hash-chained audit log.
 
-The zip UI's Payload backend ran on Figma Cloud and cannot run on
-Vercel; its collections are mapped to this backend. See
-`docs/BACKEND-MAPPING.md`.
+See `docs/BACKEND-MAPPING.md` for the backend map and
+`docs/RELEASE-CHECKS.md` before any release.
 
 Binary assets (mascot webp images and Kartikey's original film) live in
 the `vyapaarsetu-frontend` repository `public/` folder; the film route

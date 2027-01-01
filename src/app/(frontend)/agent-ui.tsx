@@ -162,7 +162,7 @@ export function Shell({
 }) {
   useEffect(() => { document.documentElement.lang = lang === 'hi' ? 'hi' : 'en' }, [lang])
   const cls = lang === 'hi' ? "[font-family:'Noto_Sans_Devanagari_Variable','DM_Sans_Variable',sans-serif] [&_em]:[font-family:'Noto_Sans_Devanagari_Variable',sans-serif] [&_em]:not-italic [&_h1]:tracking-normal [&_h2]:tracking-normal" : ''
-  // bare: the child brings its own header (exact Board dashboard) — no outer
+  // bare: the child brings its own header (workspace) — no outer
   // VyapaarSetu header/footer or width wrapper, so headers never duplicate.
   if (bare) return <main id="main" lang={lang === 'hi' ? 'hi' : 'en'} className={cls}>{children}</main>
   return (

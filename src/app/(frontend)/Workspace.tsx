@@ -1,5 +1,6 @@
 'use client'
 /**
+ * Dhyey Board shell adapted: labelled rail, sidebar, right panels.
  * Chat-first personal-agent workspace. Signed-in dashboard and judge
  * dashboard render this exact component; judge mode is local state only
  * (no Neon writes), signed-in chats persist via /api/agent/chats.
@@ -353,6 +354,9 @@ export default function Workspace({
           <div className="min-w-0 flex-1">
             <p className="whitespace-nowrap text-[17px] font-semibold tracking-tight">{agents[agent][0]} <span className="ml-1 hidden text-sm font-medium text-stone-500 sm:inline">{agents[agent][1]}</span></p>
           </div>
+          <button aria-label={active.pinned ? 'Unpin this chat' : 'Pin this chat'} title={active.pinned ? 'Unpin chat' : 'Pin chat'} aria-pressed={active.pinned}
+            onClick={() => { const next = { ...active, pinned: !active.pinned }; setThreads((ts) => ts.map((t) => (t.id === active.id ? next : t))); persist(next) }}
+            className={`grid size-10 shrink-0 place-items-center rounded-xl hover:bg-[#f3efe6] ${active.pinned ? 'text-[#c93412]' : 'text-stone-500'}`}><Pin size={18} /></button>
           <Theme />
           <button aria-label="Toggle activity panel" title="Needs your yes and business details"
             onClick={() => setPanel(!panel)} className="relative flex h-10 items-center gap-2 rounded-xl px-3 font-medium text-stone-500 hover:bg-[#f3efe6] hover:text-[#191815]">
@@ -364,14 +368,15 @@ export default function Workspace({
         <div ref={feed} role="log" aria-live="polite" className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           <div className="mx-auto flex max-w-[860px] flex-col gap-5">
             {active.turns.length === 0 && (
-              <div className="pt-10 sm:pt-20">
-                <h1 className="!text-[28px] !font-semibold !leading-snug !tracking-tight">Hello, {firstName}.</h1>
-                <p className="mt-3 max-w-[32em] text-[17px] leading-relaxed text-stone-500">
+              <div className="flex flex-col items-center pt-8 text-center sm:pt-14">
+                <span className="w-36 shrink-0 sm:w-44"><Mascot index={agent} /></span>
+                <h1 className="mt-4 !text-[34px] !font-semibold !leading-tight !tracking-tight sm:!text-[44px]">Hi {firstName}, what’s on your list?</h1>
+                <p className="mt-3 max-w-[36em] text-[17px] leading-relaxed text-stone-500">
                   {knownMemory.length
                     ? `Your team knows ${knowledge.business || knowledge.offer || 'your business'}${knowledge.location ? ` in ${knowledge.location}` : ''}. ${knowledge.aim ? `Aim: ${knowledge.aim}.` : ''} Ask for anything your business needs.`
                     : 'Tell your team about your business once, then ask for anything it needs. Any business works.'}
                 </p>
-                <div className="mt-6 flex flex-wrap gap-2">
+                <div className="mt-6 flex flex-wrap justify-center gap-2">
                   {suggestions.map((s) => (
                     <button key={s} onClick={() => send(s)} className="rounded-full border border-[#191815]/12 bg-white px-4 py-2 text-[15px] text-stone-600 transition hover:border-[#191815]/35 hover:text-[#191815]">{s}</button>
                   ))}

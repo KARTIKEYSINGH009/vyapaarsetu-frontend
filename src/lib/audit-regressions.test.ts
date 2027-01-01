@@ -54,11 +54,14 @@ test('final sweep: clean agents only, no cutout asset references', () => {
 
 test('landing hero: intact team group, not separated individual layout', () => {
   const hero = readFileSync('src/app/(frontend)/HeroTeam.tsx', 'utf8')
-  assert.match(hero, /\/team-intact\.webp/)
+  assert.match(hero, /\/team-original-sticked-v3\.webp/)
   assert.doesNotMatch(hero, /agents-v2|crewMember|layers\.map/)
   const css = readFileSync('src/app/(frontend)/styles.css', 'utf8')
   assert.match(css, /\.heroTeamIntact/)
   assert.match(css, /heroTeamFloat/)
+  assert.match(hero, /heroTeamChip/)
+  assert.match(css, /data-active=.true./)
+  assert.match(css, /prefers-reduced-motion:reduce/)
 })
 
 test('final sweep: legacy mutations retired, auth action pages exist', () => {

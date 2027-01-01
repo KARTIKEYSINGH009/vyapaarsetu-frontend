@@ -10,7 +10,6 @@ const surfaces = [
   "src/app/(frontend)/Home.tsx",
   "src/app/(frontend)/agents.ts",
   "src/app/(frontend)/Chat.tsx",
-  "src/app/(frontend)/Board.tsx",
   "src/app/(frontend)/Workspace.tsx",
   "src/app/(frontend)/judge-demo/page.tsx",
   "src/app/(frontend)/agent-flow/page.tsx",
