@@ -44,23 +44,19 @@ test("exact ZIP UI carries the Business Bridge aim without old defaults", () => 
   assert.match(text, /Checks the maths/);
 });
 
-test("hero is the photographic table composition Kartikey approved", () => {
+test("hero is the original exact ZIP voyage composition with the new aim", () => {
   const home = readFileSync("src/app/(frontend)/Home.tsx", "utf8");
-  const hero = readFileSync("src/components/hero/TableHero.tsx", "utf8");
-  const agents = readFileSync("src/components/hero/sceneConfig.ts", "utf8");
-  // Kartikey 2 Jan 2027: table hero exactly, VyapaarSetu branding,
-  // no agents.co, no fake trusted logos, both-sides copy.
-  assert.match(home, /TableHero showHeader=\{false\} showFooter=\{false\} primaryCtaHref="\/signup"/);
-  assert.match(hero, /Ask once\./);
-  assert.match(hero, /Just approve\./);
-  assert.match(hero, /customers and suppliers/);
-  assert.match(hero, /PERSONAL AI AGENT FOR ANY BUSINESS/);
-  assert.match(agents, /table-empty\.webp/);
-  assert.match(agents, /prop-directory\.webp/);
-  assert.match(agents, /prop-clipboard\.webp/);
-  assert.match(agents, /prop-stamp\.webp/);
-  assert.doesNotMatch(hero, /agents\.co|Trusted by|Book a de/);
-  assert.match(agents, /body0\.webp/);
-  assert.match(agents, /body5\.webp/);
-  assert.doesNotMatch(agents, /real suppliers/);
+  const css = readFileSync("src/app/(frontend)/styles.css", "utf8");
+  // Kartikey 2 Jan 2027: rollback to the original voyage image hero.
+  assert.match(home, /<div className="dawn">/);
+  assert.match(home, /Any business\./);
+  assert.match(home, /Your own/);
+  assert.match(home, /<em>team\.<\/em>/);
+  assert.match(home, /VyapaarSetu means Business Bridge/);
+  assert.match(home, /customers, suppliers and partners/);
+  assert.match(home, /Try the workspace/);
+  assert.match(home, /<Film \/>/);
+  assert.match(css, /url\('\/voyage\.webp'\) center center\/cover/);
+  assert.doesNotMatch(home, /TableHero|Ask once\.|Just approve\./);
+  assert.doesNotMatch(css, /exact-hero|table-empty|prop-directory/);
 });

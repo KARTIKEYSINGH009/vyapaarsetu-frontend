@@ -5,10 +5,6 @@ const assets = [
   'public/alps.webp', 'public/body0.webp', 'public/body1.webp', 'public/body2.webp',
   'public/body3.webp', 'public/body4.webp', 'public/body5.webp', 'public/favicon.png',
   'public/favicon.svg', 'public/founder.webp', 'public/team.webp', 'public/voyage.webp',
-  'public/assets/table-empty.webp', 'public/assets/prop-calculator.webp', 'public/assets/prop-clipboard.webp',
-  'public/assets/prop-directory.webp', 'public/assets/prop-envelopes.webp', 'public/assets/prop-magnifier.webp',
-  'public/assets/prop-mug.webp', 'public/assets/prop-notebook.webp', 'public/assets/prop-papers.webp',
-  'public/assets/prop-stamp.webp',
   'public/vyapaarsetu.mp4', 'src/data/postal.json',
 ];
 const manifest = {};

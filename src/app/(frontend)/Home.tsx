@@ -5,7 +5,7 @@ import Chat from './Chat'
 import Theme from './Theme'
 import LanguageToggle, { useLanguage, type LanguageCode } from './Language'
 import Mascot from './Mascot'
-import { TableHero } from '../../components/hero/TableHero'
+import Film from './Film'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Menu, Play, Plus, X } from 'lucide-react'
 
@@ -283,7 +283,7 @@ export default function App() {
         })
         .from('.splash span', { opacity: 0, x: 25, duration: 0.34 }, 0.3)
         .to('.splash', { yPercent: -101, duration: 0.52, ease: 'power3.inOut' }, 0.88)
-        .from('.exact-hero header', { y: -14, opacity: 0, duration: 0.45 }, 1.1)
+        .from('.intro>*', { y: 22, opacity: 0, stagger: 0.08, duration: 0.5 }, 1.1)
     })
     return () => ctx.revert()
   }, [])
@@ -302,9 +302,42 @@ export default function App() {
       <div className="splash" aria-hidden="true" inert>
         <Brand />
       </div>
-      <div className="exact-hero">
+      <div className="dawn">
         <Header language={language} choose={chooseLanguage} />
-        <TableHero showHeader={false} showFooter={false} primaryCtaHref="/signup" secondaryCtaHref="#how" />
+        <section className="hero">
+          <div className="intro">
+            <h1>
+              {language === 'hi' ? (
+                <>
+                  कोई भी व्यवसाय।
+                  <br />
+                  आपकी अपनी
+                  <br />
+                  <em>टीम।</em>
+                </>
+              ) : (
+                <>
+                  Any business.
+                  <br />
+                  Your own
+                  <br />
+                  <em>team.</em>
+                </>
+              )}
+            </h1>
+            <p>
+              {language === 'hi'
+                ? 'VyapaarSetu का मतलब है Business Bridge। आपकी personal AI agent team supply और demand को जोड़ती है, customers, suppliers और partners खोजती है, और आपकी approval से लगभग सारा business work करती है।'
+                : 'VyapaarSetu means Business Bridge. Your personal AI agent team connects supply and demand, finds customers, suppliers and partners, and does almost all the business work with your approval.'}
+            </p>
+            <div className="actions">
+              <a className="btn orange" href="/preview">
+                {language === 'hi' ? 'Workspace आज़माएँ' : 'Try the workspace'} <ArrowUpRight size={18} />
+              </a>
+              <Film />
+            </div>
+          </div>
+        </section>
       </div>
       <main>
         <section id="how" className="dark">
